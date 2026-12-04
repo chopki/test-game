@@ -1934,37 +1934,37 @@ function shuffled(rnd, arr) {
 /**
  * A clump of leaves after the reference's blocky trees: a crisp main block with smaller blocks stepped out of its
  * sides and stacked on its top on a coarse grid (as if built of a few big voxels), lit from above: the top blocks
- * lighter, a darker band underneath. Small bevels, so every step catches an ink line.
+ * lighter, a darker band underneath. The bevels are small enough that every step catches an ink line.
  */
 function leafClump(p, rnd, { x = 0, y, z = 0, w, h, d, ry = 0, colors, sides = 3, tops = 2 }) {
   const [mid, light, dark] = colors;
   const at = (lx, lz) => place(x, z, ry, lx, lz);
-  const bev = (a, b, c) => Math.min(0.055, Math.min(a, b, c) * 0.13);
+  const bev = (a, b, c) => Math.min(0.075, Math.min(a, b, c) * 0.16);
   const block = (lx, ly, lz, bw, bh, bd, color) => p.add(wbox(bw, bh, bd, bev(bw, bh, bd)), foliage(color), { ...at(lx, lz), y: y + ly, ry });
   block(0, 0, 0, w, h, d, mid);
   // The shaded underside: a slightly smaller block hanging out of the bottom.
-  block(rnd.range(-0.04, 0.04), -h * 0.46, rnd.range(-0.04, 0.04), w * 0.84, h * 0.28, d * 0.84, dark);
-  // Side steps, pushed half out of the faces, at a few grid heights and offsets.
+  block(rnd.range(-0.04, 0.04), -h * 0.44, rnd.range(-0.04, 0.04), w * 0.8, h * 0.22, d * 0.8, dark);
+  // Side steps, set into the side faces so a third of each stands out, at a few grid heights and offsets.
   for (const [fx, fz] of shuffled(rnd, [[1, 0], [-1, 0], [0, 1], [0, -1]]).slice(0, sides)) {
-    const sw = w * rnd.range(0.42, 0.56);
-    const sh = h * rnd.range(0.46, 0.62);
-    const sd = d * rnd.range(0.42, 0.56);
-    const lift = rnd.pick([-0.2, -0.08, 0.06]) * h;
-    const across = rnd.pick([-0.22, 0, 0.22]);
-    const lx = fx ? fx * (w / 2 + sw * 0.08) : across * w;
-    const lz = fz ? fz * (d / 2 + sd * 0.08) : across * d;
+    const sw = w * rnd.range(0.4, 0.52);
+    const sh = h * rnd.range(0.46, 0.6);
+    const sd = d * rnd.range(0.4, 0.52);
+    const lift = rnd.pick([-0.18, -0.06, 0.06]) * h;
+    const across = rnd.pick([-0.2, 0, 0.2]);
+    const lx = fx ? fx * (w / 2 - sw * 0.2) : across * w;
+    const lz = fz ? fz * (d / 2 - sd * 0.2) : across * d;
     block(lx, lift, lz, sw, sh, sd, lift > 0 ? mid : rnd.pick([mid, dark]));
   }
-  // Stepped top: blocks sitting half sunk into the top face, sometimes one more on top of the first.
+  // Stepped top: blocks half sunk into the top face, now and then a smaller one on top of the first.
   for (let i = 0; i < tops; i++) {
-    const tw = w * rnd.range(0.46, 0.62);
-    const th = h * rnd.range(0.34, 0.46);
-    const td = d * rnd.range(0.46, 0.62);
-    const lx = rnd.pick([-0.2, 0, 0.2]) * w;
-    const lz = rnd.pick([-0.2, 0, 0.2]) * d;
-    const ly = h / 2 + th * (0.22 + i * 0.12);
+    const tw = w * rnd.range(0.48, 0.62);
+    const th = h * rnd.range(0.32, 0.42);
+    const td = d * rnd.range(0.48, 0.62);
+    const lx = rnd.pick([-0.18, 0, 0.18]) * w;
+    const lz = rnd.pick([-0.18, 0, 0.18]) * d;
+    const ly = h / 2 + th * (0.2 + i * 0.1);
     block(lx, ly, lz, tw, th, td, light);
-    if (i === 0 && rnd.next() < 0.6) block(lx + rnd.range(-0.05, 0.05), ly + th * 0.72, lz + rnd.range(-0.05, 0.05), tw * 0.56, th * 0.62, td * 0.56, light);
+    if (i === 0 && rnd.next() < 0.45) block(lx + rnd.range(-0.04, 0.04), ly + th * 0.7, lz + rnd.range(-0.04, 0.04), tw * 0.52, th * 0.6, td * 0.52, light);
   }
 }
 
@@ -1984,7 +1984,7 @@ function oak(p, rnd, v) {
   const ry = rnd.range(0, Math.PI / 2);
   trunk(p, rnd, { h: 1.05, ry });
   p.add(box(0.09, 0.34, 0.09), TRUNK, { x: 0.12, y: 0.86, rz: -0.6 }); // a bough into the crown
-  leafClump(p, rnd, { y: 1.42, w: 1.0, h: 0.74, d: 0.94, ry, colors, sides: 3, tops: 2 });
+  leafClump(p, rnd, { y: 1.42, w: 0.98, h: 0.74, d: 0.92, ry, colors, sides: 2, tops: 1 });
 }
 
 /** Square tiers (the reference's stacked pyramids), turned so two faces show: one lit, one in shade. */
@@ -2017,7 +2017,7 @@ function birch(p, rnd, v) {
   }
   const cx = shift(1.6);
   const ry = rnd.range(0, Math.PI / 2);
-  leafClump(p, rnd, { x: cx, y: 1.52, w: 0.74, h: 0.6, d: 0.7, ry, colors, sides: 2, tops: 1 });
+  leafClump(p, rnd, { x: cx, y: 1.52, w: 0.72, h: 0.6, d: 0.68, ry, colors, sides: 1, tops: 1 });
   leafClump(p, rnd, { x: cx + rnd.range(-0.05, 0.05), y: 2.02, w: 0.48, h: 0.4, d: 0.46, ry: ry + 0.2, colors: [colors[1], colors[1], colors[0]], sides: 1, tops: 1 });
 }
 
@@ -2034,7 +2034,7 @@ function beech(p, rnd, v) {
   trunk(p, rnd, { h: 0.9, r: 0.14, ry, roots: 4 });
   p.add(box(0.13, 0.5, 0.13), TRUNK, { x: -0.14, y: 0.96, rz: 0.5 });
   p.add(box(0.12, 0.46, 0.12), TRUNK, { x: 0.15, y: 0.94, rz: -0.55 });
-  leafClump(p, rnd, { y: 1.4, w: 1.26, h: 0.62, d: 1.14, ry, colors, sides: 4, tops: 2 });
+  leafClump(p, rnd, { y: 1.4, w: 1.14, h: 0.62, d: 1.04, ry, colors, sides: 3, tops: 2 });
 }
 
 /** A dead, bare tree: grey wood, a snapped top and a few crooked branches. */
@@ -2082,19 +2082,13 @@ function bush(p, rnd, v) {
 
 /**
  * A chiselled sandstone block (the reference's boulders): crisp, slightly worn edges; often split into two
- * pieces of different heights, so a crack runs down it and its top is stepped; now and then a moss cap.
+ * pieces of different heights, so a crack runs down it and its top is stepped.
  */
-function boulder(p, rnd, { x = 0, y = 0, z = 0, w, h, d, ry = 0, moss = 0 }) {
+function boulder(p, rnd, { x = 0, y = 0, z = 0, w, h, d, ry = 0 }) {
   const at = (lx, lz) => place(x, z, ry, lx, lz);
   const bev = (a, b, c) => Math.min(0.045, Math.min(a, b, c) * 0.12);
   const tilt = { rx: rnd.range(-0.05, 0.05), rz: rnd.range(-0.05, 0.05) };
-  const piece = (lx, lz, bw, bh, bd) => {
-    p.add(wbox(bw, bh, bd, bev(bw, bh, bd)), rnd.pick(BOULDER), { ...at(lx, lz), y: y + bh / 2, ry, ...tilt });
-    if (rnd.next() < moss) {
-      // Moss over the top, spilling a little down the sides.
-      p.add(wbox(bw * 0.7, 0.05, bd * 0.66, 0.02), foliage(LEAF_COLORS.oak[0][2]), { ...at(lx + rnd.range(-0.04, 0.04), lz + rnd.range(-0.04, 0.04)), y: y + bh + 0.012, ry });
-    }
-  };
+  const piece = (lx, lz, bw, bh, bd) => p.add(wbox(bw, bh, bd, bev(bw, bh, bd)), rnd.pick(BOULDER), { ...at(lx, lz), y: y + bh / 2, ry, ...tilt });
   if (Math.max(w, d) > 0.3 && rnd.next() < 0.6) {
     const alongX = w >= d;
     const L = alongX ? w : d;
@@ -2120,7 +2114,7 @@ function rock(p, rnd) {
   const ry = rnd.range(0, 3);
   boulder(p, rnd, { w: 0.6 * s, h: 0.42 * s, d: 0.5 * s, ry });
   boulder(p, rnd, { x: rnd.range(0.32, 0.4), z: rnd.range(0.08, 0.2), w: 0.34, h: 0.26, d: 0.3, ry: ry + rnd.range(-0.4, 0.4) });
-  if (rnd.next() < 0.6) boulder(p, rnd, { x: rnd.range(-0.08, 0.08), y: 0.42 * s - 0.02, z: rnd.range(-0.05, 0.05), w: 0.34, h: 0.26, d: 0.3, ry: ry + rnd.range(-0.3, 0.3), moss: 0.4 });
+  if (rnd.next() < 0.6) boulder(p, rnd, { x: rnd.range(-0.08, 0.08), y: 0.42 * s - 0.02, z: rnd.range(-0.05, 0.05), w: 0.34, h: 0.26, d: 0.3, ry: ry + rnd.range(-0.3, 0.3) });
   for (let i = 0; i < 2; i++) p.add(dodeca(rnd.range(0.04, 0.06)), rnd.pick(BOULDER), { x: rnd.range(-0.4, 0.45), y: 0.03, z: rnd.range(0.25, 0.4), sy: 0.6 });
   for (let i = 0; i < 4; i++) p.add(cone(0.04, rnd.range(0.12, 0.18), 4), i % 2 ? MATERIALS.grass : MATERIALS.grassDark, { x: rnd.range(-0.4, 0.4), y: 0.07, z: rnd.range(0.2, 0.4), rz: rnd.range(-0.4, 0.4) });
 }
@@ -2138,11 +2132,11 @@ function outcrop(p, rnd, v) {
   if (v !== 0) base.push([0.26, -0.28, 0.42, 0.38, 0.38]);
   for (const [lx, lz, w, h, d] of base) {
     const k = rnd.range(0.9, 1.1);
-    boulder(p, rnd, { ...at(lx, lz), w: w * k, h: h * k, d: d * k, ry: ry + rnd.range(-0.25, 0.25), moss: 0.25 });
+    boulder(p, rnd, { ...at(lx, lz), w: w * k, h: h * k, d: d * k, ry: ry + rnd.range(-0.25, 0.25) });
   }
   // Stacked blocks on top, so it stands taller than a wall.
   const top = rnd.range(0.5, 0.6);
-  boulder(p, rnd, { ...at(-0.06, -0.02), y: 0.53, w: top, h: top * 0.85, d: top * 0.9, ry: ry + rnd.range(-0.3, 0.3), moss: 0.35 });
+  boulder(p, rnd, { ...at(-0.06, -0.02), y: 0.53, w: top, h: top * 0.85, d: top * 0.9, ry: ry + rnd.range(-0.3, 0.3) });
   if (v === 2) boulder(p, rnd, { ...at(-0.05, 0), y: 0.53 + top * 0.85 - 0.02, w: 0.34, h: 0.3, d: 0.32, ry: ry + 0.6 });
   // Pebbles and grass round the foot.
   for (let i = 0; i < 5; i++) {

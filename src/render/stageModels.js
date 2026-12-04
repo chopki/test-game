@@ -765,7 +765,7 @@ function stoneRun(p, rnd, dx, dz, a, b, stage, merlonFrom = a) {
     for (const side of [-0.13, 0.13]) p.add(box(dx ? len : 0.06, 0.06, dx ? 0.06 : len), M.woodDark, { ...at(mid, side), y: 0.77 });
     for (let d = a + 0.06; d < b - 0.02; d += 0.12) {
       const w = 0.1 + rnd.range(-0.01, 0.01);
-      p.add(box(dx ? w : 0.44, 0.035, dx ? 0.44 : w), rnd.pick([M.wood, M.woodLight, M.wood]), { ...at(d + rnd.range(-0.006, 0.006), rnd.range(-0.015, 0.015)), y: 0.815, ry: rnd.range(-0.03, 0.03) });
+      p.add(box(dx ? w : 0.44, 0.035, dx ? 0.44 : w), rnd.pick([M.wood, M.woodDark, M.wood]), { ...at(d + rnd.range(-0.006, 0.006), rnd.range(-0.015, 0.015)), y: 0.815, ry: rnd.range(-0.03, 0.03) });
     }
     for (let i = 0; i < 2; i++) p.add(cone(0.035, 0.12, 4), TURF_DARK, { ...at(a + rnd.next() * len, 0.17), y: 0.3 + rnd.next() * 0.3, rz: 0.5 });
     return;
