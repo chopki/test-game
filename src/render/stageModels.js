@@ -61,8 +61,10 @@ import {
 } from './models.js';
 
 // The upgrade stages' models (UPGRADES in sim/config.js). Stage 1 is each building as built (models.js); then:
-//   2  reinforced wood: stone footings, planking, gabions, shields and banners
+//   2  reinforced wood: stone footings, planking, gabions, shields and banners (free-standing archer and cannon
+//      towers: squat stone towers, as in the reference)
 //   3  worn stone: the stone tower, a round stone battery, a slender mage tower, a stone platform, dry-stone walls
+//      with a timber wall walk
 //   4  stone with roofs and battlements: a roofed keep, a square bombard tower, a crowned arcane tower, crenellations
 //   5  grey citadel stone with gold: the tallest, heaviest versions, royal banners
 // Towers keep their turrets (lookouts, cannon, catapult, crystal) on top, at a height that grows with the stage.

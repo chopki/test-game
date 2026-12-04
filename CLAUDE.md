@@ -28,5 +28,9 @@
 - See `docs/ARCHITECTURE.md` for extension points (troops, heroes, economy).
 - The battlefield is pre-baked sprites. **After changing any file in `SPRITE_SOURCES` (scripts/sprite-hash.mjs: models, textures, ink style, the catalogue, wall decor, animals…), run
   `npm run bake`** (incremental: only sprites whose models changed are re-rendered; ~8 min from an empty cache) and commit `public/sprites/` and `public/sprites-hd/` (the unit tests fail on a stale atlas). See ARCHITECTURE.md.
+- Can't bake here (no npm, e.g. a phone session)? Push the work to an `art/...` branch: `.github/workflows/art-preview.yml`
+  bakes on GitHub Actions (keeping the bake cache), runs the unit tests and commits the atlases plus review shots
+  (`art-preview/`, from `scripts/art-preview.mjs`) back to the branch. Pull them, look, iterate; then open the PR from
+  a branch without `art-preview/`.
 - Art style target: `docs/reference/art-style.jpg`; UI style targets: `docs/reference/ui-style.jpg`, `ui-menu.jpg`
   (menu, loading screen) and `ui-hud-phone.jpg` (see the "Art direction" section in `docs/GAME_DESIGN.md`).

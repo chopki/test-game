@@ -144,6 +144,13 @@ Pre-rendered sprites on a fixed isometric camera (see ARCHITECTURE.md), working 
       doors in arches of voussoirs; a worn-stone kit (painted rough stonework, quoins, deep windows, sloped doors,
       buttresses) and a procedural stone archer tower ready for the upgrade stages; on the wooden models, painted log grain, knots and bark,
       pale cut tips, rope-lashed palisades, knotted weathered planks and an iron-strapped, rope-lashed watchtower
+- [x] **Art pass after the guide**: the Town Hall's stages 2 to 5 follow the reference's row (a timber-framed hall
+      under a red gable roof in a crenellated yard, a castle of red roofs with a twin-towered gate, a stone castle
+      round a keep with a slate-roofed turret, a grey citadel of slate spires and bartizans); free-standing stage 2
+      archer and cannon towers are squat stone towers; dry-stone walls carry a timber wall walk, battlements run
+      unbroken along straight walls with arrow slits (and machicolations at 5); blockier, crisper tree crowns with a
+      leaf texture and square-tiered conifers; chiselled, split boulders; chunkier, brighter men with matt steel that
+      read at 45–60 px; bronze cannons. Baked on CI from an `art/...` branch (`.github/workflows/art-preview.yml`)
 
 ## v0.2: Defence depth
 
@@ -152,10 +159,11 @@ Pre-rendered sprites on a fixed isometric camera (see ARCHITECTURE.md), working 
       above the Town Hall; the Engineer's Codex shows the next stage's gains, with Upgrade (U), Repair (between
       waves) and Upgrade the whole line for walls (`sim/upgrades.js`, `UPGRADES` in config.js)
 - [x] A model for each stage (`stageModels.js`): walls wooden palisade → planked palisade on a stone footing →
-      turf-capped dry stone → crenellated battlements → grey citadel wall with corner towers; the watchtower on a
+      dry stone with a timber wall walk → crenellated battlements → grey citadel wall with corner towers; the watchtower on a
       plinth, then the stone tower, roofed, then royal; the cannon on gabions, a round battery, a bombard tower, a
       great bastion; the crystal mound in a rune circle, then a mage tower crowned with a gold ring; the catapult
-      on a timber deck, then stone platforms; the Town Hall growing into a walled castle. Later: towers built into
+      on a timber deck, then stone platforms; the Town Hall growing into a walled castle (since the art pass: a
+      timber hall in a stone yard, a castle of red roofs, a keep castle, a citadel of spires). Later: towers built into
       a wall at stage 3+ have no bastion of their own
 - [x] **Starting fort**: the game opens with a partly built palisade round the Town Hall, a log gatehouse (twin
       open-topped towers and a walkway over a wide gateway) and an archer tower built into the wall
