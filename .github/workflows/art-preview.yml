@@ -1,0 +1,65 @@
+name: Art preview (bake + screenshots)
+
+# For art work on `art/...` branches from a machine that can't bake: bakes the sprite atlases, runs the unit tests,
+# renders preview screenshots (scripts/art-preview.mjs) and commits the atlases and art-preview/ back to the branch.
+# The bake cache is kept between runs, so only changed models are re-rendered.
+
+on:
+  push:
+    branches: ['art/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: art-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/cache/restore@v6
+        with:
+          path: node_modules/.cache/sprite-bake
+          key: sprite-bake-${{ github.run_id }}
+          restore-keys: sprite-bake-
+      - name: Bake sprites
+        run: npm run bake 2>&1 | tee bake.log
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: node_modules/.cache/sprite-bake
+          key: sprite-bake-${{ github.run_id }}
+      - name: Unit tests
+        continue-on-error: true
+        run: npm test 2>&1 | tee test.log
+      - name: Build
+        run: npm run build 2>&1 | tee build.log
+      - name: Preview screenshots
+        continue-on-error: true
+        run: node scripts/art-preview.mjs art-preview/ 2>&1 | tee preview.log
+      - name: Commit the atlases and previews to the branch
+        if: always()
+        run: |
+          mkdir -p art-preview
+          cp bake.log test.log build.log preview.log art-preview/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A public/sprites public/sprites-hd art-preview
+          git commit -m "Bake sprites and art previews for ${GITHUB_SHA::7} [skip ci]" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

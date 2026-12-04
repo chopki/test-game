@@ -5,6 +5,7 @@ name: Test & deploy to GitHub Pages
 
 on:
   push:
+    branches-ignore: ['art/**'] # TEMP while the art branch bakes in art-preview.yml; restore before merging
   pull_request:
   workflow_dispatch:
 
