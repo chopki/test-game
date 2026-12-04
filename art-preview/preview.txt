@@ -7,12 +7,12 @@ saved stages-archer-cannon.png
 saved stages-spire-catapult.png
 saved stages-walls-1-3.png
 saved stages-walls-3-5.png
-stages: 72 s
+stages: 63 s
 saved showcase-desktop.png
 saved enemies-close.png
 saved base-close.png
 saved woods-close.png
 saved rocks-close.png
-showcase desktop: 94 s
+showcase desktop: 89 s
 saved showcase-phone.png
-showcase phone: 44 s
+showcase phone: 39 s
