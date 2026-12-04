@@ -4,6 +4,8 @@ dist/
 *.log
 test-results/
 playwright-report/
+# Review shots the art-preview workflow commits to art/... branches (not for the default branch)
+art-preview/
 
 # Deep-research working folders (finished reports and notes are copied into docs/research/)
 /research_notes/

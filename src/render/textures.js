@@ -352,6 +352,39 @@ export function speckleTexture(base = '#c9a679', amount = 0.1) {
   });
 }
 
+/**
+ * Leafy foliage, as on the reference's tree crowns: small leaves in clusters, each with a shadowed side (lower
+ * right) and a lit tip (upper left), over a base green. Tiles seamlessly.
+ */
+export function leafTexture(base = '#76882e') {
+  // Gentle: the leaves average out to the base colour, so a crown keeps its tone and its lit and shaded faces read
+  // from afar; up close the leaves give it texture.
+  return make(`leaf:${base}`, 128, (ctx, s, rnd) => {
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, s, s);
+    const leaf = (x, y, rx, a, color) => {
+      ctx.fillStyle = color;
+      for (const [ox, oy] of [[0, 0], [-s, 0], [s, 0], [0, -s], [0, s]]) {
+        ctx.beginPath();
+        ctx.ellipse(x + ox, y + oy, rx, rx * 0.55, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    for (let i = 0; i < 170; i++) {
+      const x = rnd() * s;
+      const y = rnd() * s;
+      const r = 2.6 + rnd() * 3;
+      const a = rnd() * Math.PI;
+      const dark = shade(base, -0.045 - rnd() * 0.03);
+      const body = shade(base, (rnd() - 0.4) * 0.05);
+      const lit = shade(base, 0.05 + rnd() * 0.04);
+      leaf(x + 0.8, y + 0.9, r, a, dark);
+      leaf(x, y, r * 0.85, a, body);
+      leaf(x - r * 0.3, y - r * 0.3, r * 0.3, a, lit);
+    }
+  });
+}
+
 /** Lime plaster with faint trowel marks. */
 export function plasterTexture(base = '#ecdfc2') {
   return make(`plaster:${base}`, 64, (ctx, s, rnd) => {
