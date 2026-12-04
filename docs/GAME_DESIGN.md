@@ -391,8 +391,9 @@ the five-stage upgrade art for the Town Hall, towers and walls planned on the ro
 at **Stage 1**: the Town Hall is a small stone keep in a fenced yard, the Archer Tower a wooden watchtower, the Cannon
 Tower a cannon on a low stone plinth, the Magic Spire a crystal-studded mound, the Catapult a plain wooden one, and
 walls a log palisade. Later stages arrive with upgrades and follow the reference's rows: the Town Hall becomes a
-timber-framed hall under a red gable roof in a crenellated stone yard (2), a castle of red roofs (3), a stone
-castle round a keep with a slate-roofed turret (4) and a grey citadel of slate spires (5); the archer and cannon
+timber-framed hall under a red gable roof with a bell tower, in a crenellated stone yard (2), a castle of red roofs
+round a clock tower (3), a stone castle round a keep with a slate-roofed turret (4) and a grey citadel of slate
+spires (5), each stage standing taller than the last; the archer and cannon
 towers turn to stone from stage 2; walls go from palisade to planked palisade, dry stone with a timber wall walk,
 battlements and the citadel wall.
 

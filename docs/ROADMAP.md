@@ -145,7 +145,8 @@ Pre-rendered sprites on a fixed isometric camera (see ARCHITECTURE.md), working 
       buttresses) and a procedural stone archer tower ready for the upgrade stages; on the wooden models, painted log grain, knots and bark,
       pale cut tips, rope-lashed palisades, knotted weathered planks and an iron-strapped, rope-lashed watchtower
 - [x] **Art pass after the guide**: the Town Hall's stages 2 to 5 follow the reference's row (a timber-framed hall
-      under a red gable roof in a crenellated yard, a castle of red roofs with a twin-towered gate, a stone castle
+      under a red gable roof with a bell tower in a crenellated yard, a castle of red roofs round a clock tower with a
+      twin-towered gate, a stone castle
       round a keep with a slate-roofed turret, a grey citadel of slate spires and bartizans); free-standing stage 2
       archer and cannon towers are squat stone towers; dry-stone walls carry a timber wall walk, battlements run
       unbroken along straight walls with arrow slits (and machicolations at 5); blockier, crisper tree crowns with a
