@@ -32,6 +32,7 @@ import {
   std,
   stoneBlocks,
   torus,
+  wbox,
   wheel,
   windowFrame,
   SANDSTONE_WALL,
@@ -498,16 +499,24 @@ function cannonTower() {
   return g;
 }
 
-/** A stubby iron cannon on a wooden block carriage, at height `y`; rotates to aim (+z is forward). */
+/** Cast bronze for the guns (the reference's cannon is bronze, not black iron), matt so it keeps its colour. */
+const GUN_BRONZE = std({ color: 0xa8824a, metalness: 0.22, roughness: 0.42 });
+const GUN_BRONZE_DARK = std({ color: 0x7a5c32, metalness: 0.2, roughness: 0.5 });
+
+/** A stubby bronze cannon on a wooden block carriage, at height `y`; rotates to aim (+z is forward). */
 function cannonTurret(y) {
   const M = MATERIALS;
   const t = new Parts({ yOffset: y });
   t.add(box(0.46, 0.2, 0.62), M.wood, { y: 0.1 });
   for (const sx of [-0.2, 0.2]) t.add(box(0.06, 0.3, 0.5), M.woodDark, { x: sx, y: 0.22 });
   for (const sx of [-0.27, 0.27]) for (const sz of [-0.2, 0.2]) t.add(cyl(0.09, 0.09, 0.06, 10), M.woodDark, { x: sx, y: 0.09, z: sz, rz: Math.PI / 2 });
-  t.add(cyl(0.12, 0.17, 0.82, 14), M.iron, { y: 0.34, z: 0.14, rx: Math.PI / 2 - 0.15 });
-  for (const zz of [0.5, 0.0]) t.add(torus(0.16, 0.03, 14), M.iron, { y: 0.34 + (zz - 0.14) * Math.sin(0.15), z: zz, rx: -0.15 });
-  t.add(sphere(0.18, 12, 9), M.iron, { y: 0.3, z: -0.26 });
+  t.add(cyl(0.13, 0.18, 0.82, 16), GUN_BRONZE, { y: 0.34, z: 0.14, rx: Math.PI / 2 - 0.15 });
+  // Reinforcing rings and a flared muzzle with the bore showing dark.
+  for (const zz of [0.0, 0.3]) t.add(torus(0.17, 0.028, 16), GUN_BRONZE_DARK, { y: 0.34 + (zz - 0.14) * Math.sin(0.15), z: zz, rx: -0.15 });
+  t.add(torus(0.14, 0.04, 16), GUN_BRONZE, { y: 0.34 + (0.55 - 0.14) * Math.sin(0.15), z: 0.55, rx: -0.15 });
+  t.add(cyl(0.085, 0.085, 0.02, 12), M.opening, { y: 0.34 + (0.565 - 0.14) * Math.sin(0.15), z: 0.565, rx: Math.PI / 2 - 0.15 });
+  t.add(sphere(0.19, 14, 10), GUN_BRONZE, { y: 0.3, z: -0.26 });
+  t.add(sphere(0.06, 8, 6), GUN_BRONZE_DARK, { y: 0.3, z: -0.46 }); // the cascabel
   const turret = t.build();
   turret.position.y = y;
   return turret;
@@ -1308,67 +1317,89 @@ function rig({ hipY, legX, buildLeg, buildBody, shoulder, buildArm, crown, attac
 const HIP = 0.34;
 const SHOULDER = { x: 0.19, y: 0.33, z: 0 };
 const HAND_Y = -0.25;
-const HEAD_Y = 0.52;
+const HEAD_Y = 0.55;
+const HEAD_R = 0.125;
+
+// Men are seen 45 to 60 pixels tall, so they're built like the reference's soldiers: big heads under big
+// helmets, broad shields and weapons, bold colour blocks, and few small parts (each one costs an ink line and
+// muddies the figure). Their metal is matt: the bake has no surroundings for shiny steel to reflect, so it came
+// out nearly black.
+const KIT = {
+  steel: std({ color: 0xc7ccd5, metalness: 0.18, roughness: 0.42 }),
+  steelDark: std({ color: 0x8f96a2, metalness: 0.15, roughness: 0.5 }),
+  mail: std({ color: 0xa4aab4, metalness: 0.12, roughness: 0.72 }),
+  brass: std({ color: 0xe0b552, metalness: 0.15, roughness: 0.45 }),
+  boots: std({ color: 0x5b3a22 }),
+  belt: std({ color: 0x4a2f1c }),
+  hood: std({ color: 0x7a5a38 }),
+  wood: std({ color: 0x8a5a34 }),
+};
 
 /** The top half of a sphere (helmets and hoods). */
-const dome = (r) => cached(`dome:${r}`, () => new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2));
+const dome = (r) => cached(`dome:${r}`, () => new THREE.SphereGeometry(r, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2));
 
-function manLeg(p, { trousers = MATERIALS.leatherDark, boots = MATERIALS.leather, greave = null } = {}) {
-  p.add(capsule(0.05, 0.2), trousers, { y: -0.15 });
-  p.add(box(0.09, 0.07, 0.15), boots, { y: -0.3, z: 0.025 });
-  if (greave) p.add(cyl(0.058, 0.052, 0.15, 8), greave, { y: -0.19 });
+function manLeg(p, { trousers = MATERIALS.leatherDark, boots = KIT.boots, greave = null } = {}) {
+  p.add(capsule(0.056, 0.19), trousers, { y: -0.15 });
+  p.add(rbox(0.11, 0.08, 0.17, 0.025), boots, { y: -0.3, z: 0.025 });
+  if (greave) p.add(cyl(0.064, 0.058, 0.16, 10), greave, { y: -0.19 });
 }
 
 /** Torso, belt and bare head (pivot at the hips). `coat`: the tabard or padded jacket over `under`. */
-function manBody(p, { coat, under = MATERIALS.mail, stripe = MATERIALS.liveryTrim, skirt = coat }) {
+function manBody(p, { coat, under = KIT.mail, stripe = MATERIALS.liveryTrim, skirt = coat }) {
   const M = MATERIALS;
-  p.add(capsule(0.12, 0.16), under, { y: 0.21 });
-  p.add(rbox(0.3, 0.3, 0.25, 0.05), coat, { y: 0.2 });
-  p.add(cyl(0.14, 0.18, 0.16, 10), skirt, { y: 0 });
-  p.add(box(0.31, 0.04, 0.26), M.leatherDark, { y: 0.07 }); // belt
-  if (stripe) p.add(box(0.07, 0.27, 0.01), stripe, { y: 0.2, z: 0.126 });
-  for (const s of [-1, 1]) p.add(sphere(0.075, 10, 7), under, { x: s * 0.16, y: 0.33 });
-  p.add(cyl(0.05, 0.05, 0.08, 8), M.skin, { y: 0.42 }); // neck
-  p.add(sphere(0.105, 12, 9), M.skin, { y: HEAD_Y });
-  p.add(sphere(0.024, 6, 5), M.skin, { y: HEAD_Y - 0.01, z: 0.1 }); // nose
+  p.add(capsule(0.125, 0.15), under, { y: 0.21 });
+  p.add(rbox(0.32, 0.31, 0.26, 0.06), coat, { y: 0.2 });
+  p.add(cyl(0.15, 0.19, 0.16, 12), skirt, { y: 0 });
+  p.add(box(0.33, 0.05, 0.27), KIT.belt, { y: 0.07 }); // belt
+  p.add(box(0.06, 0.05, 0.02), KIT.brass, { y: 0.07, z: 0.135 }); // buckle
+  if (stripe) p.add(box(0.09, 0.28, 0.01), stripe, { y: 0.2, z: 0.132 });
+  for (const s of [-1, 1]) p.add(sphere(0.08, 10, 7), under, { x: s * 0.165, y: 0.33 });
+  p.add(cyl(0.055, 0.055, 0.07, 8), M.skin, { y: 0.41 }); // neck
+  p.add(sphere(HEAD_R, 14, 10), M.skin, { y: HEAD_Y });
 }
 
-function manArm(p, { sleeve = MATERIALS.mail, hand = MATERIALS.skin } = {}) {
-  p.add(capsule(0.042, 0.17), sleeve, { y: -0.12 });
-  p.add(sphere(0.042, 8, 6), hand, { y: HAND_Y });
+function manArm(p, { sleeve = KIT.mail, hand = MATERIALS.skin } = {}) {
+  p.add(capsule(0.048, 0.16), sleeve, { y: -0.12 });
+  p.add(sphere(0.05, 8, 6), hand, { y: HAND_Y });
 }
 
+/** A rounded steel cap with a broad rim and a nose guard. */
 function nasalHelm(p) {
-  const M = MATERIALS;
-  p.add(dome(0.118), M.steel, { y: HEAD_Y + 0.02 });
-  p.add(torus(0.116, 0.014, 14), M.steel, { y: HEAD_Y + 0.02, rx: Math.PI / 2 });
-  p.add(box(0.026, 0.09, 0.02), M.steel, { y: HEAD_Y - 0.02, z: 0.112 });
+  p.add(dome(HEAD_R + 0.022), KIT.steel, { y: HEAD_Y + 0.015 });
+  p.add(torus(HEAD_R + 0.02, 0.02, 16), KIT.steelDark, { y: HEAD_Y + 0.015, rx: Math.PI / 2 });
+  p.add(box(0.034, 0.1, 0.024), KIT.steel, { y: HEAD_Y - 0.03, z: HEAD_R + 0.012 });
+  p.add(box(0.03, 0.05, 0.03), KIT.steelDark, { y: HEAD_Y + HEAD_R + 0.03 }); // the crest knob
 }
 
+/** A wide-brimmed kettle hat over a padded coif. */
 function kettleHat(p) {
-  const M = MATERIALS;
-  p.add(dome(0.115), M.steel, { y: HEAD_Y + 0.02 });
-  p.add(cyl(0.19, 0.19, 0.016, 14), M.steel, { y: HEAD_Y + 0.025 });
+  p.add(dome(HEAD_R + 0.02), KIT.steel, { y: HEAD_Y + 0.02 });
+  p.add(cyl(0.23, 0.21, 0.025, 16), KIT.steel, { y: HEAD_Y + 0.025 });
+  p.add(torus(0.22, 0.014, 18), KIT.steelDark, { y: HEAD_Y + 0.025, rx: Math.PI / 2 });
 }
 
 /** A sword in the hand, pointing up and forward so a swing (see poseMan) brings it down in front. */
-function sword(p, len = 0.36) {
+function sword(p, len = 0.38) {
   const M = MATERIALS;
   const tilt = 0.6;
   const at = (d) => ({ y: HAND_Y + Math.cos(tilt) * d, z: Math.sin(tilt) * d, rx: tilt });
-  p.add(box(0.05, len, 0.018), M.steel, at(0.06 + len / 2));
-  p.add(box(0.15, 0.026, 0.036), M.iron, at(0.05));
-  p.add(cyl(0.02, 0.02, 0.09, 6), M.leatherDark, at(0));
-  p.add(sphere(0.026, 6, 5), M.gold, at(-0.055));
+  p.add(box(0.064, len, 0.022), KIT.steel, at(0.06 + len / 2));
+  p.add(cone(0.032, 0.08, 4), KIT.steel, { ...at(0.06 + len + 0.04), sz: 0.35 }); // the point
+  p.add(box(0.18, 0.032, 0.042), KIT.brass, at(0.05));
+  p.add(cyl(0.022, 0.022, 0.09, 6), M.leatherDark, at(0));
+  p.add(sphere(0.032, 8, 6), KIT.brass, at(-0.06));
 }
 
+/** A big round shield in the side's colours, quartered by a cream cross, with a steel rim and boss. */
 function roundShield(p) {
   const M = MATERIALS;
-  const at = { x: -0.07, y: -0.15, z: 0.07 };
-  p.add(cyl(0.17, 0.17, 0.03, 16), M.livery, { ...at, rx: Math.PI / 2 });
-  p.add(torus(0.17, 0.016, 16), M.steel, at);
-  p.add(box(0.05, 0.32, 0.01), M.liveryTrim, { ...at, z: at.z + 0.018 });
-  p.add(sphere(0.045, 8, 6), M.steel, { ...at, z: at.z + 0.02, sz: 0.7 });
+  const at = { x: -0.075, y: -0.15, z: 0.075 };
+  const r = 0.2;
+  p.add(cyl(r, r, 0.034, 20), M.livery, { ...at, rx: Math.PI / 2 });
+  p.add(torus(r, 0.02, 20), KIT.steelDark, at);
+  p.add(box(0.07, r * 1.9, 0.01), M.liveryTrim, { ...at, z: at.z + 0.02 });
+  p.add(box(r * 1.9, 0.07, 0.01), M.liveryTrim, { ...at, z: at.z + 0.02 });
+  p.add(sphere(0.055, 10, 7), KIT.steel, { ...at, z: at.z + 0.024, sz: 0.7 });
 }
 
 function swordsman() {
@@ -1377,7 +1408,7 @@ function swordsman() {
     legX: 0.08,
     buildLeg: (p) => manLeg(p),
     buildBody: (p) => {
-      manBody(p, { coat: MATERIALS.livery, skirt: MATERIALS.mail });
+      manBody(p, { coat: MATERIALS.livery, skirt: KIT.mail });
       nasalHelm(p);
     },
     shoulder: SHOULDER,
@@ -1386,7 +1417,7 @@ function swordsman() {
       if (s < 0) roundShield(p);
       else sword(p);
     },
-    crown: { y: HEAD_Y + 0.14, z: 0 },
+    crown: { y: HEAD_Y + 0.17, z: 0 },
   });
 }
 
@@ -1403,14 +1434,15 @@ function pikeman() {
     shoulder: SHOULDER,
     buildArm: (p) => manArm(p, { sleeve: M.gambeson }),
     attack: 'thrust',
-    crown: { y: HEAD_Y + 0.14, z: 0 },
+    crown: { y: HEAD_Y + 0.16, z: 0 },
   });
   // The pike pivots at the right hand, so it can be carried upright and lowered to thrust.
   const hand = { x: SHOULDER.x, y: SHOULDER.y + HAND_Y, z: 0.03 };
   const p = new Parts({ yOffset: HIP + hand.y });
-  p.add(cyl(0.02, 0.022, 1.6, 6), M.woodDark, { y: 0.45 });
-  p.add(cone(0.036, 0.17, 6), M.steel, { y: 1.33 });
-  p.add(box(0.016, 0.16, 0.05), M.steel, { y: 1.2 }); // langets
+  p.add(cyl(0.024, 0.026, 1.6, 6), KIT.wood, { y: 0.45 });
+  p.add(cone(0.05, 0.22, 4), KIT.steel, { y: 1.36, ry: Math.PI / 4 });
+  p.add(box(0.02, 0.16, 0.06), KIT.steelDark, { y: 1.2 }); // langets
+  p.add(box(0.01, 0.12, 0.1), M.livery, { y: 1.1, z: -0.06 }); // a pennon below the head
   const pike = p.build();
   pike.position.set(hand.x, hand.y, hand.z);
   pike.userData.rest = pike.position.clone();
@@ -1419,7 +1451,7 @@ function pikeman() {
   return g;
 }
 
-const bowArc = cached('bowArc', () => new THREE.TorusGeometry(0.21, 0.016, 6, 12, Math.PI));
+const bowArc = cached('bowArc', () => new THREE.TorusGeometry(0.23, 0.02, 6, 14, Math.PI));
 
 function bowman() {
   const M = MATERIALS;
@@ -1429,13 +1461,13 @@ function bowman() {
     buildLeg: (p) => manLeg(p, { trousers: M.leather }),
     buildBody: (p) => {
       manBody(p, { coat: M.gambeson, under: M.leather, stripe: M.livery });
-      // Hood and short cape (the cape in livery).
-      p.add(dome(0.122), M.hood, { y: HEAD_Y + 0.01 });
-      p.add(cone(0.05, 0.18, 6), M.hood, { y: HEAD_Y + 0.05, z: -0.12, rx: -1.15 });
-      p.add(cyl(0.12, 0.21, 0.1, 12), M.livery, { y: 0.38 });
-      // Quiver on the back, arrows showing.
-      p.add(cyl(0.045, 0.04, 0.27, 8), M.leather, { x: 0.07, y: 0.26, z: -0.15, rx: -0.25, rz: 0.3 });
-      for (const dx of [-0.02, 0.02]) p.add(box(0.035, 0.06, 0.008), M.liveryTrim, { x: 0.12 + dx, y: 0.42, z: -0.19, rz: 0.3 });
+      // Hood with a peak, and a short cape in the livery.
+      p.add(dome(HEAD_R + 0.02), KIT.hood, { y: HEAD_Y + 0.005 });
+      p.add(cone(0.06, 0.2, 6), KIT.hood, { y: HEAD_Y + 0.05, z: -0.13, rx: -1.15 });
+      p.add(cyl(0.13, 0.22, 0.11, 14), M.livery, { y: 0.38 });
+      // Quiver on the back, fletchings showing.
+      p.add(cyl(0.05, 0.045, 0.28, 8), M.leather, { x: 0.07, y: 0.26, z: -0.16, rx: -0.25, rz: 0.3 });
+      for (const dx of [-0.025, 0.025]) p.add(box(0.04, 0.07, 0.01), M.liveryTrim, { x: 0.12 + dx, y: 0.43, z: -0.2, rz: 0.3 });
     },
     shoulder: SHOULDER,
     buildArm: (p, s) => {
@@ -1443,12 +1475,12 @@ function bowman() {
       // The bow lies along the arm's z, so it stands upright when the arm is raised to shoot: a half-ring
       // bulging away from the body, gripped at its middle, with the string across its ends.
       if (s > 0) return;
-      const bulge = 0.1;
-      p.add(bowArc, M.woodDark, { y: HAND_Y + bulge, sy: bulge / 0.21, rx: Math.PI, ry: Math.PI / 2 });
-      p.add(box(0.008, 0.008, 0.42), M.liveryTrim, { y: HAND_Y + bulge });
+      const bulge = 0.11;
+      p.add(bowArc, KIT.wood, { y: HAND_Y + bulge, sy: bulge / 0.23, rx: Math.PI, ry: Math.PI / 2 });
+      p.add(box(0.008, 0.008, 0.46), M.liveryTrim, { y: HAND_Y + bulge });
     },
     attack: 'shoot',
-    crown: { y: HEAD_Y + 0.14, z: 0 },
+    crown: { y: HEAD_Y + 0.16, z: 0 },
   });
 }
 
@@ -1457,32 +1489,35 @@ function knight() {
   return rig({
     hipY: HIP,
     legX: 0.085,
-    buildLeg: (p) => manLeg(p, { trousers: M.mail, boots: M.steel, greave: M.steel }),
+    buildLeg: (p) => manLeg(p, { trousers: KIT.mail, boots: KIT.steelDark, greave: KIT.steel }),
     buildBody: (p) => {
-      manBody(p, { coat: M.livery, under: M.steel });
-      for (const s of [-1, 1]) p.add(sphere(0.095, 10, 7), M.steel, { x: s * 0.17, y: 0.34, sy: 0.75 }); // pauldrons
-      // Great helm with a visor slit and a plume.
-      p.add(cyl(0.122, 0.122, 0.2, 12), M.steel, { y: HEAD_Y + 0.01 });
-      p.add(cyl(0.09, 0.122, 0.04, 12), M.steel, { y: HEAD_Y + 0.13 });
-      p.add(box(0.17, 0.02, 0.02), M.opening, { y: HEAD_Y + 0.03, z: 0.118 });
-      p.add(box(0.02, 0.1, 0.02), M.steel, { y: HEAD_Y - 0.02, z: 0.124 });
-      p.add(cone(0.06, 0.24, 8), M.liveryTrim, { y: HEAD_Y + 0.26, z: -0.03, rx: -0.25 });
+      manBody(p, { coat: M.livery, under: KIT.steel });
+      for (const s of [-1, 1]) p.add(sphere(0.1, 12, 8), KIT.steel, { x: s * 0.175, y: 0.34, sy: 0.75 }); // pauldrons
+      // Great helm with a visor slit, a brass band and a tall plume.
+      const r = HEAD_R + 0.015;
+      p.add(cyl(r, r, 0.22, 14), KIT.steel, { y: HEAD_Y + 0.01 });
+      p.add(cyl(r * 0.72, r, 0.05, 14), KIT.steel, { y: HEAD_Y + 0.145 });
+      p.add(box(0.2, 0.026, 0.02), M.opening, { y: HEAD_Y + 0.035, z: r - 0.004 });
+      p.add(box(0.024, 0.11, 0.022), KIT.steelDark, { y: HEAD_Y - 0.03, z: r });
+      p.add(cyl(r + 0.006, r + 0.006, 0.03, 14), KIT.brass, { y: HEAD_Y + 0.09 });
+      p.add(cone(0.07, 0.28, 8), M.liveryTrim, { y: HEAD_Y + 0.3, z: -0.03, rx: -0.25 });
     },
     shoulder: { ...SHOULDER, x: 0.21 },
     buildArm: (p, s) => {
-      manArm(p, { sleeve: M.steel, hand: M.steel });
+      manArm(p, { sleeve: KIT.steel, hand: KIT.steelDark });
       if (s > 0) {
-        sword(p, 0.46);
+        sword(p, 0.48);
         return;
       }
-      // Kite shield with a cross.
-      const at = { x: -0.07, y: -0.17, z: 0.08 };
-      p.add(rbox(0.25, 0.36, 0.035, 0.015), M.livery, at);
-      p.add(box(0.05, 0.3, 0.01), M.liveryTrim, { ...at, z: at.z + 0.02 });
-      p.add(box(0.19, 0.05, 0.01), M.liveryTrim, { ...at, y: at.y + 0.05, z: at.z + 0.02 });
+      // Kite shield in the livery with a cream cross and a brass rim.
+      const at = { x: -0.075, y: -0.17, z: 0.085 };
+      p.add(rbox(0.28, 0.4, 0.04, 0.02), M.livery, at);
+      p.add(box(0.065, 0.34, 0.01), M.liveryTrim, { ...at, z: at.z + 0.022 });
+      p.add(box(0.22, 0.065, 0.01), M.liveryTrim, { ...at, y: at.y + 0.06, z: at.z + 0.022 });
+      for (const sx of [-1, 1]) p.add(box(0.016, 0.4, 0.012), KIT.brass, { ...at, x: at.x + sx * 0.135, z: at.z + 0.016 });
     },
     scale: 1.12,
-    crown: { y: HEAD_Y + 0.16, z: 0 },
+    crown: { y: HEAD_Y + 0.19, z: 0 },
   });
 }
 
@@ -1639,27 +1674,27 @@ function rogue() {
   const knife = (p) => {
     const tilt = 0.6;
     const at = (d) => ({ y: HAND_Y + Math.cos(tilt) * d, z: Math.sin(tilt) * d, rx: tilt });
-    p.add(box(0.035, 0.22, 0.014), M.steel, at(0.15));
-    p.add(box(0.09, 0.02, 0.03), M.iron, at(0.04));
+    p.add(box(0.045, 0.24, 0.016), KIT.steel, at(0.15));
+    p.add(box(0.1, 0.024, 0.032), KIT.brass, at(0.04));
   };
   return rig({
     hipY: HIP,
     legX: 0.075,
-    buildLeg: (p) => manLeg(p, { trousers: M.leatherDark, boots: M.leatherDark }),
+    buildLeg: (p) => manLeg(p, { trousers: M.leatherDark, boots: KIT.boots }),
     buildBody: (p) => {
       manBody(p, { coat: M.leatherDark, under: M.leather, stripe: M.livery });
-      p.add(dome(0.124), M.hood, { y: HEAD_Y + 0.01 });
-      p.add(cone(0.06, 0.2, 6), M.hood, { y: HEAD_Y + 0.04, z: -0.12, rx: -1.2 });
-      p.add(box(0.2, 0.05, 0.02), M.hood, { y: HEAD_Y - 0.05, z: 0.1 }); // a scarf over the mouth
-      p.add(cyl(0.12, 0.2, 0.22, 12), M.livery, { y: 0.3, z: -0.03 }); // cape
-      p.add(sphere(0.05, 8, 6), M.leather, { x: 0.16, y: 0.05, z: 0.08 }); // purse
+      p.add(dome(HEAD_R + 0.02), M.hood, { y: HEAD_Y + 0.005 });
+      p.add(cone(0.065, 0.22, 6), M.hood, { y: HEAD_Y + 0.04, z: -0.13, rx: -1.2 });
+      p.add(box(0.22, 0.06, 0.02), M.hood, { y: HEAD_Y - 0.06, z: HEAD_R - 0.01 }); // a scarf over the mouth
+      p.add(cyl(0.13, 0.21, 0.22, 14), M.livery, { y: 0.3, z: -0.03 }); // cape
+      p.add(sphere(0.055, 8, 6), M.leather, { x: 0.17, y: 0.05, z: 0.08 }); // purse
     },
     shoulder: SHOULDER,
     buildArm: (p) => {
       manArm(p, { sleeve: M.leather });
       knife(p);
     },
-    crown: { y: HEAD_Y + 0.15, z: 0 },
+    crown: { y: HEAD_Y + 0.17, z: 0 },
   });
 }
 
@@ -1879,42 +1914,100 @@ const LEAF_COLORS = {
     ['#587428', '#6e8a36', '#465e20'],
   ],
 };
-const TRUNK = std({ color: 0x6b3f22 });
+const TRUNK = std({ map: speckleTexture('#7a4529', 0.12) });
+const TRUNK_DARK = std({ color: 0x5a321c });
 const BIRCH_BARK = std({ color: 0xfaf4e6, roughness: 0.8 });
 const BIRCH_MARK = std({ color: 0x2e2a26 });
 const DEADWOOD = std({ color: 0xa09280 });
 const MUSHROOM = std({ color: 0xc8502e });
 
-function oak(p, rnd, v) {
-  const [mid, light, dark] = LEAF_COLORS.oak[v];
-  p.add(box(0.2, 0.95, 0.2), TRUNK, { y: 0.47, ry: rnd.range(0, 1) });
-  p.add(box(0.1, 0.3, 0.1), TRUNK, { x: 0.1, y: 0.75, rz: -0.6 });
-  // A blocky canopy: a big rounded block, a smaller one on top, and lumps on the sides.
-  const ry = rnd.range(0, Math.PI / 2);
-  p.add(rbox(0.95, 0.72, 0.92, 0.14), foliage(mid), { y: 1.3, ry });
-  p.add(rbox(0.62, 0.48, 0.6, 0.12), foliage(light), { x: rnd.range(-0.08, 0.08), y: 1.78, z: rnd.range(-0.08, 0.08), ry: ry + 0.3 });
-  const lumps = 2 + Math.floor(rnd.next() * 2);
-  for (let i = 0; i < lumps; i++) {
-    const a = ry + (i / lumps) * Math.PI * 2 + rnd.range(-0.3, 0.3);
-    p.add(rbox(0.46, 0.42, 0.44, 0.1), foliage(i % 2 ? dark : mid), { x: Math.cos(a) * 0.42, y: rnd.range(1.08, 1.4), z: Math.sin(a) * 0.42, ry: a });
+/** Fisher–Yates with the model's own randomness (so every bake is identical). */
+function shuffled(rnd, arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd.next() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/**
+ * A clump of leaves after the reference's blocky trees: a crisp main block with smaller blocks stepped out of its
+ * sides and stacked on its top on a coarse grid (as if built of a few big voxels), lit from above: the top blocks
+ * lighter, a darker band underneath. Small bevels, so every step catches an ink line.
+ */
+function leafClump(p, rnd, { x = 0, y, z = 0, w, h, d, ry = 0, colors, sides = 3, tops = 2 }) {
+  const [mid, light, dark] = colors;
+  const at = (lx, lz) => place(x, z, ry, lx, lz);
+  const bev = (a, b, c) => Math.min(0.055, Math.min(a, b, c) * 0.13);
+  const block = (lx, ly, lz, bw, bh, bd, color) => p.add(wbox(bw, bh, bd, bev(bw, bh, bd)), foliage(color), { ...at(lx, lz), y: y + ly, ry });
+  block(0, 0, 0, w, h, d, mid);
+  // The shaded underside: a slightly smaller block hanging out of the bottom.
+  block(rnd.range(-0.04, 0.04), -h * 0.46, rnd.range(-0.04, 0.04), w * 0.84, h * 0.28, d * 0.84, dark);
+  // Side steps, pushed half out of the faces, at a few grid heights and offsets.
+  for (const [fx, fz] of shuffled(rnd, [[1, 0], [-1, 0], [0, 1], [0, -1]]).slice(0, sides)) {
+    const sw = w * rnd.range(0.42, 0.56);
+    const sh = h * rnd.range(0.46, 0.62);
+    const sd = d * rnd.range(0.42, 0.56);
+    const lift = rnd.pick([-0.2, -0.08, 0.06]) * h;
+    const across = rnd.pick([-0.22, 0, 0.22]);
+    const lx = fx ? fx * (w / 2 + sw * 0.08) : across * w;
+    const lz = fz ? fz * (d / 2 + sd * 0.08) : across * d;
+    block(lx, lift, lz, sw, sh, sd, lift > 0 ? mid : rnd.pick([mid, dark]));
+  }
+  // Stepped top: blocks sitting half sunk into the top face, sometimes one more on top of the first.
+  for (let i = 0; i < tops; i++) {
+    const tw = w * rnd.range(0.46, 0.62);
+    const th = h * rnd.range(0.34, 0.46);
+    const td = d * rnd.range(0.46, 0.62);
+    const lx = rnd.pick([-0.2, 0, 0.2]) * w;
+    const lz = rnd.pick([-0.2, 0, 0.2]) * d;
+    const ly = h / 2 + th * (0.22 + i * 0.12);
+    block(lx, ly, lz, tw, th, td, light);
+    if (i === 0 && rnd.next() < 0.6) block(lx + rnd.range(-0.05, 0.05), ly + th * 0.72, lz + rnd.range(-0.05, 0.05), tw * 0.56, th * 0.62, td * 0.56, light);
   }
 }
 
-function pine(p, rnd, v) {
-  const [dark, light] = LEAF_COLORS.pine[v];
-  p.add(box(0.16, 0.6, 0.16), TRUNK, { y: 0.3 });
-  // Stepped tiers, square-ish like the reference (6-sided cones read as faceted from the iso view).
-  const tiers = 4;
-  const ry = rnd.range(0, 1);
-  for (let i = 0; i < tiers; i++) {
-    const r = 0.6 - i * 0.12;
-    p.add(cone(r, 0.66, 6), foliage(i % 2 ? light : dark), { y: 0.62 + i * 0.38, ry: ry + i * 0.5 });
+/** A trunk that thickens at the foot, with roots splayed into the ground, a few in shadow. */
+function trunk(p, rnd, { h, r = 0.11, ry = 0, roots = 3 }) {
+  p.add(frustum(r * 2.2, r * 1.6, h), TRUNK, { y: h / 2, ry });
+  p.add(frustum(r * 3, r * 2.2, 0.16), TRUNK, { y: 0.08, ry });
+  for (let i = 0; i < roots; i++) {
+    const a = ry + (i / roots) * Math.PI * 2 + rnd.range(-0.4, 0.4);
+    const len = rnd.range(0.2, 0.3);
+    p.add(box(len, 0.08, 0.09), i % 2 ? TRUNK : TRUNK_DARK, { x: Math.cos(a) * (r + len * 0.3), y: 0.04, z: -Math.sin(a) * (r + len * 0.3), ry: a, rz: -0.25 });
   }
+}
+
+function oak(p, rnd, v) {
+  const colors = LEAF_COLORS.oak[v];
+  const ry = rnd.range(0, Math.PI / 2);
+  trunk(p, rnd, { h: 1.05, ry });
+  p.add(box(0.09, 0.34, 0.09), TRUNK, { x: 0.12, y: 0.86, rz: -0.6 }); // a bough into the crown
+  leafClump(p, rnd, { y: 1.42, w: 1.0, h: 0.74, d: 0.94, ry, colors, sides: 3, tops: 2 });
+}
+
+/** Square tiers (the reference's stacked pyramids), turned so two faces show: one lit, one in shade. */
+function conifer(p, rnd, { tiers, r0, dr, h, step, y0, colors, tip = false }) {
+  const [dark, light] = colors;
+  const ry = Math.PI / 4 + rnd.range(-0.12, 0.12);
+  const shades = [dark, light].map((c) => new THREE.Color(c));
+  for (let i = 0; i < tiers; i++) {
+    const t = tiers > 1 ? i / (tiers - 1) : 1;
+    const color = `#${shades[0].clone().lerp(shades[1], t * 0.9).getHexString()}`;
+    p.add(cone(r0 - i * dr, h, 4), foliage(color), { x: rnd.range(-0.02, 0.02), y: y0 + i * step, z: rnd.range(-0.02, 0.02), ry: ry + rnd.range(-0.06, 0.06) });
+  }
+  if (tip) p.add(cone(0.11, 0.32, 4), foliage(light), { y: y0 + tiers * step + 0.02, ry });
+}
+
+function pine(p, rnd, v) {
+  p.add(frustum(0.2, 0.14, 0.62), TRUNK, { y: 0.31, ry: Math.PI / 4 });
+  conifer(p, rnd, { tiers: 4, r0: 0.66, dr: 0.13, h: 0.7, step: 0.38, y0: 0.66, colors: LEAF_COLORS.pine[v] });
 }
 
 /** A slim, pale-barked birch with a light, narrow canopy. */
 function birch(p, rnd, v) {
-  const [mid, light, dark] = LEAF_COLORS.birch[v];
+  const colors = LEAF_COLORS.birch[v];
   const lean = rnd.range(-0.1, 0.1);
   const shift = (y) => -Math.sin(lean) * (y - 0.75); // x offset of the leaning trunk at height y
   p.add(cyl(0.065, 0.09, 1.5, 7), BIRCH_BARK, { y: 0.75, rz: lean });
@@ -1924,46 +2017,24 @@ function birch(p, rnd, v) {
   }
   const cx = shift(1.6);
   const ry = rnd.range(0, Math.PI / 2);
-  p.add(rbox(0.76, 0.6, 0.72, 0.13), foliage(mid), { x: cx, y: 1.45, ry });
-  p.add(rbox(0.58, 0.52, 0.56, 0.12), foliage(light), { x: cx + rnd.range(-0.06, 0.06), y: 1.86, ry: ry + 0.4 });
-  p.add(rbox(0.32, 0.34, 0.32, 0.09), foliage(light), { x: cx + rnd.range(-0.05, 0.05), y: 2.16, ry: ry + 0.8 });
-  for (let i = 0; i < 2; i++) {
-    const a = ry + i * Math.PI + rnd.range(-0.4, 0.4);
-    p.add(rbox(0.34, 0.32, 0.32, 0.09), foliage(dark), { x: cx + Math.cos(a) * 0.32, y: rnd.range(1.3, 1.6), z: Math.sin(a) * 0.3, ry: a });
-  }
+  leafClump(p, rnd, { x: cx, y: 1.52, w: 0.74, h: 0.6, d: 0.7, ry, colors, sides: 2, tops: 1 });
+  leafClump(p, rnd, { x: cx + rnd.range(-0.05, 0.05), y: 2.02, w: 0.48, h: 0.4, d: 0.46, ry: ry + 0.2, colors: [colors[1], colors[1], colors[0]], sides: 1, tops: 1 });
 }
 
 /** A tall, narrow, dark spruce: more, tighter tiers than the pine. */
 function spruce(p, rnd, v) {
-  const [dark, light] = LEAF_COLORS.spruce[v];
-  p.add(box(0.13, 0.5, 0.13), TRUNK, { y: 0.25 });
-  const tiers = 6;
-  const ry = rnd.range(0, 1);
-  for (let i = 0; i < tiers; i++) {
-    const r = 0.5 - i * 0.065;
-    p.add(cone(r, 0.56, 6), foliage(i % 2 ? light : dark), { y: 0.5 + i * 0.3, ry: ry + i * 0.45 });
-  }
-  p.add(cone(0.1, 0.3, 5), foliage(light), { y: 0.5 + tiers * 0.3 + 0.02, ry });
+  p.add(frustum(0.16, 0.12, 0.5), TRUNK, { y: 0.25, ry: Math.PI / 4 });
+  conifer(p, rnd, { tiers: 6, r0: 0.52, dr: 0.068, h: 0.58, step: 0.3, y0: 0.52, colors: LEAF_COLORS.spruce[v], tip: true });
 }
 
-/** A broad old beech: a thick forked trunk and a wide, deep-green dome of lumps. */
+/** A broad old beech: a thick forked trunk and a wide, deep-green crown. */
 function beech(p, rnd, v) {
-  const [mid, light, dark] = LEAF_COLORS.beech[v];
+  const colors = LEAF_COLORS.beech[v];
   const ry = rnd.range(0, Math.PI / 2);
-  p.add(box(0.26, 0.8, 0.26), TRUNK, { y: 0.4, ry });
-  p.add(box(0.13, 0.5, 0.13), TRUNK, { x: -0.14, y: 0.92, rz: 0.5 });
-  p.add(box(0.12, 0.46, 0.12), TRUNK, { x: 0.15, y: 0.9, rz: -0.55 });
-  for (let i = 0; i < 3; i++) {
-    const a = ry + (i / 3) * Math.PI * 2;
-    p.add(box(0.1, 0.12, 0.26), TRUNK, { x: Math.cos(a) * 0.16, y: 0.05, z: Math.sin(a) * 0.16, ry: -a + Math.PI / 2 });
-  }
-  p.add(rbox(1.2, 0.56, 1.1, 0.16), foliage(mid), { y: 1.32, ry });
-  p.add(rbox(0.8, 0.44, 0.76, 0.14), foliage(light), { x: rnd.range(-0.1, 0.1), y: 1.72, z: rnd.range(-0.1, 0.1), ry: ry + 0.3 });
-  const lumps = 4;
-  for (let i = 0; i < lumps; i++) {
-    const a = ry + (i / lumps) * Math.PI * 2 + rnd.range(-0.3, 0.3);
-    p.add(rbox(0.5, 0.4, 0.48, 0.12), foliage(i % 2 ? dark : light), { x: Math.cos(a) * 0.55, y: rnd.range(1.14, 1.5), z: Math.sin(a) * 0.5, ry: a });
-  }
+  trunk(p, rnd, { h: 0.9, r: 0.14, ry, roots: 4 });
+  p.add(box(0.13, 0.5, 0.13), TRUNK, { x: -0.14, y: 0.96, rz: 0.5 });
+  p.add(box(0.12, 0.46, 0.12), TRUNK, { x: 0.15, y: 0.94, rz: -0.55 });
+  leafClump(p, rnd, { y: 1.4, w: 1.26, h: 0.62, d: 1.14, ry, colors, sides: 4, tops: 2 });
 }
 
 /** A dead, bare tree: grey wood, a snapped top and a few crooked branches. */
@@ -1984,7 +2055,7 @@ function snag(p, rnd, v) {
     const a = rnd.range(0, Math.PI * 2);
     p.add(box(0.08, 0.1, 0.3), DEADWOOD, { x: Math.cos(a) * 0.14, y: 0.04, z: Math.sin(a) * 0.14, ry: -a + Math.PI / 2 });
   }
-  p.add(rbox(0.3, 0.2, 0.26, 0.07), foliage(LEAF_COLORS.oak[v][2]), { x: 0.16, y: 0.1, z: 0.12, ry: 0.5 }); // undergrowth
+  p.add(wbox(0.3, 0.2, 0.26, 0.04), foliage(LEAF_COLORS.oak[v][2]), { x: 0.16, y: 0.1, z: 0.12, ry: 0.5 }); // undergrowth
 }
 
 /** An old stump with a mushroom or two (decoration outside the map). */
@@ -2000,27 +2071,61 @@ function stump(p, rnd, v) {
     p.add(cyl(0.015, 0.02, 0.07, 5), MATERIALS.bone, { x, y: 0.035, z: 0.24 });
     p.add(sphere(0.045, 8, 5), MUSHROOM, { x, y: 0.075, z: 0.24, sy: 0.55 });
   }
-  p.add(rbox(0.26, 0.18, 0.22, 0.06), foliage(LEAF_COLORS.oak[v][0]), { x: -0.24, y: 0.09, z: 0.1, ry: 0.4 });
+  p.add(wbox(0.26, 0.18, 0.22, 0.04), foliage(LEAF_COLORS.oak[v][0]), { x: -0.24, y: 0.09, z: 0.1, ry: 0.4 });
 }
 
 function bush(p, rnd, v) {
-  const [mid, light, dark] = LEAF_COLORS.oak[v];
-  p.add(rbox(0.5, 0.36, 0.46, 0.1), foliage(mid), { y: 0.18, ry: rnd.range(0, 1) });
-  p.add(rbox(0.34, 0.3, 0.32, 0.09), foliage(dark), { x: 0.26, y: 0.14, z: 0.1, ry: 0.4 });
-  p.add(rbox(0.3, 0.26, 0.3, 0.08), foliage(light), { x: -0.16, y: 0.3, z: 0.12, ry: 0.8 });
-  if (v === 1) for (let i = 0; i < 5; i++) p.add(sphere(0.035, 6, 4), MATERIALS.bannerRed, { x: rnd.range(-0.25, 0.25), y: rnd.range(0.3, 0.4), z: rnd.range(0, 0.3) });
+  const colors = LEAF_COLORS.oak[v];
+  leafClump(p, rnd, { y: 0.2, w: 0.56, h: 0.36, d: 0.5, ry: rnd.range(0, 1), colors, sides: 2, tops: 1 });
+  if (v === 1) for (let i = 0; i < 6; i++) p.add(sphere(0.035, 6, 4), MATERIALS.bannerRed, { x: rnd.range(-0.25, 0.25), y: rnd.range(0.34, 0.44), z: rnd.range(0, 0.3) });
+}
+
+/**
+ * A chiselled sandstone block (the reference's boulders): crisp, slightly worn edges; often split into two
+ * pieces of different heights, so a crack runs down it and its top is stepped; now and then a moss cap.
+ */
+function boulder(p, rnd, { x = 0, y = 0, z = 0, w, h, d, ry = 0, moss = 0 }) {
+  const at = (lx, lz) => place(x, z, ry, lx, lz);
+  const bev = (a, b, c) => Math.min(0.045, Math.min(a, b, c) * 0.12);
+  const tilt = { rx: rnd.range(-0.05, 0.05), rz: rnd.range(-0.05, 0.05) };
+  const piece = (lx, lz, bw, bh, bd) => {
+    p.add(wbox(bw, bh, bd, bev(bw, bh, bd)), rnd.pick(BOULDER), { ...at(lx, lz), y: y + bh / 2, ry, ...tilt });
+    if (rnd.next() < moss) {
+      // Moss over the top, spilling a little down the sides.
+      p.add(wbox(bw * 0.7, 0.05, bd * 0.66, 0.02), foliage(LEAF_COLORS.oak[0][2]), { ...at(lx + rnd.range(-0.04, 0.04), lz + rnd.range(-0.04, 0.04)), y: y + bh + 0.012, ry });
+    }
+  };
+  if (Math.max(w, d) > 0.3 && rnd.next() < 0.6) {
+    const alongX = w >= d;
+    const L = alongX ? w : d;
+    const t = rnd.range(0.38, 0.62);
+    const [a, b] = [L * t - 0.014, L * (1 - t) - 0.014];
+    const hb = h * rnd.range(0.74, 0.92);
+    const [ca, cb] = [-L / 2 + a / 2, L / 2 - b / 2];
+    if (alongX) {
+      piece(ca, 0, a, h, d);
+      piece(cb, rnd.range(-0.02, 0.02), b, hb, d * 0.94);
+    } else {
+      piece(0, ca, w, h, a);
+      piece(rnd.range(-0.02, 0.02), cb, w * 0.94, hb, b);
+    }
+  } else {
+    piece(0, 0, w, h, d);
+  }
 }
 
 /** A loose boulder or two (decoration). */
 function rock(p, rnd) {
   const s = rnd.range(0.9, 1.15);
-  p.add(rbox(0.6 * s, 0.42 * s, 0.5 * s, 0.1), rnd.pick(BOULDER), { y: 0.21 * s, ry: rnd.range(0, 3) });
-  p.add(rbox(0.34, 0.28, 0.32, 0.08), rnd.pick(BOULDER), { x: rnd.range(0.3, 0.4), y: 0.14, z: rnd.range(0.05, 0.2), ry: rnd.range(0, 3) });
-  if (rnd.next() < 0.6) p.add(rbox(0.36, 0.28, 0.32, 0.08), rnd.pick(BOULDER), { x: rnd.range(-0.1, 0.1), y: 0.42 * s + 0.12, z: rnd.range(-0.06, 0.06), ry: rnd.range(0, 3) });
-  for (let i = 0; i < 3; i++) p.add(cone(0.04, 0.16, 4), MATERIALS.grass, { x: rnd.range(-0.4, 0.4), y: 0.07, z: rnd.range(0.2, 0.4), rz: rnd.range(-0.4, 0.4) });
+  const ry = rnd.range(0, 3);
+  boulder(p, rnd, { w: 0.6 * s, h: 0.42 * s, d: 0.5 * s, ry });
+  boulder(p, rnd, { x: rnd.range(0.32, 0.4), z: rnd.range(0.08, 0.2), w: 0.34, h: 0.26, d: 0.3, ry: ry + rnd.range(-0.4, 0.4) });
+  if (rnd.next() < 0.6) boulder(p, rnd, { x: rnd.range(-0.08, 0.08), y: 0.42 * s - 0.02, z: rnd.range(-0.05, 0.05), w: 0.34, h: 0.26, d: 0.3, ry: ry + rnd.range(-0.3, 0.3), moss: 0.4 });
+  for (let i = 0; i < 2; i++) p.add(dodeca(rnd.range(0.04, 0.06)), rnd.pick(BOULDER), { x: rnd.range(-0.4, 0.45), y: 0.03, z: rnd.range(0.25, 0.4), sy: 0.6 });
+  for (let i = 0; i < 4; i++) p.add(cone(0.04, rnd.range(0.12, 0.18), 4), i % 2 ? MATERIALS.grass : MATERIALS.grassDark, { x: rnd.range(-0.4, 0.4), y: 0.07, z: rnd.range(0.2, 0.4), rz: rnd.range(-0.4, 0.4) });
 }
 
-/** A rock outcrop that fills a whole tile (terrain that blocks movement): big flat-faced blocks, stacked. */
+/** A rock outcrop that fills a whole tile (terrain that blocks movement): big chiselled blocks, stacked. */
 function outcrop(p, rnd, v) {
   const ry = rnd.range(0, Math.PI / 2);
   const at = (lx, lz) => place(0, 0, ry, lx, lz);
@@ -2033,18 +2138,18 @@ function outcrop(p, rnd, v) {
   if (v !== 0) base.push([0.26, -0.28, 0.42, 0.38, 0.38]);
   for (const [lx, lz, w, h, d] of base) {
     const k = rnd.range(0.9, 1.1);
-    p.add(rbox(w * k, h * k, d * k, 0.09), rnd.pick(BOULDER), { ...at(lx, lz), y: (h * k) / 2, ry: ry + rnd.range(-0.25, 0.25) });
+    boulder(p, rnd, { ...at(lx, lz), w: w * k, h: h * k, d: d * k, ry: ry + rnd.range(-0.25, 0.25), moss: 0.25 });
   }
   // Stacked blocks on top, so it stands taller than a wall.
   const top = rnd.range(0.5, 0.6);
-  p.add(rbox(top, top * 0.85, top * 0.9, 0.09), rnd.pick(BOULDER), { ...at(-0.06, -0.02), y: 0.55 + top * 0.42, ry: ry + rnd.range(-0.3, 0.3) });
-  if (v === 2) p.add(rbox(0.34, 0.3, 0.32, 0.07), rnd.pick(BOULDER), { ...at(-0.05, 0), y: 0.55 + top * 0.85 + 0.15, ry: ry + 0.6 });
+  boulder(p, rnd, { ...at(-0.06, -0.02), y: 0.53, w: top, h: top * 0.85, d: top * 0.9, ry: ry + rnd.range(-0.3, 0.3), moss: 0.35 });
+  if (v === 2) boulder(p, rnd, { ...at(-0.05, 0), y: 0.53 + top * 0.85 - 0.02, w: 0.34, h: 0.3, d: 0.32, ry: ry + 0.6 });
   // Pebbles and grass round the foot.
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const a = rnd.range(0, Math.PI * 2);
-    p.add(rbox(0.14, 0.11, 0.13, 0.04), rnd.pick(BOULDER), { x: Math.cos(a) * 0.5, y: 0.055, z: Math.sin(a) * 0.5, ry: a });
+    p.add(wbox(0.14, 0.1, 0.13, 0.03), rnd.pick(BOULDER), { x: Math.cos(a) * 0.5, y: 0.05, z: Math.sin(a) * 0.5, ry: a });
   }
-  for (let i = 0; i < 5; i++) p.add(cone(0.04, 0.18, 4), MATERIALS.grass, { x: rnd.range(-0.5, 0.5), y: 0.08, z: rnd.range(0.2, 0.5), rz: rnd.range(-0.4, 0.4) });
+  for (let i = 0; i < 6; i++) p.add(cone(0.04, 0.18, 4), i % 2 ? MATERIALS.grass : MATERIALS.grassDark, { x: rnd.range(-0.5, 0.5), y: 0.08, z: rnd.range(0.2, 0.5), rz: rnd.range(-0.4, 0.4) });
 }
 
 // ------------------------------------------------------------------ cliffs
@@ -2176,4 +2281,4 @@ export function createSceneryObject(kind, variant = 0) {
 }
 
 // The pieces the upgrade stages (stageModels.js) build on.
-export { LOGS, LOG_SETS, RAIL, addCatapultTurret, archerTower, barracks, bastion, cannonTower, cannonTurret, catapult, crystalCluster, defender, fence, hidePennant, inWallParts, lookouts, magicSpire, palisadeLog, palisadeRun, townHall, wall, wallArm, wallJoint };
+export { LOGS, LOG_SETS, RAIL, addCatapultTurret, archerTower, barracks, bastion, boardParapet, cannonTower, cannonTurret, catapult, crystalCluster, defender, fence, hidePennant, inWallParts, lookouts, magicSpire, palisadeLog, palisadeRun, townHall, wall, wallArm, wallJoint };

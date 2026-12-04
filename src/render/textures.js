@@ -352,6 +352,37 @@ export function speckleTexture(base = '#c9a679', amount = 0.1) {
   });
 }
 
+/**
+ * Leafy foliage, as on the reference's tree crowns: small leaves in clusters, each with a shadowed side (lower
+ * right) and a lit tip (upper left), over a base green. Tiles seamlessly.
+ */
+export function leafTexture(base = '#76882e') {
+  return make(`leaf:${base}`, 128, (ctx, s, rnd) => {
+    ctx.fillStyle = shade(base, -0.03);
+    ctx.fillRect(0, 0, s, s);
+    const leaf = (x, y, rx, a, color) => {
+      ctx.fillStyle = color;
+      for (const [ox, oy] of [[0, 0], [-s, 0], [s, 0], [0, -s], [0, s]]) {
+        ctx.beginPath();
+        ctx.ellipse(x + ox, y + oy, rx, rx * 0.55, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    for (let i = 0; i < 300; i++) {
+      const x = rnd() * s;
+      const y = rnd() * s;
+      const r = 2.2 + rnd() * 2.8;
+      const a = rnd() * Math.PI;
+      const dark = shade(base, -0.1 - rnd() * 0.06);
+      const body = shade(base, (rnd() - 0.35) * 0.1);
+      const lit = shade(base, 0.08 + rnd() * 0.06);
+      leaf(x + 0.9, y + 1.0, r, a, dark);
+      leaf(x, y, r * 0.85, a, body);
+      leaf(x - r * 0.3, y - r * 0.3, r * 0.32, a, lit);
+    }
+  });
+}
+
 /** Lime plaster with faint trowel marks. */
 export function plasterTexture(base = '#ecdfc2') {
   return make(`plaster:${base}`, 64, (ctx, s, rnd) => {
