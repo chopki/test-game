@@ -59,10 +59,11 @@ jobs:
         if: always()
         run: |
           mkdir -p art-preview
-          cp install.log bake.log test.log build.log preview.log art-preview/ 2>/dev/null || true
+          for f in install bake test build preview; do if [ -f "$f.log" ]; then cp "$f.log" "art-preview/$f.txt"; fi; done
+          { node --version; npm --version; ls node_modules | wc -l; ls node_modules/.bin | head -30; } > art-preview/env.txt 2>&1 || true
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add -A public/sprites public/sprites-hd art-preview
+          git add -A -f public/sprites public/sprites-hd art-preview
           git commit -m "Bake sprites and art previews for ${GITHUB_SHA::7} [skip ci]" || exit 0
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
