@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { plasterTexture, roofTexture, roughStoneTexture, speckleTexture, woodTexture } from './textures.js';
+import { leafTexture, plasterTexture, roofTexture, roughStoneTexture, speckleTexture, woodTexture } from './textures.js';
 
 // The modelling kit used by models.js: materials, geometry helpers, the Parts merger, and builders for the
 // recurring pieces of the art style (stone courses, shingle roofs, timber framing, windows, wheels...).
@@ -40,7 +40,7 @@ export const MATERIALS = {
   hair: std({ color: 0x5a3b22 }),
   steel: std({ color: 0xaeb3bc, metalness: 0.6, roughness: 0.38 }),
   mail: std({ color: 0x7c8089, metalness: 0.45, roughness: 0.6 }),
-  livery: std({ color: 0x35508e }),
+  livery: std({ color: 0x3d5ea6 }),
   liveryTrim: std({ color: 0xe9dfc2 }),
   gambeson: std({ color: 0xb79c6c }),
   hide: std({ color: 0x8a6440 }),
@@ -66,10 +66,10 @@ export const ROOF_TILES = ['#b8452e', '#a83c28', '#c25236'].map((c) => std({ map
 export const SLATE = ['#5a5e72', '#4e5266', '#666a7e'].map((c) => std({ map: roofTexture(c) }));
 /** Pale sandstone for boulders and outcrops (the reference's big blocky rocks). */
 export const BOULDER = ['#dcc7a0', '#cfb98e', '#e4d3ad', '#c6ae84'].map((c) => speckled(c, 0.14));
-/** Speckled foliage (cached per colour). */
+/** Leafy foliage (cached per colour): small lit-and-shadowed leaves, as on the reference's tree crowns. */
 const foliageCache = new Map();
 export function foliage(color) {
-  if (!foliageCache.has(color)) foliageCache.set(color, speckled(color, 0.16));
+  if (!foliageCache.has(color)) foliageCache.set(color, std({ map: leafTexture(color) }));
   return foliageCache.get(color);
 }
 
@@ -140,6 +140,13 @@ export function cone(r, h, seg = 10) {
 /** A box with rounded edges (chunky foliage and boulders). */
 export const rbox = (w, h, d, radius = 0.08, seg = 2) =>
   cached(`rbox:${r2(w)}:${r2(h)}:${r2(d)}:${radius}:${seg}`, () => new RoundedBoxGeometry(r2(w), r2(h), r2(d), seg, Math.min(radius, Math.min(w, h, d) / 2 - 0.001)));
+/** A rounded box with world-scaled UVs, so a texture (leaves, rock) keeps its scale whatever the box's size. */
+export const wbox = (w, h, d, radius = 0.05, seg = 2) =>
+  cached(`wbox:${r2(w)}:${r2(h)}:${r2(d)}:${radius}:${seg}`, () =>
+    scaleUVs(new RoundedBoxGeometry(r2(w), r2(h), r2(d), seg, Math.min(radius, Math.min(w, h, d) / 2 - 0.001)), (nx, ny) =>
+      Math.abs(nx) > 0.5 ? [r2(d), r2(h)] : Math.abs(ny) > 0.5 ? [r2(w), r2(d)] : [r2(w), r2(h)],
+    ),
+  );
 export const sphere = (r, w = 12, h = 9) => cached(`sphere:${r}:${w}:${h}`, () => new THREE.SphereGeometry(r, w, h));
 export const ico = (r, detail = 1) => cached(`ico:${r}:${detail}`, () => new THREE.IcosahedronGeometry(r, detail));
 export const dodeca = (r) => cached(`dodeca:${r}`, () => new THREE.DodecahedronGeometry(r, 0));
