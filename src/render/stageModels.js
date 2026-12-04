@@ -442,10 +442,7 @@ const HALL_GATE = 0.72; // the gateway's width, in the front (+z) wall
 const HALL_FX = {
   2: {
     chimney: { x: 0.35, y: 1.85, z: -0.62 },
-    poles: [
-      { x: -0.32, base: 2.5, z: -0.28, h: 0.5 }, // the bell tower's
-      { x: -HALL_E, base: 0.98, z: -HALL_E, h: 0.8 },
-    ],
+    poles: [{ x: -0.32, base: 2.5, z: -0.28, h: 0.5 }], // the bell tower's
   },
   3: {
     chimney: { x: -0.62, y: 2.12, z: -0.64 },
