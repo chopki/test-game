@@ -14,6 +14,10 @@ on:
           - smoke
           - full
         default: smoke
+      grep:
+        description: Only the tests whose title matches this (overrides the suite)
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -30,7 +34,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test ${{ inputs.suite == 'full' && ' ' || '--grep @smoke' }}
+      - name: Run the tests
+        env:
+          SUITE: ${{ inputs.suite }}
+          GREP: ${{ inputs.grep }}
+        run: |
+          if [ -n "$GREP" ]; then npx playwright test --grep "$GREP"
+          elif [ "$SUITE" = full ]; then npx playwright test
+          else npx playwright test --grep @smoke; fi
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

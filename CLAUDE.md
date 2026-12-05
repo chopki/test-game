@@ -32,5 +32,5 @@
   bakes on GitHub Actions (keeping the bake cache), runs the unit tests and commits the atlases plus review shots
   (`art-preview/`, from `scripts/art-preview.mjs`) back to the branch. Pull them, look, iterate; then open the PR from
   a branch without `art-preview/`.
-- Art style target: `docs/reference/art-style.jpg`; UI style targets: `docs/reference/ui-style.jpg`, `ui-menu.jpg`
+- Art style target: `docs/reference/art-style.jpg` (the Town Hall's own set: `docs/reference/town-hall/`, see GAME_DESIGN.md); UI style targets: `docs/reference/ui-style.jpg`, `ui-menu.jpg`
   (menu, loading screen) and `ui-hud-phone.jpg` (see the "Art direction" section in `docs/GAME_DESIGN.md`).

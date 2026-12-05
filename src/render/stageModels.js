@@ -425,8 +425,9 @@ function stagedCatapult(stage, inWall) {
 
 // ------------------------------------------------------------------ town hall
 // After the reference's Town Hall row. Stage 1 is the small keep in a fenced yard (models.js); then:
-//   2  a timber-framed hall under a red gable roof, in a crenellated stone yard with square corner towers
-//   3  a castle of red roofs: the hall with a cross wing, roofed corner towers and a twin-towered gate
+//   2  a timber-framed hall under a red gable roof with a bell tower, in a crenellated stone yard with square
+//      corner towers
+//   3  a castle of red roofs: the hall with a cross wing and a clock tower, roofed corner towers, a twin-towered gate
 //   4  a stone castle: a tall keep crowned by a slate-roofed turret, round crenellated corner towers
 //   5  a grey citadel: the keep with corner bartizans and a slate spire, every tower spired, gold trim
 // Pennants (sprites of their own) fly from the poles listed in HALL_FX; chimney smoke rises from its chimney.
@@ -439,11 +440,14 @@ const HALL_GATE = 0.72; // the gateway's width, in the front (+z) wall
  * its pennant flies from the top (see hallEffects). The models are built to match.
  */
 const HALL_FX = {
-  2: { chimney: { x: 0.35, y: 1.85, z: -0.62 }, poles: [{ x: -HALL_E, base: 0.98, z: -HALL_E, h: 0.8 }] },
+  2: {
+    chimney: { x: 0.35, y: 1.85, z: -0.62 },
+    poles: [{ x: -0.32, base: 2.5, z: -0.28, h: 0.5 }], // the bell tower's
+  },
   3: {
     chimney: { x: -0.62, y: 2.12, z: -0.64 },
     poles: [
-      { x: -HALL_E, base: 1.96, z: -HALL_E, h: 0.55 },
+      { x: 0.3, base: 3.0, z: -0.3, h: 0.5 }, // the clock tower's (the back corner tower behind it flies none)
       { x: HALL_E, base: 1.96, z: -HALL_E, h: 0.55 },
     ],
   },
@@ -464,6 +468,49 @@ const HALL_FX = {
     ],
   },
 };
+
+// The hall stays the central tower as it's upgraded: every stage stands taller than the one before (the stage 1
+// keep's flag tops 2.8 tiles), so stage 2 rings a bell tower on its ridge and stage 3 raises a clock tower over
+// the crossing of its roofs.
+
+/** A clock face (cream dial, gold rim and hands) on the face whose outward normal is (nx, nz). */
+function clockFace(p, { x, y, z, nx, nz, r = 0.13 }) {
+  const M = MATERIALS;
+  const ry = Math.atan2(nx, nz);
+  const at = (out) => ({ x: x + nx * out, y, z: z + nz * out });
+  p.add(cyl(r, r, 0.03, 20), M.capstone, { ...at(0.01), rx: Math.PI / 2, ry, order: 'YXZ' });
+  p.add(torus(r, 0.018, 20), M.gold, { ...at(0.025), ry });
+  p.add(box(0.016, r * 0.75, 0.01), M.beam, { ...at(0.03), y: y + r * 0.3, ry });
+  p.add(box(r * 0.55, 0.016, 0.01), M.beam, { ...at(0.03), x: x + nx * 0.03 + Math.cos(ry) * r * 0.25, z: z + nz * 0.03 - Math.sin(ry) * r * 0.25, ry });
+}
+
+/**
+ * The stage 2 hall's bell tower: a timber belfry on the ridge (plaster base, an open stage on four posts with
+ * the bell inside), under a red pyramid roof whose finial carries the pennant.
+ */
+function belfry(p, rnd, { x, z, base }) {
+  const M = MATERIALS;
+  const w = 0.36;
+  p.add(box(w, 0.36, w), M.plaster, { x, y: base + 0.18, z });
+  timberFace(p, { x, y: base + 0.18, z: z + w / 2, w, h: 0.36, spacing: w / 2, braces: false });
+  timberFace(p, { x: x + w / 2, y: base + 0.18, z, w, h: 0.36, ry: Math.PI / 2, spacing: w / 2, braces: false });
+  const open = base + 0.36;
+  p.add(box(w + 0.04, 0.04, w + 0.04), M.beam, { x, y: open + 0.02, z });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(box(0.05, 0.3, 0.05), M.beam, { x: x + (sx * w) / 2, y: open + 0.17, z: z + (sz * w) / 2 });
+  p.add(cyl(0.035, 0.1, 0.13, 12), M.gold, { x, y: open + 0.16, z }); // the bell
+  p.add(box(w + 0.06, 0.05, w + 0.06), M.beam, { x, y: open + 0.33, z });
+  roof(p, { x, z, y: open + 0.355, r: (w / 2 + 0.08) * Math.SQRT2, h: 0.42, mat: rnd.pick(ROOF_TILES) });
+}
+
+/** The stage 3 clock tower over the crossing of the hall's roofs: coursed stone, a clock on each seen face, a red roof. */
+function clockTower(p, rnd, { x, z, from, top, stones, trim }) {
+  const w = 0.5;
+  coursed(p, rnd, { x, z, y: from, w, h: top - from, stones, course: 0.2 });
+  p.add(box(w + 0.08, 0.06, w + 0.08), trim, { x, y: top + 0.03, z });
+  clockFace(p, { x, y: top - 0.24, z: z + w / 2, nx: 0, nz: 1 });
+  clockFace(p, { x: x + w / 2, y: top - 0.24, z, nx: 1, nz: 0 });
+  roof(p, { x, z, y: top + 0.05, r: (w / 2 + 0.1) * Math.SQRT2, h: 0.62, mat: rnd.pick(ROOF_TILES) });
+}
 
 /** Stone courses for a square block, each course laid the other way (like the stage 1 keep). */
 function coursed(p, rnd, { x, z, y = 0, w, d = w, h, stones, mortar, course = 0.22 }) {
@@ -684,6 +731,7 @@ function stagedTownHall(stage) {
     gateLeaves(p, { z: E, h: 0.44 });
     const ridge = hallHouse(p, rnd, { x: -0.1, z: -0.28, L: 1.55, D: 0.95, h0: 0.5, h1: 0.45, roofH: 0.62 });
     chimney(p, rnd, { x: ch.x, z: ch.z, from: ridge - 0.62, top: ch.y, stones });
+    belfry(p, rnd, { x: fx.poles[0].x, z: fx.poles[0].z, base: ridge - 0.22 });
     barrel(p, { x: 0.75, y: 0.05, z: 0.62 });
     barrel(p, { x: 0.92, y: 0.05, z: 0.8, r: 0.11, h: 0.26 });
     crate(p, { x: -0.8, y: 0.05, z: 0.72, ry: 0.3 });
@@ -694,6 +742,7 @@ function stagedTownHall(stage) {
     hallGate(p, rnd, { h: 0.95, stones, trim, wallMat });
     const ridge = hallHouse(p, rnd, { x: -0.25, z: -0.32, L: 1.4, D: 0.95, h0: 0.6, h1: 0.5, roofH: 0.72, door: false });
     hallHouse(p, rnd, { x: 0.5, z: -0.05, L: 1.0, D: 0.72, h0: 0.6, h1: 0.5, roofH: 0.6, axis: 'z' });
+    clockTower(p, rnd, { x: fx.poles[0].x, z: fx.poles[0].z, from: 0.9, top: 2.31, stones, trim });
     chimney(p, rnd, { x: ch.x, z: ch.z, from: ridge - 0.7, top: ch.y, stones });
     banner(p, { x: -0.52, y: 1.12, z: 0.17, w: 0.24, h: 0.42 });
     barrel(p, { x: -0.8, y: 0.05, z: 0.75 });

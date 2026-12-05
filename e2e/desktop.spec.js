@@ -758,7 +758,8 @@ test('long walls carry the odd decoration (flags, torches, shields…), sparsely
 
 test('woods mix several kinds of tree, and the trees (not the rocks) sway in the wind', async ({ page }, testInfo) => {
   const errors = await openGame(page, { map: 'terrain' });
-  const spots = await page.evaluate(() => window.game.renderer.terrainSpots.map((s) => ({ kind: s.key.split(':')[1], sway: s.sway })));
+  // (Scenery only: footbridges over the fords are terrain spots too.)
+  const spots = await page.evaluate(() => window.game.renderer.terrainSpots.filter((s) => s.key.startsWith('s:')).map((s) => ({ kind: s.key.split(':')[1], sway: s.sway })));
   const kinds = new Set(spots.map((s) => s.kind));
   expect(kinds.has('oak') && kinds.has('pine')).toBe(true);
   expect(['birch', 'spruce', 'beech', 'snag'].filter((k) => kinds.has(k)).length).toBeGreaterThanOrEqual(3);
@@ -1130,7 +1131,7 @@ test('barracks: hotkey 6 builds one, it trains men in red who go out to fight en
   // Its card says how many men it has and when the next is ready.
   await page.mouse.click(p.x, p.y, { button: 'right' }); // out of build mode
   await page.mouse.click(p.x, p.y);
-  await expect(page.locator('#info .garrison')).toContainText('0/3 men · next in');
+  await expect(page.locator('#info .garrison')).toContainText(/^0\/3 men.* · next in/); // (with the next stage's garrison)
   // Train the garrison at once, then bring an enemy up to the post.
   await page.evaluate(() => {
     const w = window.game.world;
@@ -1139,7 +1140,7 @@ test('barracks: hotkey 6 builds one, it trains men in red who go out to fight en
       w.update(1 / 30);
     }
   });
-  await expect(page.locator('#info .garrison')).toContainText('3/3 men · full strength');
+  await expect(page.locator('#info .garrison')).toContainText(/^3\/3 men.* · full strength/);
   expect(await page.evaluate(() => window.game.world.troops.map((t) => `${t.team} ${t.type}`))).toEqual(['red swordsman', 'red swordsman', 'red archer']);
   await page.evaluate(() => window.game.togglePause());
   await page.evaluate(() => {
