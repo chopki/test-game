@@ -447,8 +447,7 @@ const HALL_FX = {
   3: {
     chimney: { x: -0.62, y: 2.12, z: -0.64 },
     poles: [
-      { x: 0.3, base: 3.0, z: -0.3, h: 0.5 }, // the clock tower's
-      { x: -HALL_E, base: 1.96, z: -HALL_E, h: 0.55 },
+      { x: 0.3, base: 3.0, z: -0.3, h: 0.5 }, // the clock tower's (the back corner tower behind it flies none)
       { x: HALL_E, base: 1.96, z: -HALL_E, h: 0.55 },
     ],
   },

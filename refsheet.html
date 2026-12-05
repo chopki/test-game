@@ -83,7 +83,7 @@
           p.add(box(1.14, 0.05, 0.3), M.capstone, { y: 0.825 });
         },
         wornstone: (p, rnd) => {
-          roughBlocks(p, { w: 1.1, d: 0.26, h: 0.85, rows: 4, rnd, stones: WORNSTONE });
+          for (let i = 0; i < 4; i++) roughBlocks(p, { y: i * 0.21, w: 1.1, d: 0.26, h: 0.21, rows: 1, along: 'x', rnd, stones: WORNSTONE });
         },
         greystone: (p, rnd) => {
           for (let i = 0; i < 4; i++) stoneBlocks(p, { y: i * 0.2, w: 1.1, d: 0.26, h: 0.2, rows: 1, along: 'x', rnd, stones: GREYSTONE, mortar: M.mortarDark });
@@ -112,9 +112,11 @@
           door(p, { y: 0, z: 0.125, w: 0.38, h: 0.6 });
         },
         window: (p, rnd) => {
-          p.add(box(0.7, 0.6, 0.22), WORN_WALL, { y: 0.3 });
-          quoins(p, rnd, { y0: 0, y1: 0.6, w0: 0.7, w1: 0.7, size: 0.12 });
-          deepWindow(p, rnd, { x: 0, y: 0.32, z: 0.11, nx: 0, nz: 1, s: 0.16 });
+          // A corner of the keep: smooth painted stone with rough quoins, a deep-set window in each seen face.
+          p.add(box(0.7, 0.7, 0.7), WORN_WALL, { y: 0.35 });
+          quoins(p, rnd, { y0: 0, y1: 0.7, w0: 0.7, w1: 0.7, size: 0.12 });
+          deepWindow(p, rnd, { x: -0.05, y: 0.38, z: 0.35, nx: 0, nz: 1, s: 0.16 });
+          deepWindow(p, rnd, { x: 0.35, y: 0.38, z: -0.05, nx: 1, nz: 0, s: 0.16 });
         },
         colours: (p) => {
           banner(p, { x: -0.25, y: 0.95, z: 0, w: 0.3, h: 0.6 });
