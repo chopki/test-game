@@ -17,6 +17,11 @@ const GROUPS = [
   ['icon'],
 ];
 const GROUP_OF = new Map(GROUPS.flatMap((prefixes, i) => prefixes.map((p) => [p, i])));
+/** The fortifications' group: packed stage by stage, since a wall line is mostly one stage (fewer pages in view). */
+const FORTIFICATIONS = GROUP_OF.get('wall');
+/** A sprite's upgrade stage (stage 2+ keys end ':s<n>'). */
+const stageOf = (key) => Number(/:s(\d)$/.exec(key)?.[1] ?? 1);
+const fortStage = (key) => (groupOf(key) === FORTIFICATIONS ? stageOf(key) : 0);
 const groupOf = (key) => {
   if (/^e:(red|neutral):/.test(key)) return GROUP_OF.get(key.split(':').slice(0, 2).join(':'));
   if (/^e:(archer|pikeman):elite:/.test(key)) return GROUP_OF.get('e:hero'); // blue's heroes (Conquest only)
@@ -60,8 +65,9 @@ function canvasOf(w, h) {
 }
 
 /**
- * Pack rendered sprites (and their shadows) onto `atlas`'s pages: by kind (GROUPS), and within each kind tallest
- * first (shelf packing wastes little that way); the last page is trimmed to what it uses.
+ * Pack rendered sprites (and their shadows) onto `atlas`'s pages: by kind (GROUPS), walls and their pieces stage by
+ * stage, and within that tallest first (shelf packing wastes little that way); the last page is trimmed to what it
+ * uses.
  */
 export function packAtlas(atlas, rendered) {
   const rects = [];
@@ -69,7 +75,7 @@ export function packAtlas(atlas, rendered) {
     rects.push({ item, image: item.image, shadow: false });
     if (item.shadowImage) rects.push({ item, image: item.shadowImage, shadow: true });
   }
-  rects.sort((a, b) => groupOf(a.item.key) - groupOf(b.item.key) || b.image.height - a.image.height || b.image.width - a.image.width);
+  rects.sort((a, b) => groupOf(a.item.key) - groupOf(b.item.key) || fortStage(a.item.key) - fortStage(b.item.key) || b.image.height - a.image.height || b.image.width - a.image.width);
   const pages = [new Page()];
   for (const r of rects) {
     r.spot = pages.at(-1).place(r.image.width, r.image.height);
