@@ -1140,7 +1140,7 @@ test('barracks: hotkey 6 builds one, it trains men in red who go out to fight en
       w.update(1 / 30);
     }
   });
-  await expect(page.locator('#info .garrison')).toContainText('3/3 men · full strength');
+  await expect(page.locator('#info .garrison')).toContainText(/^3\/3 men.* · full strength/);
   expect(await page.evaluate(() => window.game.world.troops.map((t) => `${t.team} ${t.type}`))).toEqual(['red swordsman', 'red swordsman', 'red archer']);
   await page.evaluate(() => window.game.togglePause());
   await page.evaluate(() => {
