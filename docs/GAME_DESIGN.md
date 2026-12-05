@@ -397,6 +397,14 @@ spires (5), each stage standing taller than the last; the archer and cannon
 towers turn to stone from stage 2; walls go from palisade to planked palisade, dry stone with a timber wall walk,
 battlements and the citadel wall.
 
+The Town Hall, the central tower, has a reference set of its own in [`docs/reference/town-hall/`](reference/town-hall/):
+its five stages, turnarounds and to-scale elevations of the keep and the citadel, every stage's elevation on one
+ground line, and its materials, details and palette. It's drawn from the models themselves at reference resolution
+with the baker's lighting and ink (`scripts/art-ref.mjs`, laid out by `scripts/ref-sheets.py`), so after changing
+the hall, re-render it from an `art/...` branch with a commit marked `[ref]` and lay the sheets out again.
+
+![Town Hall reference: the five stages](reference/town-hall/town-hall-ref-1-stages.jpg)
+
 ![UI style reference](reference/ui-style.jpg)
 
 The UI follows [`docs/reference/ui-style.jpg`](reference/ui-style.jpg): bronze-framed plaques for Town Hall health

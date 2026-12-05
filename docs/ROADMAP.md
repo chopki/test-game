@@ -152,6 +152,11 @@ Pre-rendered sprites on a fixed isometric camera (see ARCHITECTURE.md), working 
       unbroken along straight walls with arrow slits (and machicolations at 5); blockier, crisper tree crowns with a
       leaf texture and square-tiered conifers; chiselled, split boulders; chunkier, brighter men with matt steel that
       read at 45–60 px; bronze cannons. Baked on CI from an `art/...` branch (`.github/workflows/art-preview.yml`)
+- [x] **Town Hall reference set** (`docs/reference/town-hall/`): its stages, turnarounds, to-scale elevations,
+      materials and palette, rendered from the models at reference resolution (`scripts/art-ref.mjs`,
+      `scripts/ref-sheets.py`). The elevations showed the hall shrinking at stages 2 and 3, so the hall gained a bell
+      tower (2) and a clock tower (3): every stage now stands taller than the last
+- [x] Walls packed into the atlas stage by stage (fewer pages, so fewer draw calls, for a wall line)
 
 ## v0.2: Defence depth
 
