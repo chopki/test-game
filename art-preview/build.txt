@@ -9,7 +9,7 @@ rendering chunks...
 computing gzip size...
 [2mdist/[22m[32mindex.html                 [39m[1m[2m   17.38 kB[22m[1m[22m[2m │ gzip:   4.97 kB[22m
 [2mdist/[22m[2massets/[22m[35mindex-CFu_PM-O.css  [39m[1m[2m   36.29 kB[22m[1m[22m[2m │ gzip:   9.09 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-BvvlqxKt.js   [39m[1m[33m1,016.72 kB[39m[22m[2m │ gzip: 299.03 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-BuhuIKaE.js   [39m[1m[33m1,016.83 kB[39m[22m[2m │ gzip: 299.08 kB[22m
 [33m
 (!) Some chunks are larger than 800 kB after minification. Consider:
 - Using dynamic import() to code-split the application
