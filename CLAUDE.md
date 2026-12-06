@@ -34,3 +34,6 @@
   a branch without `art-preview/`.
 - Art style target: `docs/reference/art-style.jpg`; UI style targets: `docs/reference/ui-style.jpg`, `ui-menu.jpg`
   (menu, loading screen) and `ui-hud-phone.jpg` (see the "Art direction" section in `docs/GAME_DESIGN.md`).
+- Painted 2D art (hero portraits, UI and spell icons, menu art) and concept sheets for new models are made in Gemini
+  from the prompt pack in `art/gemini/` (start at its README). Never reuse or rename an entry's ID: it's the image's
+  file name.
