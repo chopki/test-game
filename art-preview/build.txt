@@ -1,0 +1,61 @@
+
+> hold-the-hall@0.1.0 build
+> vite build
+
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 120 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[2massets/[22m[32mres-bell-CWgGk6Uf.webp          [39m[1m[2m    4.16 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mres-heart-CwsLhDi3.webp         [39m[1m[2m    4.22 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbk-explore-DEjYY9NH.webp        [39m[1m[2m    4.70 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbk-defend-Ctm3vecE.webp         [39m[1m[2m    5.03 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbk-fear-FrAZeSV0.webp           [39m[1m[2m    5.08 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbk-attack-C8LBQcS6.webp         [39m[1m[2m    5.12 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32min-bounty-CePOnpmf.webp         [39m[1m[2m    5.23 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32min-greed-C5ZSjtQ9.webp          [39m[1m[2m    5.46 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-realm-DdcU2n1I.webp      [39m[1m[2m    5.48 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-heroes-vUyKMGEs.webp     [39m[1m[2m    5.48 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32min-home-ZwlphLmg.webp           [39m[1m[2m    5.61 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32min-shop-B-raIf0w.webp           [39m[1m[2m    5.65 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mseal-neutral-Di5sKH7j.webp      [39m[1m[2m    5.67 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mseal-threat-BG3ZJEZF.webp       [39m[1m[2m    6.02 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-bounty-DnHw1FdG.webp     [39m[1m[2m    6.04 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32min-flee-sKo3pdcw.webp           [39m[1m[2m    6.38 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mseal-bad-BhABdQLy.webp          [39m[1m[2m    6.54 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mres-day-dial-zJKbvYDh.webp      [39m[1m[2m    7.18 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mres-gold-bJ6D0o48.webp          [39m[1m[2m    7.33 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32min-fight-BbebzFrY.webp          [39m[1m[2m    7.35 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32min-explore-DzVAK_Ca.webp        [39m[1m[2m    7.56 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mseal-good-Xik0CR6l.webp         [39m[1m[2m    7.62 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-build-BgqiybyB.webp      [39m[1m[2m    7.67 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-rogue-2-CxB1IZZy.webp        [39m[1m[2m   13.23 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-rogue-1-YfhrRII5.webp        [39m[1m[2m   14.20 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-man-at-arms-3-D71bPOL4.webp  [39m[1m[2m   14.88 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-rogue-3-BHd1Jvb1.webp        [39m[1m[2m   15.05 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-man-at-arms-4-DIOrJlaq.webp  [39m[1m[2m   15.71 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-man-at-arms-1-BtxHYtkb.webp  [39m[1m[2m   15.84 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-ranger-4-LXyq-qFm.webp       [39m[1m[2m   16.10 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-healer-1-BrmZB1Tt.webp       [39m[1m[2m   16.14 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-man-at-arms-2-BH0-t7qC.webp  [39m[1m[2m   16.20 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-ranger-2-DFectD_U.webp       [39m[1m[2m   16.43 kB[22m[1m[22m
+[2mdist/[22m[32mindex.html                             [39m[1m[2m   16.50 kB[22m[1m[22m[2m │ gzip:   4.85 kB[22m
+[2mdist/[22m[2massets/[22m[32mhp-knight-1-lr7WZyAg.webp       [39m[1m[2m   16.54 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-ranger-3-DNTcYYgM.webp       [39m[1m[2m   17.53 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-ranger-1-Db-SFkY0.webp       [39m[1m[2m   17.92 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-rogue-4-DyjOdcUe.webp        [39m[1m[2m   18.08 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-barbarian-1-CrNFzvzw.webp    [39m[1m[2m   19.54 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-wizard-1-CytS-O5Y.webp       [39m[1m[2m   20.68 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mhp-druid-1-aJojTcbL.webp        [39m[1m[2m   22.50 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mapp-icon-180-C4nlkBgU.png       [39m[1m[2m   42.29 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mapp-icon-192-DeF6BPxj.png       [39m[1m[2m   47.93 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-crest-DjVYblC5.webp          [39m[1m[2m   77.77 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[35mindex-Ccq_9cHO.css              [39m[1m[2m   35.99 kB[22m[1m[22m[2m │ gzip:   9.20 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-DUoLIFtK.js               [39m[1m[33m1,020.04 kB[39m[22m[2m │ gzip: 299.96 kB[22m
+[33m
+(!) Some chunks are larger than 800 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 1.93s[39m
