@@ -15,6 +15,7 @@ function summarizeSquad(types) {
 }
 import { frameToDataURL } from '../render/spriteBaker.js';
 import { spriteKeys } from '../render/spriteCatalog.js';
+import { ICONS } from './gameArt.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -31,34 +32,6 @@ const STAT_MAX = {
 const CHRONICLE_LENGTH = 6;
 /** How long the "tap again to send the wave" prompt waits for the second tap (ms). */
 const WAVE_CONFIRM_MS = 4000;
-
-/** A small drawn icon for the Bounty card (Realm): a red flag on a pole over a heap of coins. */
-function bountyIcon() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 96;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#5a3a1e';
-  ctx.fillRect(40, 14, 6, 66);
-  ctx.fillStyle = '#b8352a';
-  ctx.beginPath();
-  ctx.moveTo(46, 16);
-  ctx.lineTo(82, 26);
-  ctx.lineTo(46, 40);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#6b1f16';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  for (const [x, y] of [[30, 76], [56, 78], [44, 66]]) {
-    ctx.fillStyle = '#e2b347';
-    ctx.beginPath();
-    ctx.ellipse(x, y, 14, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#6b4a10';
-    ctx.stroke();
-  }
-  return c.toDataURL('image/png');
-}
 
 /** A small drawn icon for the Sell card: a stack of coins. */
 function sellIcon() {
@@ -125,7 +98,7 @@ export class HUD {
     // Portraits cropped from the baked sprite atlas, so the cards match the battlefield exactly.
     this.icons = Object.fromEntries(Object.keys(BUILDINGS).map((t) => [t, frameToDataURL(game.renderer.atlas, spriteKeys.icon(t))]));
     this.icons.sell = sellIcon();
-    this.icons.bounty = bountyIcon();
+    this.icons.bounty = ICONS['ui-btn-bounty']; // the painted bounty notice (see gameArt.js)
     this.realm = new RealmPanel(game, this);
     // The herald ribbon (a Realm on a small screen): the latest chronicle entry, in place of toasts that vanish.
     this.el.herald = document.createElement('button');

@@ -107,10 +107,9 @@ kbd {
   width: 0.9em;
   height: 0.9em;
   margin-right: 4px;
-  border-radius: 50%;
   vertical-align: -0.1em;
-  background: radial-gradient(circle at 35% 35%, #fff1a8, #e2b347 55%, #9c7420);
-  box-shadow: 0 0 0 1px rgba(90, 60, 10, 0.6);
+  /* The painted gold coin (art/gemini, in-greed). */
+  background: url('./assets/ui/icons/in-greed.webp') center / contain no-repeat;
 }
 
 .small {
@@ -255,34 +254,34 @@ kbd {
   top: 4px;
 }
 
-/* Each entry is sealed in wax by how much it matters: gold good news, grey neutral, amber bad, red a threat. */
+/* Each entry is sealed in wax by how much it matters (the painted seals, art/gemini): a gold sun for good news, a grey
+   quill for neutral, an amber cracked shield for bad, red crossed swords for a threat. */
 .chronicle li::before,
 .herald .seal {
-  width: 15px;
-  height: 15px;
-  border-radius: 46% 54% 50% 48% / 52% 46% 54% 48%;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.45), transparent 45%), radial-gradient(circle, transparent 38%, rgba(0, 0, 0, 0.22) 40% 48%, transparent 50%), var(--seal, #8c8478);
-  box-shadow: 0 1px 1px rgba(30, 18, 8, 0.45);
+  width: 17px;
+  height: 17px;
+  background: var(--seal, url('./assets/ui/icons/seal-neutral.webp')) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(30, 18, 8, 0.4));
 }
 
 .chronicle li.good,
 .herald.good {
-  --seal: #c9962e;
+  --seal: url('./assets/ui/icons/seal-good.webp');
 }
 
 .chronicle li.info,
 .herald.info {
-  --seal: #8c8478;
+  --seal: url('./assets/ui/icons/seal-neutral.webp');
 }
 
 .chronicle li.warn,
 .herald.warn {
-  --seal: #d0821e;
+  --seal: url('./assets/ui/icons/seal-bad.webp');
 }
 
 .chronicle li.danger,
 .herald.danger {
-  --seal: #a8301e;
+  --seal: url('./assets/ui/icons/seal-threat.webp');
 }
 
 .chronicle li .count {
@@ -1352,9 +1351,11 @@ body.booting .main-menu {
 }
 
 .gold-pill .coin {
-  width: 1em;
-  height: 1em;
-  margin-right: 6px;
+  width: 1.35em;
+  height: 1.35em;
+  margin-right: 4px;
+  vertical-align: -0.28em;
+  background-image: url('./assets/ui/icons/res-gold.webp');
 }
 
 .hp-text,
@@ -1935,29 +1936,39 @@ body.booting .main-menu {
   will-change: transform;
 }
 
-/* A bounty's wax seal, stamped with its gold (red wax to attack, green to explore), and a pip in each taker's guild
-   colour beneath it. */
+/* A bounty's pennant (the painted ones, art/gemini: red with a sword to attack, cream with a compass to explore), its
+   gold on a tab at its foot, and a pip in each taker's guild colour beneath it. */
 .realm-tag.flag {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 32px;
-  border-radius: 46% 54% 50% 48% / 52% 46% 54% 48%;
-  font-family: var(--fell);
-  font-size: 13px;
-  color: #fbe9c4;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
-  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.35), transparent 42%), radial-gradient(circle, transparent 52%, rgba(0, 0, 0, 0.25) 55% 62%, transparent 65%), #a8301e;
-  box-shadow: 0 2px 3px rgba(30, 18, 8, 0.5);
+  width: 38px;
+  height: 38px;
+  background: url('./assets/ui/icons/bk-attack.webp') center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(30, 18, 8, 0.45));
 }
 
 .realm-tag.flag.explore {
-  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.35), transparent 42%), radial-gradient(circle, transparent 52%, rgba(0, 0, 0, 0.25) 55% 62%, transparent 65%), #3f6b4a;
+  background-image: url('./assets/ui/icons/bk-explore.webp');
+}
+
+.realm-tag.flag > b,
+.doc-seal > b {
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  font-family: var(--fell);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 15px;
+  color: var(--ink, #2e1f12);
+  background: var(--parchment);
+  border: 1px solid rgba(46, 31, 18, 0.7);
+  border-radius: 3px;
 }
 
 .realm-tag.flag .pips {
   position: absolute;
-  top: calc(100% + 2px);
+  top: calc(100% + 5px);
   left: 50%;
   display: flex;
   gap: 2px;
@@ -2319,6 +2330,18 @@ body.menu-open .realm-pings {
   box-shadow: 0 1px 3px rgba(30, 18, 8, 0.4);
 }
 
+/* The painted signs (art/gemini), a little bigger than the emoji ones so they read. */
+.realm-tag.glyph:has(img) {
+  width: 26px;
+  height: 26px;
+}
+
+.realm-tag.glyph img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
 /* Arrows at the edge of the screen towards trouble out of sight. */
 .realm-pings {
   position: absolute;
@@ -2460,22 +2483,20 @@ body.menu-open .realm-pings {
 
 .doc-seal {
   position: absolute;
-  left: 8px;
-  top: 8px;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 40px;
-  border-radius: 46% 54% 50% 48% / 52% 46% 54% 48%;
-  font-family: var(--fell);
-  font-size: 15px;
-  color: #fbe9c4;
-  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.35), transparent 42%), radial-gradient(circle, transparent 52%, rgba(0, 0, 0, 0.25) 55% 62%, transparent 65%), #a8301e;
-  box-shadow: 0 2px 3px rgba(30, 18, 8, 0.5);
+  left: 6px;
+  top: 6px;
+  width: 46px;
+  height: 46px;
+  background: url('./assets/ui/icons/bk-attack.webp') center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(30, 18, 8, 0.4));
+}
+
+.doc-seal > b {
+  font-size: 14px;
 }
 
 .realm-doc.notice.explore .doc-seal {
-  background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.35), transparent 42%), radial-gradient(circle, transparent 52%, rgba(0, 0, 0, 0.25) 55% 62%, transparent 65%), #3f6b4a;
+  background-image: url('./assets/ui/icons/bk-explore.webp');
 }
 
 /* "Post a bounty": a wax seal of a button. */
