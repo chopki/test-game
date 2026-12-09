@@ -91,11 +91,11 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[32mapp-icon-192-DeF6BPxj.png               [39m[1m[2m   47.93 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-crest-DjVYblC5.webp                  [39m[1m[2m   77.77 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mart-dawn-banner-J2RRnCva.webp           [39m[1m[2m  119.31 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[35mindex-CC4Ib0fX.css                      [39m[1m[2m   63.89 kB[22m[1m[22m[2m │ gzip:  23.37 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-9z8vK-Pr.js                       [39m[1m[33m1,106.65 kB[39m[22m[2m │ gzip: 353.54 kB[22m
+[2mdist/[22m[2massets/[22m[35mindex-Db6xitCU.css                      [39m[1m[2m   64.17 kB[22m[1m[22m[2m │ gzip:  23.45 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-CQUjD4d1.js                       [39m[1m[33m1,107.16 kB[39m[22m[2m │ gzip: 353.73 kB[22m
 [33m
 (!) Some chunks are larger than 800 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
-[32m✓ built in 2.40s[39m
+[32m✓ built in 2.55s[39m

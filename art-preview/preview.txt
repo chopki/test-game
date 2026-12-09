@@ -1,6 +1,5 @@
 saved 30-realm-start-phone.png
 saved 31-realm-build-tray-phone.png
-saved 32-realm-placing-a-guild-phone.png
 saved 33-realm-town-with-heroes-phone.png
 saved 34-realm-hero-sheet-phone.png
 saved 35-realm-hero-sheet-pulled-up-phone.png
@@ -16,7 +15,7 @@ saved 44-realm-raid-bell-and-arrows-phone.png
 saved 45-realm-dusk-warning-phone.png
 saved 46-realm-night-attack-phone.png
 saved 47-realm-dawn-report-phone.png
-phone realm: 406 s
+phone realm: 442 s
 saved 30-realm-start-desktop.png
 saved 31-realm-build-tray-desktop.png
 saved 32-realm-placing-a-guild-desktop.png
@@ -34,5 +33,6 @@ saved 44-realm-raid-bell-and-arrows-desktop.png
 saved 45-realm-dusk-warning-desktop.png
 saved 46-realm-night-attack-desktop.png
 saved 47-realm-dawn-report-desktop.png
-desktop realm: 169 s
-no problems
+desktop realm: 203 s
+problems:
+phone placing a guild: page.screenshot: Timeout 30000ms exceeded.
