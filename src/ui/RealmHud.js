@@ -198,6 +198,10 @@ export class RealmHud {
     (on ? $('tray-confirm') : $('hud')).appendChild(this.hud.el.confirm);
     this._placeMinimap();
     if (!on) return;
+    // Fetch the trays' pictures now, so a tray opened for the first time isn't drawn without them.
+    if (!this._preloaded) {
+      this._preloaded = Object.values(HUD_ART).map((url) => Object.assign(new Image(), { src: url }));
+    }
     world.events.on('goldChanged', ({ delta, reason }) => {
       if (delta > 0 && reason !== 'refund') this._income.push({ t: world.time, gold: delta });
     });
