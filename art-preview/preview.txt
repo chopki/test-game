@@ -1,38 +1,18 @@
-saved 30-realm-start-phone.png
-saved 31-realm-build-tray-phone.png
-saved 33-realm-town-with-heroes-phone.png
-saved 34-realm-hero-sheet-phone.png
-saved 35-realm-hero-sheet-pulled-up-phone.png
-saved 36-realm-heroes-tray-phone.png
-saved 37-realm-bounty-tray-phone.png
-saved 38-realm-bounty-flag-card-phone.png
-saved 39-realm-guild-card-phone.png
-saved 40-realm-chronicle-phone.png
-saved 41-realm-ledger-phone.png
-saved 42-realm-spells-tray-phone.png
-saved 43-realm-outlaw-camp-card-phone.png
-saved 44-realm-raid-bell-and-arrows-phone.png
-saved 45-realm-dusk-warning-phone.png
-saved 46-realm-night-attack-phone.png
-saved 47-realm-dawn-report-phone.png
-phone realm: 442 s
-saved 30-realm-start-desktop.png
-saved 31-realm-build-tray-desktop.png
-saved 32-realm-placing-a-guild-desktop.png
-saved 33-realm-town-with-heroes-desktop.png
-saved 34-realm-hero-sheet-desktop.png
-saved 36-realm-heroes-tray-desktop.png
-saved 37-realm-bounty-tray-desktop.png
-saved 38-realm-bounty-flag-card-desktop.png
-saved 39-realm-guild-card-desktop.png
-saved 40-realm-chronicle-desktop.png
-saved 41-realm-ledger-desktop.png
-saved 42-realm-spells-tray-desktop.png
-saved 43-realm-outlaw-camp-card-desktop.png
-saved 44-realm-raid-bell-and-arrows-desktop.png
-saved 45-realm-dusk-warning-desktop.png
-saved 46-realm-night-attack-desktop.png
-saved 47-realm-dawn-report-desktop.png
-desktop realm: 203 s
-problems:
-phone placing a guild: page.screenshot: Timeout 30000ms exceeded.
+saved ui-desktop-menu.png
+ui menu: 84 s
+ui realm: 249 s
+stages: 236 s
+showcase desktop: 210 s
+showcase phone: 371 s
+
+5 problem(s):
+ui menu: page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+ui realm: page.waitForFunction: Timeout 180000ms exceeded.
+stages: page.waitForFunction: Timeout 180000ms exceeded.
+showcase desktop: page.waitForFunction: Timeout 180000ms exceeded.
+showcase phone: page.waitForFunction: Timeout 180000ms exceeded.
