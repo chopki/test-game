@@ -61,6 +61,15 @@ export class Minimap {
     this._paintGround();
   }
 
+  /** Lay it out and paint its ground again for its size now (after it's moved, or shown at a new size). */
+  relayout() {
+    if (!this.world || this.el.hidden || !this.el.clientWidth) return;
+    this._layout();
+    this._paintGround();
+    this._frame = 0;
+    this.update(); // (now, not a few frames on: resizing the canvas has cleared it)
+  }
+
   _layout() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const cw = this.el.clientWidth || 200;

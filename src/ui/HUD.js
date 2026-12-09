@@ -4,6 +4,7 @@ import { summarizeWave } from '../sim/WaveManager.js';
 import { squadFor } from '../sim/conquest.js';
 import { Minimap } from './Minimap.js';
 import { RealmPanel } from './RealmPanel.js';
+import { RealmHud } from './RealmHud.js';
 
 /** Conquest: a squad (a list of troop types) as words, e.g. "3 Men-at-arms, 1 Bowman". */
 function summarizeSquad(types) {
@@ -109,11 +110,13 @@ export class HUD {
     this.el.herald.innerHTML = '<span class="seal" aria-hidden="true"></span><span class="herald-text"></span>';
     $('hud').appendChild(this.el.herald);
     onPress(this.el.herald, () => this.toggleChronicle());
+    // A Realm's own interface (top bar, dock, trays; it takes the herald into its bottom band).
+    this.realmHud = new RealmHud(game, this);
     // A chronicle entry about somewhere: a tap looks there. (Unrolled on a small screen, a tap anywhere else on it
     // rolls it up.)
     onPress($('chronicle'), (e) => {
       const li = e.target.closest?.('li.jump');
-      if (li) game.renderer.focusOn(Number(li.dataset.x), Number(li.dataset.z));
+      if (li) this.lookAt(Number(li.dataset.x), Number(li.dataset.z));
       this.toggleChronicle(false);
     });
 
@@ -256,6 +259,7 @@ export class HUD {
     for (const [type, btn] of this.buttons) btn.hidden = type === 'bounty' ? !world.realm : BUILDINGS[type] ? !world.offers(type) : false;
     this.realm.attach(world);
     document.body.classList.toggle('realm', Boolean(world.realm));
+    this.realmHud.attach(world);
     this._dusk = false;
     this.el.herald.hidden = true;
     this.toggleChronicle(false);
@@ -385,7 +389,8 @@ export class HUD {
     this._updateInfo();
     this._updateHero();
     this.realm.update();
-    this.realm.updateRail();
+    this.realm.updatePings();
+    this.realmHud.update();
     this.minimap.update();
     this._updateConfirm();
     this._updateBuildTag();
@@ -405,12 +410,30 @@ export class HUD {
     el.style.transform = `translate(${tag.x + 16}px, ${tag.y + 14}px)`;
   }
 
+  /** Look at map point (x, z): in a Realm, in the middle of the map's clear part (see RealmHud.lookAt). */
+  lookAt(x, z) {
+    if (this.world?.realm) this.realmHud.lookAt(x, z);
+    else this.game.renderer.focusOn(x, z);
+  }
+
+  /** Where the map can be seen between the HUD's top and bottom (for scrolling a placement dragged to an edge). */
+  playArea() {
+    if (this.world?.realm) return this.realmHud.playArea();
+    const top = document.querySelector('.corner-tl')?.getBoundingClientRect().bottom ?? 0;
+    const bottom = document.querySelector('.corner-bl')?.getBoundingClientRect().top || window.innerHeight;
+    return { top, bottom };
+  }
+
   setFpsVisible(visible) {
     this.el.fps.hidden = !visible;
   }
 
-  // ✓/✕ buttons floating above a pending touch placement.
+  // ✓/✕ buttons floating above a pending touch placement (in a Realm, in its build or bounty tray).
   _updateConfirm() {
+    if (this.world.realm) {
+      this.realmHud.updateConfirm();
+      return;
+    }
     const build = this.game.build;
     const info = build.pendingInfo();
     const pos = info && !build.draggingPending ? this.game.renderer.toScreen(info.cx, info.height + 0.8, info.cz) : null;
@@ -474,6 +497,7 @@ export class HUD {
     const rate = (c) => `${(1 / c).toFixed(1)}/s`;
     this.el.info.hidden = false;
     this.el.info.innerHTML = `
+      <span class="sheet-handle" aria-hidden="true"></span>
       <button id="info-close" class="info-close" type="button" aria-label="Close">×</button>
       <div class="codex-body">
         ${icon ? `<img class="codex-art" src="${icon}" alt="" />` : ''}
@@ -501,7 +525,7 @@ export class HUD {
               ? '<span class="maxed">Fully upgraded</span>'
               : ''
         }
-        ${b.hp < b.maxHp ? `<button id="repair-selected" ${fix.ok ? '' : 'disabled'} title="${fix.ok ? 'Repair to full health' : fix.reason}">Repair <i class="coin"></i>${fix.cost}</button>` : ''}
+        ${b.hp < b.maxHp ? `<button id="repair-selected" ${fix.ok ? '' : 'disabled'} title="${fix.ok ? 'Repair to full health' : fix.reason}"><i class="act-icon heal" aria-hidden="true"></i>Repair <i class="coin"></i>${fix.cost}</button>` : ''}
         ${!sellable ? '' : `<button id="sell-selected">Sell <i class="coin"></i>${w.sellValue(b)}</button>`}
       </div>
       ${line.length > 1 ? `<button id="upgrade-line" class="line-btn" ${up.ok ? '' : 'disabled'}>Upgrade the whole line: ${line.length} walls, <i class="coin"></i>${line.length * up.cost}</button>` : ''}
@@ -527,7 +551,7 @@ export class HUD {
     this._last.info = card.key;
     document.body.classList.add('has-selection');
     this.el.info.hidden = false;
-    this.el.info.innerHTML = `<button id="info-close" class="info-close" type="button" aria-label="Close">×</button>${card.html}`;
+    this.el.info.innerHTML = `<span class="sheet-handle" aria-hidden="true"></span><button id="info-close" class="info-close" type="button" aria-label="Close">×</button>${card.html}`;
     onPress($('info-close'), () => this.game.build.pick(null));
     card.bind();
   }
@@ -612,6 +636,7 @@ export class HUD {
 
   onModeChanged() {
     this._last.info = null;
+    if (this.world?.realm) this.realmHud.sync();
   }
 
   onSelectionChanged() {
@@ -680,9 +705,11 @@ export class HUD {
 
   setSpeed(speed) {
     this.el.speedIcon.textContent = `${speed}×`;
+    this.realmHud.setSpeed(speed);
   }
 
   setPaused(paused) {
+    this.realmHud.setPaused(paused);
     this.el.pauseIcon.textContent = paused ? '▶' : '❚❚';
     this.el.pauseLabel.textContent = paused ? 'Resume' : 'Pause';
     this.el.pause.setAttribute('aria-label', paused ? 'Resume' : 'Pause');

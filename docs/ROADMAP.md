@@ -260,6 +260,19 @@ in `src/sim/realm/` so it can be spun out into a game of its own.
 - [x] Realm look, stage 2: night grade (a CSS grade and vignette) with lantern light round the Hall, camps and heroes,
       the parchment an indigo ink wash at night, the dawn page, each guild's own lettering for its words (Settings →
       Hero lettering → Plain), a rumour mark on the parchment where a camp rose out of sight
+- [x] Realm interface after Gemini's mobile redesign ("Option 2", Drive: Game → Mobile UI Redesign – Assets & Plan;
+      `ui/RealmHud.js`): a parchment top bar (the Hall's crest and health, a day dial whose brass hand sweeps the sun
+      by day and the moon by night, a pill with the time to nightfall and a wedge pointing where the army comes from,
+      gold and income, pause and speed); the herald line and a bell for trouble out of sight; a five-slot dock (Build,
+      Bounty, Spells, Heroes, Realm) with a tray for each: painted build cards with category badges and ✓ / ✕ in the
+      tray, the bounty's coins (`REALM.bounty.stakes`) and who would take it on before it's up (`previewBounty`; on
+      touch a tap marks it, ✓ puts it up), the heroes by urgency with guild filters (in place of the hero rail), the
+      spells to come, the realm's ledger (the minimap on phones, speed, night now, chronicle, settings, help); cards
+      as sheets over the dock (drag up for more, down to put away); the first steps nudged. Endless Mode and Conquest
+      keep their corners and wheel for now
+- [ ] The same bands for Endless Mode and Conquest (the build tray already groups walls and towers; Conquest's hero
+      and abilities need a place in it)
+- [ ] Spells (the dock's Spells tray shows them greyed until then)
 - [ ] Realm look, stage 2 still to do: more cartographer's marks in the fog (roads running on past the known edge,
       hill symbols), shape-coded pennants (with stage 3's bake), a sepia "stale" fog for land no longer watched (needs
       the sim to keep when each chunk was last seen)
