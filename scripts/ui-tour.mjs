@@ -80,10 +80,17 @@ const look = (page, x, z) => page.evaluate(({ x, z }) => window.game.renderer.fo
 async function menus(device) {
   // The loading screen, before the battlefield is ready.
   {
-    const { context, page } = await open(device, 'menu=0&seed=8&size=small', { wait: false });
+    // (The sprites are held back a few seconds, or the screen is gone before it can be seen.)
+    const context = await browser.newContext(DEVICES[device]);
+    const page = await context.newPage();
+    await page.route(/\/sprites(-hd)?\//, async (route) => {
+      await new Promise((r) => setTimeout(r, 6000));
+      await route.continue();
+    });
+    await page.goto(`${base}?menu=0&seed=8&size=small`, { waitUntil: 'domcontentloaded' });
     await step(device, 'loading', async () => {
       await page.waitForSelector('#loading:not([hidden])');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2500);
       await shot(page, device, '01-loading-screen');
     });
     await context.close();
@@ -128,12 +135,13 @@ async function survival(device) {
   await hold(page);
   await step(device, 'start', () => shot(page, device, '10-endless-start'));
   await step(device, 'wheel', async () => {
-    if (device === 'phone') await page.click('#build-fab');
+    await page.evaluate(() => window.game.hud.setWheelOpen(true));
     await shot(page, device, '11-endless-build-wheel');
+    if (device === 'phone') await page.evaluate(() => window.game.hud.setWheelOpen(false));
   });
   await step(device, 'placing', async () => {
-    const spot = await freeSpot(page, 'archer', 4);
-    await page.evaluate(() => window.game.build.setMode('archer'));
+    const spot = await freeSpot(page, 'archerTower', 4);
+    await page.evaluate(() => window.game.build.setMode('archerTower'));
     const at = await screenAt(page, spot.x, spot.z);
     if (device === 'phone') await page.touchscreen.tap(at.x, at.y);
     else await page.mouse.move(at.x, at.y, { steps: 4 });
@@ -162,11 +170,11 @@ async function survival(device) {
     await page.evaluate(() => window.game.build.setMode(null));
   });
   await step(device, 'tower card', async () => {
-    const spot = await freeSpot(page, 'archer', 4);
+    const spot = await freeSpot(page, 'archerTower', 4);
     await page.evaluate((spot) => {
       const w = window.game.world;
       w.economy.earn(300);
-      w.place('archer', spot.x, spot.z);
+      w.place('archerTower', spot.x, spot.z);
       const b = w.buildingAt(spot.x, spot.z);
       b.hp = Math.round(b.maxHp * 0.7);
       window.game.build.select(b.id);
@@ -184,7 +192,8 @@ async function survival(device) {
     await run(page, 9);
     await shot(page, device, '15-endless-wave-under-way');
   });
-  await step(device, 'chronicle', async () => {
+  // (On a phone, Endless Mode has no chronicle: its news comes as toasts, as in shot 15.)
+  if (device === 'desktop') await step(device, 'chronicle', async () => {
     await page.evaluate(() => window.game.hud.toggleChronicle(true));
     await shot(page, device, '16-endless-chronicle');
     await page.evaluate(() => window.game.hud.toggleChronicle(false));
@@ -218,14 +227,15 @@ async function realm(device) {
   await hold(page);
   await step(device, 'realm start', () => shot(page, device, '30-realm-start'));
   await step(device, 'realm wheel', async () => {
-    if (device === 'phone') await page.click('#build-fab');
+    await page.evaluate(() => window.game.hud.setWheelOpen(true));
     await shot(page, device, '31-realm-build-wheel');
-    if (device === 'phone') await page.click('#build-fab');
+    if (device === 'phone') await page.evaluate(() => window.game.hud.setWheelOpen(false));
   });
   await step(device, 'realm town', async () => {
     await page.evaluate(() => {
       const w = window.game.world;
       w.economy.earn(2000);
+      w.realm.buildable.add('smithy'); // (not on offer at the start)
       const h = w.townHall;
       window.tourGuilds = [];
       for (const type of ['warriorsHall', 'rangersLodge', 'roguesDen', 'smithy']) {
@@ -277,7 +287,10 @@ async function realm(device) {
     await page.evaluate(() => window.game.build.select(null));
   });
   await step(device, 'bounty mode', async () => {
-    await page.evaluate(() => window.game.build.setMode('bounty'));
+    await page.evaluate(() => {
+      window.game.build.select(null);
+      window.game.build.setMode('bounty');
+    });
     await shot(page, device, '37-realm-placing-a-bounty');
     await page.evaluate(() => window.game.build.setMode(null));
   });
