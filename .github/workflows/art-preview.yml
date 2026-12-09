@@ -55,7 +55,15 @@ jobs:
         run: npm run build 2>&1 | tee build.log
       - name: Preview screenshots
         continue-on-error: true
-        run: node scripts/art-preview.mjs art-preview/ 2>&1 | tee preview.log
+        # A commit message with [ui] takes the interface tour (scripts/ui-tour.mjs) instead of the battlefield shots.
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [[ "$MSG" == *"[ui]"* ]]; then
+            node scripts/ui-tour.mjs art-preview/ui-tour/ 2>&1 | tee preview.log
+          else
+            node scripts/art-preview.mjs art-preview/ 2>&1 | tee preview.log
+          fi
       - name: Commit the atlases and previews to the branch
         if: always()
         run: |
