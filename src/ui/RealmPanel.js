@@ -264,7 +264,7 @@ export class RealmPanel {
         <dt>Next level</dt><dd>${next === undefined ? 'Highest' : `${Math.floor(h.xp)} / ${next} XP`}</dd>
       </dl>
       <div class="codex-actions"><button id="realm-follow"><i class="act-icon look" aria-hidden="true"></i>Look</button></div>`;
-    return { key, html, bind: () => onPress(document.getElementById('realm-follow'), () => this.game.renderer.focusOn(h.x, h.z)) };
+    return { key, html, bind: () => onPress(document.getElementById('realm-follow'), () => this.hud.lookAt(h.x, h.z)) };
   }
 
   _lairCard(lair) {
@@ -448,7 +448,7 @@ export class RealmPanel {
       b.type = 'button';
       b.className = 'realm-ping';
       b.innerHTML = '<span class="ping-arrow"></span>';
-      onPress(b, () => this.game.renderer.focusOn(Number(b.dataset.x), Number(b.dataset.z)));
+      onPress(b, () => this.hud.lookAt(Number(b.dataset.x), Number(b.dataset.z)));
       this.pings.appendChild(b);
     }
     [...this.pings.children].forEach((b, i) => {

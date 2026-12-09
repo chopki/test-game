@@ -2532,7 +2532,7 @@ body.plain-letters .realm-tag.bark {
 :root {
   --rb-h: 58px;
   --safe-top: env(safe-area-inset-top, 0px);
-  --dock-h: calc(68px + env(safe-area-inset-bottom, 0px));
+  --dock-h: calc(74px + env(safe-area-inset-bottom, 0px));
   --ui-leather: url('./assets/ui/hud/ui-btn-leather-secondary.webp');
   --ui-wax: url('./assets/ui/hud/ui-btn-wax-primary.webp');
   --ui-tile: url('./assets/ui/ui-parchment-tile.webp');
@@ -2551,6 +2551,11 @@ body.realm-ui #toasts {
 body.menu-open .realm-bar,
 body.menu-open .realm-bottom {
   visibility: hidden;
+}
+
+/* (Dialogs, the briefing, the menu and the loading screen stay above the Realm's bands.) */
+body.realm-ui .overlay {
+  z-index: 20;
 }
 
 .realm-bar .rivet,
@@ -3045,8 +3050,8 @@ body.has-selection .realm-tray {
 }
 
 .realm-tray .tray-tab {
-  min-height: 30px;
-  padding: 7px 16px 9px;
+  min-height: 32px;
+  padding: 6px 30px 12px;
   font: 700 13px/1 var(--display);
   color: var(--ink-muted);
   background: url('./assets/ui/hud/ui-tray-tab-pill.webp') center / 100% 100% no-repeat;
@@ -3200,16 +3205,16 @@ body.realm-ui .confirm button {
   filter: drop-shadow(0 3px 3px rgba(20, 12, 4, 0.45));
 }
 
-body.realm-ui .confirm-yes {
+body.realm-ui .confirm .confirm-yes {
   background-image: url('./assets/ui/hud/ui-btn-confirm-check.webp');
 }
 
-body.realm-ui .confirm-no {
+body.realm-ui .confirm .confirm-no {
   background-image: url('./assets/ui/hud/ui-btn-cancel-cross.webp');
 }
 
-body.realm-ui .confirm-yes.invalid,
-body.realm-ui .confirm-yes:disabled {
+body.realm-ui .confirm .confirm-yes.invalid,
+body.realm-ui .confirm .confirm-yes:disabled {
   filter: grayscale(1) opacity(0.5);
 }
 
@@ -3436,8 +3441,8 @@ body.realm-ui .confirm-yes:disabled {
 }
 
 .ledger-buttons {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 6px;
 }
 
@@ -3454,6 +3459,14 @@ body.realm-ui .codex-actions button {
   border-image: var(--ui-leather) 30 40 fill / 10px 14px stretch;
   border-radius: 0;
   box-shadow: none;
+}
+
+.ledger-buttons button {
+  min-height: 38px;
+  padding: 2px 4px;
+  font-size: 12px;
+  border-width: 8px 12px;
+  white-space: nowrap;
 }
 
 .ledger-buttons button.asking,
@@ -3476,7 +3489,9 @@ body.realm-ui .act-icon {
   height: 20px;
   margin-right: 6px;
   vertical-align: -5px;
-  background: center / contain no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
 }
 
 .act-icon.look {
@@ -3489,8 +3504,8 @@ body.realm-ui .act-icon {
 
 .tray-aside .minimap.in-tray {
   position: static;
-  width: 150px;
-  height: 100px;
+  width: 128px;
+  height: 88px;
   border-radius: 8px;
 }
 
@@ -3501,7 +3516,7 @@ body.realm-ui .act-icon {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   height: var(--dock-h);
-  padding: 5px 4px env(safe-area-inset-bottom, 0px);
+  padding: 5px 4px calc(6px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(180deg, #6a4527, #2e1c0e);
   border-top: 3px solid var(--bronze);
   box-shadow:
@@ -3543,7 +3558,7 @@ body.realm-ui .act-icon {
 }
 
 .dock-label {
-  font: 700 12px/1 var(--display);
+  font: 700 12px/1.15 var(--display);
   letter-spacing: 0.02em;
   color: #f3e3bd;
   text-shadow: 0 1px 0 #000;

@@ -269,7 +269,7 @@ export class RealmHud {
       case 'hero': {
         const h = w.realm.heroes.find((x) => x.id === Number(el.dataset.id));
         if (!h?.alive) break;
-        game.renderer.focusOn(h.x, h.z);
+        this.lookAt(h.x, h.z);
         build.pick({ kind: 'hero', unit: h });
         break;
       }
@@ -644,7 +644,7 @@ export class RealmHud {
     const trouble = this.hud.realm.trouble ?? [];
     if (!trouble.length) return;
     const t = trouble[this._troubleAt++ % trouble.length];
-    this.game.renderer.focusOn(t.x, t.z);
+    this.lookAt(t.x, t.z);
   }
 
   /** The minimap: in the Realm tray on a phone, under the top bar on a wider screen. */
@@ -652,9 +652,33 @@ export class RealmHud {
     const map = this.hud.minimap;
     const realm = this.world?.realm;
     const into = realm && window.innerWidth < 900 ? $('tray-aside') : $('hud');
-    if (map.el.parentElement !== into) into.appendChild(map.el);
+    const moved = map.el.parentElement !== into;
+    if (moved) into.appendChild(map.el);
     map.el.classList.toggle('in-tray', into !== $('hud'));
-    requestAnimationFrame(() => map.relayout());
+    // Laid out again once it's shown at its new size (in the tray, it's only drawn while the Realm tray is open).
+    const size = `${map.el.clientWidth}x${map.el.clientHeight}`;
+    requestAnimationFrame(() => {
+      if (moved || `${map.el.clientWidth}x${map.el.clientHeight}` !== size || into !== $('hud')) map.relayout();
+    });
+  }
+
+  /**
+   * Look at map point (x, z), seen in the middle of the clear part of the screen (between the top bar and the bottom
+   * band or an open card), not the middle of the screen, which they may cover.
+   */
+  lookAt(x, z) {
+    const r = this.game.renderer;
+    r.focusOn(x, z);
+    const rect = r.canvas.getBoundingClientRect();
+    const { top, bottom } = this.playArea();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const d = cy - (top + bottom) / 2;
+    if (Math.abs(d) < 12) return;
+    r.camera.updateMatrixWorld();
+    const a = r.pickGround(cx, cy);
+    const b = r.pickGround(cx, cy + d);
+    if (a && b) r.focusOn(x + b.x - a.x, z + b.z - a.z);
   }
 
   /** Where the map can be seen between the top bar and the bottom band (or an open card): { top, bottom } px. */
