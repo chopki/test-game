@@ -116,7 +116,7 @@ export class HUD {
     // rolls it up.)
     onPress($('chronicle'), (e) => {
       const li = e.target.closest?.('li.jump');
-      if (li) game.renderer.focusOn(Number(li.dataset.x), Number(li.dataset.z));
+      if (li) this.lookAt(Number(li.dataset.x), Number(li.dataset.z));
       this.toggleChronicle(false);
     });
 
@@ -408,6 +408,12 @@ export class HUD {
     el.textContent = tag.text;
     el.classList.toggle('bad', !tag.ok);
     el.style.transform = `translate(${tag.x + 16}px, ${tag.y + 14}px)`;
+  }
+
+  /** Look at map point (x, z): in a Realm, in the middle of the map's clear part (see RealmHud.lookAt). */
+  lookAt(x, z) {
+    if (this.world?.realm) this.realmHud.lookAt(x, z);
+    else this.game.renderer.focusOn(x, z);
   }
 
   /** Where the map can be seen between the HUD's top and bottom (for scrolling a placement dragged to an edge). */
