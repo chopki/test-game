@@ -36,4 +36,5 @@
   (menu, loading screen) and `ui-hud-phone.jpg` (see the "Art direction" section in `docs/GAME_DESIGN.md`).
 - Painted 2D art (hero portraits, UI and spell icons, menu art) and concept sheets for new models are made in Gemini
   from the prompt pack in `art/gemini/` (start at its README). Never reuse or rename an entry's ID: it's the image's
-  file name.
+  file name. `scripts/import-gemini-art.py` turns them into `src/assets/ui/` files (looked up in `src/ui/gameArt.js`)
+  and `docs/reference/concepts/` sheets, the references for new models.

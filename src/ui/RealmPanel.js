@@ -2,6 +2,7 @@ import { BUILDINGS, REALM } from '../sim/config.js';
 import { lairMen } from '../sim/realm/lairs.js';
 import { seenAt } from '../sim/realm/fog.js';
 import { heroesOf, intentOf, recruitCheck } from '../sim/realm/heroes.js';
+import { GOAL_ICONS, heroPortrait } from './gameArt.js';
 import { forgeCheck } from '../sim/realm/index.js';
 import { frameToDataURL } from '../render/spriteBaker.js';
 import { spriteKeys } from '../render/spriteCatalog.js';
@@ -137,7 +138,7 @@ export class RealmPanel {
       show(`f${f.id}`, f.kind === 'explore' ? 'flag explore' : 'flag', tag.x, tag.y, tag.z, (el) => {
         if (el.dataset.key === key) return;
         el.dataset.key = key;
-        el.innerHTML = `${f.gold}<span class="pips">${pips.map((h) => `<i style="background:${GUILD_COLOURS[h.cls]}"></i>`).join('')}</span>`;
+        el.innerHTML = `<b>${f.gold}</b><span class="pips">${pips.map((h) => `<i style="background:${GUILD_COLOURS[h.cls]}"></i>`).join('')}</span>`;
       });
     }
     const speaking = w.realm.heroes
@@ -205,7 +206,8 @@ export class RealmPanel {
         show(`g${h.id}`, 'glyph', h.x, h.def.height * 1.3 + 0.35, h.z, (el) => {
           if (el.dataset.kind === kind) return;
           el.dataset.kind = kind;
-          el.textContent = GLYPHS[kind];
+          if (GOAL_ICONS[kind]) el.innerHTML = `<img src="${GOAL_ICONS[kind]}" alt="" draggable="false" />`;
+          else el.textContent = GLYPHS[kind];
           el.style.setProperty('--guild', GUILD_COLOURS[h.cls]);
         });
       }
@@ -218,6 +220,11 @@ export class RealmPanel {
   }
 
   // ---------------------------------------------------------------- cards
+
+  /** A hero's painted portrait (see gameArt.js), or its sprite where its class has none yet. */
+  _heroPortrait(h) {
+    return heroPortrait(h) ?? this._portrait(h.type);
+  }
 
   _portrait(type) {
     return (this._portraits[type] ??= frameToDataURL(this.game.renderer.atlas, spriteKeys.enemy(type, Math.PI / 4, true, 'walk', 0, 'red')));
@@ -245,7 +252,7 @@ export class RealmPanel {
     const html = `
       <div class="realm-doc commission" style="--guild:${cls.colour}">
         <div class="codex-body">
-          <img class="doc-portrait" src="${this._portrait(h.type)}" alt="" />
+          <img class="doc-portrait${heroPortrait(h) ? ' painted' : ''}" src="${this._heroPortrait(h)}" alt="" />
           <div>
             <h3>${esc(h.name)}</h3>
             <p class="realm-sub">Level ${h.level} ${cls.name}</p>
@@ -325,7 +332,7 @@ export class RealmPanel {
     // The notice itself, under its seal.
     const html = `
       <div class="realm-doc notice ${f.kind}">
-        <span class="doc-seal">${f.gold}</span>
+        <span class="doc-seal"><b>${f.gold}</b></span>
         <div class="codex-body">
           <div>
             <h3>${what}</h3>
@@ -422,7 +429,7 @@ export class RealmPanel {
           b.dataset.id = h.id;
           b.style.setProperty('--guild', GUILD_COLOURS[h.cls]);
           b.setAttribute('aria-label', `${h.name}, level ${h.level} ${REALM.classes[h.cls].name}`);
-          b.innerHTML = `<img src="${this._portrait(h.type)}" alt="" draggable="false" /><span class="rail-level">${h.level}</span>`;
+          b.innerHTML = `<img src="${this._heroPortrait(h)}" alt="" draggable="false" /><span class="rail-level">${h.level}</span>`;
           onPress(b, () => {
             this.game.renderer.focusOn(h.x, h.z);
             this.game.build.pick({ kind: 'hero', unit: h });

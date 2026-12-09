@@ -75,6 +75,20 @@ interface. Every image must look like it came from the same artist as the refere
 The game's design (classes, buildings, spells) is in `docs/GAME_DESIGN.md`. The Realm plan behind the new classes,
 buildings and spells is the doc "Realm: mobile UI, upgrades and fun".
 
+## Importing the images
+
+Download a batch from the Drive folder and run `python3 scripts/import-gemini-art.py <folder> [--skip id,…]` (needs
+Pillow, NumPy and SciPy). It cuts out the magenta backgrounds, sizes and compresses each image by its ID and writes it
+to `src/assets/ui/` (portraits, icons, spells, menu art, app icon) or, for concept sheets, `docs/reference/concepts/`.
+`src/ui/gameArt.js` looks the game's images up by ID; Vite bundles only those the game uses. Use `--skip` for any
+image that's waiting to be redone.
+
+## Interface redesign
+
+`ui-redesign.md` explains how the current interface works and briefs Gemini on a redesign (mockups `rd-01` to
+`rd-14`). The screenshots it refers to come from `scripts/ui-tour.mjs`: push to an `art/...` branch with `[ui]` in the
+commit message and the art-preview workflow commits them to `art-preview/ui-tour/`.
+
 ## Editing the pack
 
 - IDs are the file names the game uses, so never reuse or rename one. To replace an entry, add a new ID.

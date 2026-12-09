@@ -518,7 +518,6 @@ export const TROOPS = {
     swordsman: {
       name: 'Man-at-arms',
       plural: 'Men-at-arms',
-      colour: '#a8301e', // the guild's colour: the ring under its heroes, their bark scrolls, their pips on a flag
       maxHp: 110,
       speed: 1.04,
       damage: 9,
@@ -809,6 +808,7 @@ export const REALM = {
     manAtArms: {
       name: 'Man-at-arms',
       plural: 'Men-at-arms',
+      colour: '#a8301e', // the guild's colour: the ring under its heroes, their bark scrolls, their pips on a flag
       guild: 'warriorsHall',
       type: 'swordsman',
       cost: 45,
