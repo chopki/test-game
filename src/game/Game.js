@@ -192,6 +192,8 @@ export class Game {
         if (this.build.selected) this.world.upgrade(this.build.selected.id);
         break;
       case 'escape':
+        // (A Realm: with nothing to cancel, Esc puts the open tray away.)
+        if (!this.build.mode && this.build.selectedId === null && !this.build.realmPick) this.hud.realmHud.closeTray();
         this.build.setMode(null);
         this.build.select(null);
         this.hud.toggleHelp(false);

@@ -55,11 +55,14 @@ jobs:
         run: npm run build 2>&1 | tee build.log
       - name: Preview screenshots
         continue-on-error: true
-        # A commit message with [ui] takes the interface tour (scripts/ui-tour.mjs) instead of the battlefield shots.
+        # A commit message with [ui] takes the interface tour (scripts/ui-tour.mjs) instead of the battlefield shots;
+        # [ui:realm] only its Realm part.
         env:
           MSG: ${{ github.event.head_commit.message }}
         run: |
-          if [[ "$MSG" == *"[ui]"* ]]; then
+          if [[ "$MSG" == *"[ui:realm]"* ]]; then
+            node scripts/ui-tour.mjs art-preview/ui-tour/ realm 2>&1 | tee preview.log
+          elif [[ "$MSG" == *"[ui]"* ]]; then
             node scripts/ui-tour.mjs art-preview/ui-tour/ 2>&1 | tee preview.log
           else
             node scripts/art-preview.mjs art-preview/ 2>&1 | tee preview.log

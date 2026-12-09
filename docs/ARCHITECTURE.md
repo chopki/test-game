@@ -312,9 +312,12 @@ Commands go through World like any other: `recruit(guildId)`, `placeBounty(spec,
 `cancelBounty(id)`, `forge()`, and `offers(type)` says what the wheel shows. Heroes are troops (team 'red',
 `realm: 'hero'`, `inside` > 0 while resting in their guild); outlaws are troops of team 'neutral' (`realm: 'guard'` or
 'raider'); lairs are not buildings (they're in `world.realm.lairs`, off the grid). The renderer's part is
-`render/realmLayer.js` (fog, camps, flags) and the HUD's `ui/RealmPanel.js`. To spin Realm out into a game of its
-own, the pieces to take are `src/sim/realm/`, those two files and the REALM / guild entries in `config.js`; the
-World hooks are the seam to keep (or to grow a smaller World round).
+`render/realmLayer.js` (fog, camps, flags) and the HUD's `ui/RealmPanel.js` (the cards, labels over the battlefield,
+edge arrows, the dawn page) and `ui/RealmHud.js` (a Realm's own bands: the top bar, herald line, dock and trays; it
+takes the corners' place in a Realm, and HUD's #info card becomes a sheet over the dock). `previewBounty(spec, gold)`
+says, before a flag is placed, who would take it on (read only). To spin Realm out into a game of its own, the pieces
+to take are `src/sim/realm/`, those three files and the REALM / guild entries in `config.js`; the World hooks are the
+seam to keep (or to grow a smaller World round).
 
 Realm events: `heroRecruited`, `heroBark`, `heroTaxed`, `heroBought`, `heroLevelUp`, `realmHeroFell`, `lairFound`,
 `lairGrew`, `lairHit`, `lairCleared`, `lairRazed`, `lairRose`, `raidSent`, `bountyPlaced`, `bountyFunded`,
@@ -366,8 +369,11 @@ SwiftShader so they work without a GPU (including on CI):
   ✓ builds, re-drag keeps the finger offset, ✕ cancels, invalid ✓), edge-scroll while dragging, wall lines with ✓ and
   snapping a dragged end onto a tower,
   one-finger pan and tap-to-select
-- `e2e/realm.spec.js` (full suite only): the Realm menu plaque, the guilds in the wheel, hiring from a guild's card,
-  a hero's card, and placing and topping up an explore flag
+- `e2e/realm.spec.js` (full suite only): the Realm menu plaque, its top bar and dock, the guilds in the build tray,
+  hiring from a guild's card, a hero's card, placing and topping up an explore flag, the bounty tray's coins and
+  preview, the Heroes, Spells and Realm trays, the hero strip, the dial by day and night, edge arrows and the bell;
+  `e2e/mobile.spec.js` covers a Realm's touch flows (the build tray's ✓, a bounty marked then put up with ✓, a card's
+  sheet dragged up and away, the herald)
 
 Tests drive the game through real input and read state through `window.game`, e.g. `game.renderer.toScreen()` to
 find where a tile is on screen. Shared helpers, including CDP-based touch drags, are in `e2e/helpers.js`. On push,

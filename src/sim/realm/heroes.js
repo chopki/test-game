@@ -240,6 +240,26 @@ export function bountyValue(world, h, f) {
   return { value, why: null };
 }
 
+/**
+ * Before a flag is placed: which heroes would take it on, and why the others wouldn't, were flag `spec` (as for
+ * placeBounty) put up with `gold` on it. Only reads the world. { takers: [hero], refusals: [{ hero, why }] }.
+ */
+export function bountyPreview(world, spec, gold) {
+  const f = { kind: spec.kind, gold, takers: new Set() };
+  if (spec.lair !== undefined) f.lair = spec.lair;
+  else if (spec.unit) f.unit = spec.unit;
+  else Object.assign(f, { x: spec.x, z: spec.z });
+  const takers = [];
+  const refusals = [];
+  for (const h of world.realm.heroes) {
+    if (!h.alive) continue;
+    const { why } = bountyValue(world, h, f);
+    if (why) refusals.push({ hero: h, why });
+    else takers.push(h);
+  }
+  return { takers, refusals };
+}
+
 /** The flag most worth hero `h`'s while, or null; notes on each flag why the hero turned it down. */
 function bestBounty(world, h) {
   let best = null;

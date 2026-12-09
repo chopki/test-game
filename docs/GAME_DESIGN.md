@@ -381,8 +381,15 @@ Realm mode has a look of its own on top of this one, "the realm as a living char
 [research/10-ui-and-art-direction.md](research/10-ui-and-art-direction.md)): unseen land is blank vellum with an
 ink-bleed edge where it's been drawn in, bounties are wax seals stamped with their gold, heroes' barks are scrolls in
 their guild's colours (Men-at-arms red, Rangers green, Rogues violet), and the chronicle's entries are sealed by
-severity (gold good news, grey neutral, amber bad, red a threat); on phones a herald ribbon over the bottom corners
-cries the latest. Stages 1–3 of that plan are on the roadmap.
+severity (gold good news, grey neutral, amber bad, red a threat), with a herald line over the dock crying the latest.
+Stages 1–3 of that plan are on the roadmap.
+
+A Realm's interface follows Gemini's mobile redesign ("Option 2", in the Drive folder Game → Mobile UI Redesign –
+Assets & Plan): read at the top (a parchment bar with the Hall's crest, the sun-and-moon day dial and the treasury),
+a clear map in the middle, act at the bottom (the herald line, a tray, and a dock of Build, Bounty, Spells, Heroes and
+Realm). Its frames, medallions and badges are Gemini's, painted to the house palette: ink #2A1F15, parchment
+#E6CDA9, bronze #9A7440, gold #E2B461, madder red #9E3A2E, guild green #4F7A3A, arcanist violet #4B3F63. Body text is
+at least 13 points and buttons at least 44, so it plays with one thumb.
 
 ![Art style reference](reference/art-style.jpg)
 

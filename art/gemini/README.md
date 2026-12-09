@@ -85,6 +85,11 @@ image that's waiting to be redone.
 
 ## Interface redesign
 
+Gemini's answer, "Option 2" (Drive: Game → Mobile UI Redesign – Assets & Plan, with its asset plan doc), is built for
+a Realm in `src/ui/RealmHud.js`. Its 41 pieces (`ui-top-*`, `ui-dock-*`, `ui-tray-*`, `ui-card-*`, `ui-cat-*`,
+`ui-chip-*`, `ui-badge-*`, `ui-filter-*`, `ui-icon-*`, `ui-herald-*`, `ui-sheet-*` and six `ui-btn-*`) import like the
+rest: the importer sizes each, keeps the 3- and 9-slice frames their shape, and centres the dial's pointer on its pivot.
+
 `ui-redesign.md` explains how the current interface works and briefs Gemini on a redesign (mockups `rd-01` to
 `rd-14`). The screenshots it refers to come from `scripts/ui-tour.mjs`: push to an `art/...` branch with `[ui]` in the
 commit message and the art-preview workflow commits them to `art-preview/ui-tour/`.
