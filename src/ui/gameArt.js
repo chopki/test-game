@@ -10,6 +10,15 @@ export const PORTRAITS = byId(import.meta.glob('../assets/ui/portraits/*.webp', 
 /** Interface icons by ID (in-*, bk-*, seal-*, res-*, ui-btn-*). */
 export const ICONS = byId(import.meta.glob('../assets/ui/icons/*.webp', { eager: true, query: '?url', import: 'default' }));
 
+/** The Realm phone HUD's pieces by ID (ui-top-*, ui-dock-*, ui-btn-confirm-check, ui-filter-*…; see RealmHud.js). */
+export const HUD_ART = byId(import.meta.glob('../assets/ui/hud/*.webp', { eager: true, query: '?url', import: 'default' }));
+/** Spell icons by ID (sp-*). */
+export const SPELL_ART = byId(import.meta.glob('../assets/ui/spells/*.webp', { eager: true, query: '?url', import: 'default' }));
+/** The build tray's painted pictures by ID (ui-card-*). */
+const CARD_ART = byId(import.meta.glob('../assets/ui/cards/*.webp', { eager: true, query: '?url', import: 'default' }));
+/** A building type's painted build-tray picture (ui-card-…), or undefined if it has none. */
+export const cardArt = (type) => CARD_ART[`ui-card-${type.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`];
+
 /** Each Realm class's portraits (REALM.classes key → the ID's class part). */
 const CLASS_ART = { manAtArms: 'man-at-arms', ranger: 'ranger', rogue: 'rogue' };
 /** The portraits of women, and the names in REALM.names that are women's, so a hero's face fits their name. */

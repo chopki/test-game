@@ -17,6 +17,11 @@ says what it is and where it goes:
   ui-parchment-tile          panel texture        src/assets/ui/ui-parchment-tile.webp, 512 px, evened out and made seamless
   app-icon                   app and tab icons    src/assets/ui/app-icon-{512,192,180}.png
   cs-* cf-*                  concept sheets       docs/reference/concepts/<id>.jpg, 1600 px wide (references only)
+  ui-top-* ui-dock-* ui-tray-* the Realm phone HUD  src/assets/ui/hud/<id>.webp, sized per piece (HUD_* below); the
+  ui-cat-* ui-chip-* ui-badge-*                    dial's pointer is centred on its pivot
+  ui-filter-* ui-icon-* ui-herald-* ui-sheet-*
+  ui-btn-{confirm-check,cancel-cross,pause,play,wax-primary,leather-secondary}
+  ui-card-*                  build-tray pictures  src/assets/ui/cards/<id>.webp, 256 px, cut out and trimmed
 
 Cut-outs: Gemini paints them on flat magenta (#FF00FF). The background is the magenta region joined to the image's
 edge (plus large, clean enclosed pockets, such as the gap under an arm); its edge pixels get partial alpha from how
@@ -117,8 +122,63 @@ def seamless_parchment(rgb, size=512):
     return Image.fromarray(np.clip(tile, 0, 255).astype(np.uint8)).resize((size, size), Image.LANCZOS)
 
 
+# The Realm phone HUD (Gemini's "Option 2" plan, in the Drive folder "Mobile UI Redesign – Assets & Plan"): each
+# piece's largest side in px. Square pieces are trimmed and padded square; wide or tall ones (the 3- and 9-slice
+# frames, the drawer handle, the scroll end) keep their shape. All go to src/assets/ui/hud/, except the build cards'
+# pictures (ui-card-*), which go to src/assets/ui/cards/.
+HUD_SQUARE = {
+    'ui-top-day-dial': 256, 'ui-top-crest-shield': 160, 'ui-top-wave-wedge': 96, 'ui-btn-confirm-check': 160,
+    'ui-btn-cancel-cross': 160, 'ui-btn-pause': 128, 'ui-btn-play': 128, 'ui-chip-gold-blank': 128,
+}
+HUD_FRAMES = {
+    'ui-dock-slot-frame': 192, 'ui-dock-slot-active': 192, 'ui-top-bar-rivet': 96, 'ui-tray-card-frame': 320,
+    'ui-btn-wax-primary': 512, 'ui-btn-leather-secondary': 512, 'ui-tray-tab-pill': 384, 'ui-sheet-handle': 192,
+    'ui-herald-scroll-end': 128,
+}
+HUD_SMALL = ('ui-cat-', 'ui-badge-', 'ui-filter-', 'ui-icon-')  # 96 px
+
+
+def fit_side(img, side):
+    s = side / max(img.size)
+    return img.resize((max(1, round(img.width * s)), max(1, round(img.height * s))), Image.LANCZOS)
+
+
+def hand_on_pivot(img, side=256):
+    """The dial's pointer, on a square with its pivot (the round boss at its foot) in the middle, so the HUD turns it
+    about its centre. The boss's centre is where the bottom of the pointer is widest."""
+    a = np.asarray(img)[..., 3] > 12
+    ys, xs = np.nonzero(a)
+    y0, y1 = ys.min(), ys.max()
+    foot = range(y1 - (y1 - y0) // 6, y1 + 1)
+    widths = [(a[y].sum(), y) for y in foot]
+    _, py = max(widths)
+    row = np.nonzero(a[py])[0]
+    px = (row.min() + row.max()) / 2
+    reach = int(np.ceil(np.sqrt(((xs - px) ** 2 + (ys - py) ** 2).max()))) + 2
+    canvas = Image.new('RGBA', (2 * reach, 2 * reach), (0, 0, 0, 0))
+    canvas.paste(img, (int(round(reach - px)), int(round(reach - py))))
+    return canvas.resize((side, side), Image.LANCZOS)
+
+
 def handle(id_, path):
     rgb = load(path)
+    hud = os.path.join(UI, 'hud', id_ + '.webp')
+    if id_ in HUD_SQUARE:
+        save_webp(trim_square(to_image(cut_out(rgb)), pad=0.02).resize((HUD_SQUARE[id_],) * 2, Image.LANCZOS), hud)
+        return [hud]
+    if id_ in HUD_FRAMES:
+        save_webp(fit_side(trim(to_image(cut_out(rgb)), pad=0), HUD_FRAMES[id_]), hud)
+        return [hud]
+    if id_ == 'ui-top-dial-hand':
+        save_webp(hand_on_pivot(trim(to_image(cut_out(rgb)), pad=0)), hud)
+        return [hud]
+    if id_.startswith(HUD_SMALL):
+        save_webp(trim_square(to_image(cut_out(rgb))).resize((96, 96), Image.LANCZOS), hud)
+        return [hud]
+    if id_.startswith('ui-card-'):
+        out = os.path.join(UI, 'cards', id_ + '.webp')
+        save_webp(trim_square(to_image(cut_out(rgb)), pad=0.02).resize((256, 256), Image.LANCZOS), out, 85)
+        return [out]
     if id_.startswith('hp-'):
         img = to_image(cut_out(rgb)).resize((256, 256), Image.LANCZOS)
         out = os.path.join(UI, 'portraits', id_ + '.webp')

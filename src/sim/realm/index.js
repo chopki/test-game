@@ -3,7 +3,7 @@ import { createRng } from '../rng.js';
 import { reveal, seenAt, setupFog, updateFog } from './fog.js';
 import { guardFell, placeLairs, updateGuard, updateLairs, updateRaider } from './lairs.js';
 import { cancelBounty, fundBounty, lairFell, placeBounty, splitByShare, unitFell, updateBounties } from './bounties.js';
-import { heroFell, heroKill, recruit, updateHero } from './heroes.js';
+import { bountyPreview, heroFell, heroKill, recruit, updateHero } from './heroes.js';
 
 /**
  * Realm mode (`World({ mode: 'realm' })`): a kingdom in the wilds, after Majesty (docs/research/). Survival's town,
@@ -169,4 +169,4 @@ export function realmThingAt(world, x, z) {
   return null;
 }
 
-export { cancelBounty, fundBounty, placeBounty, recruit };
+export { bountyPreview, cancelBounty, fundBounty, placeBounty, recruit };
