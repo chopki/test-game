@@ -5,6 +5,8 @@ name: Test & deploy to GitHub Pages
 
 on:
   push:
+    # art/... branches bake and test in art-preview.yml (their atlases go stale until it has baked them).
+    branches-ignore: ['art/**']
   pull_request:
   workflow_dispatch:
 

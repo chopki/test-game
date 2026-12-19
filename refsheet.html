@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Town Hall reference renders (dev tool)</title>
+  </head>
+  <body>
+    <!--
+      Used by scripts/art-ref.mjs: renders the Town Hall (the central tower) for its art reference set, with the
+      sprite baker's own lighting and ink style but at reference resolution: every upgrade stage, turnarounds,
+      elevations, and close-ups of its materials and details. Hands back each render (and its ground shadow) as a
+      PNG data URL with its size in world units (window.__ref).
+    -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { bakeSprites } from '/src/render/spriteBaker.js';
+      import { createStagedModel } from '/src/render/stageModels.js';
+      import { ISO_RIGHT, ISO_UP, isoDirection } from '/src/render/iso.js';
+      import {
+        GREYSTONE,
+        MATERIALS,
+        Parts,
+        ROOF_TILES,
+        SANDSTONE,
+        SLATE,
+        WORNSTONE,
+        banner,
+        box,
+        deepWindow,
+        door,
+        merlonsRect,
+        pennant,
+        quoins,
+        rng,
+        roughBlocks,
+        shingleCone,
+        shingleGable,
+        stoneBlocks,
+        stoneRing,
+        timberFace,
+        windowFrame,
+        WORN_WALL,
+      } from '/src/render/modelKit.js';
+
+      const params = new URLSearchParams(location.search);
+      const PPU = Number(params.get('ppu') ?? 256); // buildings (the battlefield's HD set is 144)
+      const DETAIL_PPU = Number(params.get('detail') ?? 420);
+      const hall = (stage) => () => createStagedModel('townHall', stage);
+
+      /** `make` turned about its middle by `ry` (a turnaround view). */
+      const turned = (make, ry) => () => {
+        const g = new THREE.Group();
+        const m = make();
+        m.rotation.y = ry;
+        g.add(m);
+        return g;
+      };
+      /**
+       * An elevation: `make` tipped to face the iso camera square on, so the render is a flat front ('front': the +z
+       * face) or side ('side': the +x face) view. (The lights stay put, so it's lit a little differently.)
+       */
+      const elevation = (make, face) => () => {
+        const inner = new THREE.Group();
+        const m = make();
+        if (face === 'side') m.rotation.y = -Math.PI / 2;
+        inner.add(m);
+        const g = new THREE.Group();
+        g.add(inner);
+        g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ISO_RIGHT.clone(), ISO_UP.clone(), isoDirection()));
+        return g;
+      };
+      const built = (fn) => () => {
+        const p = new Parts();
+        fn(p, rng(907));
+        return p.build();
+      };
+
+      // Close-ups of the materials and details the hall is built from.
+      const M = MATERIALS;
+      const DETAILS = {
+        sandstone: (p, rnd) => {
+          for (let i = 0; i < 4; i++) stoneBlocks(p, { y: i * 0.2, w: 1.1, d: 0.26, h: 0.2, rows: 1, along: 'x', rnd, stones: SANDSTONE });
+          p.add(box(1.14, 0.05, 0.3), M.capstone, { y: 0.825 });
+        },
+        wornstone: (p, rnd) => {
+          for (let i = 0; i < 4; i++) roughBlocks(p, { y: i * 0.21, w: 1.1, d: 0.26, h: 0.21, rows: 1, along: 'x', rnd, stones: WORNSTONE });
+        },
+        greystone: (p, rnd) => {
+          for (let i = 0; i < 4; i++) stoneBlocks(p, { y: i * 0.2, w: 1.1, d: 0.26, h: 0.2, rows: 1, along: 'x', rnd, stones: GREYSTONE, mortar: M.mortarDark });
+        },
+        battlements: (p, rnd) => {
+          stoneBlocks(p, { w: 1.1, d: 0.5, h: 0.32, rows: 2, rnd, stones: SANDSTONE });
+          p.add(box(1.14, 0.05, 0.54), M.capstone, { y: 0.345 });
+          merlonsRect(p, { y: 0.37, w: 1.1, d: 0.5, size: 0.2, height: 0.26, spacing: 0.36, rnd });
+        },
+        redTiles: (p, rnd) => {
+          p.add(box(1.0, 0.32, 0.8), M.plaster, { y: 0.16 });
+          timberFace(p, { y: 0.16, z: 0.4, w: 1.0, h: 0.32, spacing: 0.34 });
+          shingleGable(p, { y: 0.32, length: 1.0, width: 0.8, height: 0.55, rnd, tiles: ROOF_TILES });
+        },
+        slateSpire: (p, rnd) => {
+          stoneRing(p, { r: 0.3, h: 0.55, rnd, stones: GREYSTONE, mortar: M.mortarDark, thickness: 0.2, blockLen: 0.3 });
+          shingleCone(p, { y: 0.6, r: 0.38, h: 0.95, rows: 7, rnd, tiles: SLATE, seg: 16 });
+        },
+        timberFrame: (p) => {
+          p.add(box(1.0, 0.62, 0.12), M.plaster, { y: 0.31 });
+          timberFace(p, { y: 0.31, z: 0.06, w: 1.0, h: 0.62, spacing: 0.34 });
+          windowFrame(p, { y: 0.33, z: 0.07, w: 0.18, h: 0.24 });
+        },
+        door: (p, rnd) => {
+          stoneBlocks(p, { w: 0.9, d: 0.24, h: 0.85, rows: 4, rnd, stones: SANDSTONE });
+          door(p, { y: 0, z: 0.125, w: 0.38, h: 0.6 });
+        },
+        window: (p, rnd) => {
+          // A corner of the keep: smooth painted stone with rough quoins, a deep-set window in each seen face.
+          p.add(box(0.7, 0.7, 0.7), WORN_WALL, { y: 0.35 });
+          quoins(p, rnd, { y0: 0, y1: 0.7, w0: 0.7, w1: 0.7, size: 0.12 });
+          deepWindow(p, rnd, { x: -0.05, y: 0.38, z: 0.35, nx: 0, nz: 1, s: 0.16 });
+          deepWindow(p, rnd, { x: 0.35, y: 0.38, z: -0.05, nx: 1, nz: 0, s: 0.16 });
+        },
+        colours: (p) => {
+          banner(p, { x: -0.25, y: 0.95, z: 0, w: 0.3, h: 0.6 });
+          pennant(p, { x: 0.2, y: 0, z: 0, h: 1.0, w: 0.44 });
+        },
+      };
+
+      const specs = [];
+      for (let s = 1; s <= 5; s++) specs.push({ key: `stage${s}`, make: hall(s), pxPerUnit: PPU });
+      // Turnarounds: the keep (stage 1) and the citadel (stage 5) from all four corners.
+      for (const s of [1, 5]) {
+        for (const [name, ry] of [['ne', Math.PI / 2], ['nw', Math.PI], ['sw', -Math.PI / 2]]) {
+          specs.push({ key: `stage${s}-${name}`, make: turned(hall(s), ry), pxPerUnit: PPU });
+        }
+      }
+      // Elevations of every stage (front), and the sides of the keep and citadel.
+      for (let s = 1; s <= 5; s++) specs.push({ key: `stage${s}-front`, make: elevation(hall(s), 'front'), pxPerUnit: PPU * 0.8, shadow: false });
+      for (const s of [1, 5]) specs.push({ key: `stage${s}-side`, make: elevation(hall(s), 'side'), pxPerUnit: PPU * 0.8, shadow: false });
+      for (const [name, fn] of Object.entries(DETAILS)) specs.push({ key: `detail-${name}`, make: built(fn), pxPerUnit: DETAIL_PPU });
+
+      const out = [];
+      const started = performance.now();
+      bakeSprites(specs, {
+        pxPerUnit: PPU,
+        supersample: 2,
+        onRendered: (key, item) => {
+          const spec = specs.find((s) => s.key === key);
+          out.push({
+            key,
+            ppu: spec.pxPerUnit,
+            w: item.w,
+            h: item.h,
+            anchorX: item.anchorX,
+            anchorY: item.anchorY,
+            image: item.image.toDataURL('image/png'),
+            shadow: item.shadowImage ? item.shadowImage.toDataURL('image/png') : null,
+          });
+        },
+      });
+      window.__ref = { renders: out, seconds: (performance.now() - started) / 1000 };
+    </script>
+  </body>
+</html>

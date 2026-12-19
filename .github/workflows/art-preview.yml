@@ -36,15 +36,26 @@ jobs:
         run: |
           npx playwright install --with-deps chromium 2>&1 | tee install.log \
             || { sleep 30; npx playwright install --with-deps chromium 2>&1 | tee -a install.log; }
+      # Skip the bake when the committed atlases already match the sprite sources.
+      - name: Is the atlas current?
+        id: atlas
+        run: |
+          if node -e "import('./scripts/sprite-hash.mjs').then(({ spriteSourceHash }) => { const h = spriteSourceHash(); const ok = ['sprites', 'sprites-hd'].every((d) => JSON.parse(require('fs').readFileSync('public/' + d + '/atlas.json', 'utf8')).sourceHash === h); process.exit(ok ? 0 : 1); })"; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/cache/restore@v6
+        if: steps.atlas.outputs.current != 'true'
         with:
           path: node_modules/.cache/sprite-bake
           key: sprite-bake-${{ github.run_id }}
           restore-keys: sprite-bake-
       - name: Bake sprites
+        if: steps.atlas.outputs.current != 'true'
         run: npm run bake 2>&1 | tee bake.log
       - uses: actions/cache/save@v6
-        if: always()
+        if: always() && steps.atlas.outputs.current != 'true'
         with:
           path: node_modules/.cache/sprite-bake
           key: sprite-bake-${{ github.run_id }}
@@ -53,14 +64,20 @@ jobs:
         run: npm test 2>&1 | tee test.log
       - name: Build
         run: npm run build 2>&1 | tee build.log
+      # A commit marked [ref] renders the Town Hall's reference images (scripts/art-ref.mjs) instead of the previews.
       - name: Preview screenshots
+        if: ${{ !contains(github.event.head_commit.message, '[ref]') }}
         continue-on-error: true
         run: node scripts/art-preview.mjs art-preview/ 2>&1 | tee preview.log
+      - name: Reference renders
+        if: ${{ contains(github.event.head_commit.message, '[ref]') }}
+        continue-on-error: true
+        run: node scripts/art-ref.mjs art-preview/ref/ 2>&1 | tee ref.log
       - name: Commit the atlases and previews to the branch
         if: always()
         run: |
           mkdir -p art-preview
-          for f in install bake test build preview; do if [ -f "$f.log" ]; then cp "$f.log" "art-preview/$f.txt"; fi; done
+          for f in install bake test build preview ref; do if [ -f "$f.log" ]; then cp "$f.log" "art-preview/$f.txt"; fi; done
           { node --version; npm --version; ls node_modules | wc -l; ls node_modules/.bin | head -30; } > art-preview/env.txt 2>&1 || true
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
