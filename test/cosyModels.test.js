@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COSY_SCENERY, cosyArcherTower, cosyHall, cosyJoint, cosyScenery, cosySpire, cosyWall, cosyWallArm, HALL_EFFECTS } from '../src/render/cosyModels.js';
 import * as buildings from '../src/render/cosyBuildings.js';
@@ -98,6 +99,12 @@ describe('storybook models', () => {
       expect(pennants, name).toHaveLength(flags.length);
       pennants.forEach((p, i) => expect(Math.hypot(p.x - flags[i][0], p.y - flags[i][1], p.z - flags[i][2]), name).toBeLessThan(0.02));
     }
+  });
+
+  it("PENNANTS.archerTower (models.js) says where the watchtower's flagpole is", () => {
+    const models = readFileSync(new URL('../src/render/models.js', import.meta.url), 'utf8');
+    const y = Number(models.match(/archerTower: \[\{ x: 0, y: ([\d.]+)/)[1]);
+    expect(Math.abs(cosyArcherTower(1).flags[0][1] - y)).toBeLessThan(0.02);
   });
 
   it('soldiers wear the livery, so each side can have its own colours', () => {

@@ -348,8 +348,8 @@ export function cosyGatehouse() {
           k.box(-.6 + i * .24, 0, .7, .2, .42 * RR(.93, 1.06), .07, jit(PAL.wood), { mat: 7 }); k.box(0, .32, .75, 1.5, .08, .06, '#6a4026', { mat: 7 }); });
       for (const a of [-1, 1])
         for (const b of [-1, 1])
-          k.box(s * X + a * .66, H + .1, b * .66, .12, 1.35, .12, '#7d4e29', { mat: 7 });
-      k.pyramid(s * X, H + 1.45, 0, 1.75, 1.75, .85, PAL.red, { flag: 0 });
+          k.box(s * X + a * .66, H + .1, b * .62, .12, 1.8, .12, '#7d4e29', { mat: 7 });
+      k.pyramid(s * X, H + 1.9, 0, 1.62, 1.62, .82, PAL.red, { flag: 0 });
       // the leaves, swung back
       k.at(s * 1.12, .06, .2, s < 0 ? 1.2 : PI - 1.2, () => { for (let i = 0; i < 5; i++)
         k.box(.11 + i * .2, 0, 0, .185, 2.05, .1, jit(PAL.wood), { mat: 7 }); for (const y of [.4, 1.55])
@@ -365,9 +365,9 @@ export function cosyGatehouse() {
         k.box(-1 + i * .25, 2.66, z * .46, .2, .36 * RR(.92, 1.06), .06, jit(PAL.wood), { mat: 7 });
     }
     k.banner(0, 2.52, .5, 0, .72, .75);
-    k.flag(-X, H + 2.42, 0, 1, .42);
+    k.flag(-X, H + 2.84, 0, 1, .42);
   }, { s: SCALE });
-  guard(k, .84, 1.6, .05, .4);
+  guard(k, .96, 1.6, -.08, .4);
   tufts(k, 1.7, 5);
   return k;
 }
@@ -538,6 +538,6 @@ export const PLOT_EFFECTS = {
   barracks: { pennants: [spot(.68, 1.75, -.36, .32)] },
   flagFort: { pennants: [spot(0, 2.27, 0, .44)] },
   warriorsHall: { pennants: [spot(.63, 1.78, -.3, .32)] },
-  gatehouse: { pennants: [spot(-.84, 3.13, 0, .36)] },
+  gatehouse: { pennants: [spot(-.84, 3.34, 0, .36)] },
   smithy: { chimney: spot(-.35, 1.56, -.63) }
 };

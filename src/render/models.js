@@ -51,7 +51,7 @@ export const CHIMNEYS = { townHall: HALL_EFFECTS[1].chimney, smithy: PLOT_EFFECT
 export const PENNANTS = {
   townHall: HALL_EFFECTS[1].pennants,
   gatehouse: PLOT_EFFECTS.gatehouse.pennants,
-  archerTower: [{ x: 0, y: 3.96, z: 0, w: 0.34 }],
+  archerTower: [{ x: 0, y: 4.24, z: 0, w: 0.34 }],
   barracks: PLOT_EFFECTS.barracks.pennants,
   flagFort: PLOT_EFFECTS.flagFort.pennants,
   warriorsHall: PLOT_EFFECTS.warriorsHall.pennants,

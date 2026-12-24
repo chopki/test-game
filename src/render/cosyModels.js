@@ -375,12 +375,12 @@ export function cosyArcherTower(stage) {
       k.win(cos(a) * r * 1.03, y, sin(a) * r * 1.03, PI / 2 - a, { w: .12, h: .26, stone: T[0] });
     k.banner(cos(.8) * r * 1.06, h - .16, sin(.8) * r * 1.06, PI / 2 - .8, .24, .55);
     if (stage >= 4) {
-      const top = floor + .95;
+      const top = floor + 1.24;
       for (let i = 0; i < 4; i++) {
         const a = i * PI / 2 + PI / 4;
         k.box(cos(a) * r * .98, floor, sin(a) * r * .98, .08, top - floor, .08, '#7d4e29', { mat: 7 });
       }
-      k.spire(0, top, 0, r * 1.62, stage === 5 ? 1.25 : .85, stage === 5 ? PAL.slate : PAL.red, { gold: stage === 5 });
+      k.spire(0, top, 0, r * 1.34, stage === 5 ? 1.25 : .85, stage === 5 ? PAL.slate : PAL.red, { gold: stage === 5 });
       if (stage === 5)
         k.cyl(0, h + .02, 0, r * 1.25, r * 1.25, .05, '#e6b340', { seg: 20, mat: 10 });
     }
@@ -411,9 +411,9 @@ function watchTower(k) {
     });
   for (const a of [-1, 1])
     for (const c of [-1, 1])
-      k.box(a * .78, H, c * .78, .14, 1.5, .14, '#7d4e29', { mat: 7 });
+      k.box(a * .78, H, c * .78, .13, 2.08, .13, '#7d4e29', { mat: 7 });
   k.grain = 1.05;
-  k.pyramid(0, H + 1.5, 0, 2.3, 2.3, 1.2, PAL.red, { flag: 1 });
+  k.pyramid(0, H + 2.08, 0, 1.96, 1.96, 1.05, PAL.red, { flag: 1 });
   for (const s of [-1, 1])
     k.beam([s * .17, 0, 1.35], [s * .17, H + .1, .88], .07, '#c08a50');
   for (let i = 1; i < 9; i++) {
