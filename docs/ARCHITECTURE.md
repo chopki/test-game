@@ -166,12 +166,15 @@ so the whole battlefield is ~15 draw calls and a few hundred triangles however d
   (`logTexture` in textures.js), sharpened tips show pale fresh-cut wood, palisade logs are lashed with rope, planks
   (`woodTexture`) carry knots, worn edges and weathering, and the watchtower's legs are iron-strapped and its braces
   rope-lashed.
-- `cosyKit.js`, `cosyModels.js`, `cosyMesh.js`: the storybook models: every stage of the Town Hall and archer tower,
-  the magic spire, stone walls (stages 3 to 5), trees, bushes and rocks. `cosyKit.js` builds plain geometry coloured
+- `cosyKit.js`, `cosyModels.js`, `cosyBuildings.js`, `cosyUnits.js`, `cosyMesh.js`: the storybook models. `cosyModels.js`
+  has every stage of the Town Hall and archer tower, the magic spire, stone walls (stages 3 to 5), trees and rocks;
+  `cosyBuildings.js` the 2 x 2 buildings, gun and catapult platforms and the footbridge; `cosyUnits.js` the parts of
+  soldiers and siege engines, each built about its pivot for the rigs in models.js. `cosyKit.js` builds plain geometry coloured
   by vertex (rounded stones, scalloped tile roofs, timber framing, arched windows, leafy crowns) with no three.js, so
   the models are unit-tested in Node (`test/cosyModels.test.js`); `cosyMesh.js` makes meshes of a finished kit.
   models.js and stageModels.js use them where the older models stood, so keys, footprints and heights are as before.
-  `HALL_EFFECTS` lists where the halls' chimneys and flagpoles are; the test checks it against the models.
+  `HALL_EFFECTS` and `PLOT_EFFECTS` list where chimneys and flagpoles are; the test checks them against the models.
+  Colours that belong to a side are material codes 12 to 15, which `cosyMesh.js` takes from MATERIALS (see `withTeam`).
 - `inkStyle.js`: the hand-drawn look, applied by the baker to every sprite (no runtime cost): ink outlines on the
   silhouette and on inner edges (found from extra normal and depth renders), shading flattened into soft bands,
   warmer shadows and light hatching. Pure pixel code, unit-tested in `test/inkStyle.test.js`; tune `INK_STYLE`.

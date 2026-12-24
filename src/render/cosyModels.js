@@ -1,10 +1,8 @@
 import { Kit, PI, RR, R, TAU, abs, atan2, cos, floor, hypot, jit, max, min, mix, pick, round, shade, sin, srand, sqrt } from './cosyKit.js';
-
 // The storybook models: the Town Hall's five stages, the archer towers, the magic spire, stone walls, trees and rocks.
 // Each builder returns a Kit (plain geometry; cosyMesh.js makes meshes of it) in tiles, standing on y = 0. +z and +x
 // are the faces the iso camera sees. models.js and stageModels.js put them in the game.
-
-const PAL = {
+export const PAL = {
   sand: ['#dcc08e', '#cfae7a', '#e8d2a4', '#c3a06d', '#d6b689'],
   worn: ['#c4a584', '#b39272', '#d2b794', '#a58466', '#bd9c7c'],
   grey: ['#aab0bc', '#969dab', '#bcc2cb', '#868d9d', '#a2a8b4'],
@@ -14,9 +12,9 @@ const PAL = {
   wood: ['#a06b3c', '#8c5a30', '#b27c48', '#7d4e29'],
   green: ['#5d9b46', '#4e8a3e', '#74ad4e', '#86b553'],
 };
-const PALE = ['#d5d8dd', '#c5cad2', '#e2e4e8'];
+export const PALE = ['#d5d8dd', '#c5cad2', '#e2e4e8'];
 
-function roundTower(k, x, z, y, h, r, pal, { top = 'roof', roof = PAL.red, rh = 1.7, flag = 0, gold = false, wins = true } = {}) {
+export function roundTower(k, x, z, y, h, r, pal, { top = 'roof', roof = PAL.red, rh = 1.7, flag = 0, gold = false, wins = true } = {}) {
   k.ring(x, z, y, h, r * 1.14, r * .94, pal);
   k.ring(x, z, y, .34, r * 1.3, r * 1.24, pal);
   for (let i = 0; i < 10; i++) {
@@ -170,8 +168,14 @@ const HALLS = [
     k.corbelsSq(-.75, .95, 4.85, 1.45, 1.45, P);
     k.frameBox(-.75, 5.1, .95, 1.6, .85, 1.6, { n: 2 });
     k.pyramid(-.75, 5.95, .95, 1.95, 1.95, 1.75, PAL.red, { gold: true, flag: 1 });
-    const clock = ry => k.at(-.75, 4.25, .95, ry, () => k.at(0, 0, .69, 0, () => { k.cyl(0, 0, 0, .44, .44, .1, '#8a5a2c', { seg: 20, mat: 10 }); k.cyl(0, .05, 0, .36, .36, .08, '#fbf1d2', { seg: 20 }); for (let i = 0; i < 12; i++)
-      k.box(cos(i / 12 * TAU) * .3, .12, sin(i / 12 * TAU) * .3, .03, .02, .03, '#3b2415', { b: 0 }); k.beam([0, .15, 0], [.0, .15, -.26], .035, '#3b2415', 0); k.beam([0, .15, 0], [.17, .15, .05], .04, '#3b2415', 0); }, { rx: PI / 2 }));
+    const clock = ry => k.at(-.75, 4.25, .95, ry, () => k.at(0, 0, .69, 0, () => {
+      k.cyl(0, 0, 0, .44, .44, .1, '#8a5a2c', { seg: 20, mat: 10 });
+      k.cyl(0, .05, 0, .36, .36, .08, '#fbf1d2', { seg: 20 });
+      for (let i = 0; i < 12; i++)
+        k.box(cos(i / 12 * TAU) * .3, .12, sin(i / 12 * TAU) * .3, .03, .02, .03, '#3b2415', { b: 0 });
+      k.beam([0, .15, 0], [.0, .15, -.26], .035, '#3b2415', 0);
+      k.beam([0, .15, 0], [.17, .15, .05], .04, '#3b2415', 0);
+    }, { rx: PI / 2 }));
     clock(0);
     clock(PI / 2);
     for (const q of [.95, 2.3]) {
@@ -251,9 +255,15 @@ const HALLS = [
     // chapel nave facing the gate
     k.square(0, 1.35, 1.1, 2.2, 1.9, 1.9, P);
     k.gable(0, 3.0, 1.25, 2.1, 2.2, 1.7, PAL.slate, PI / 2, { over: .16, plaster: '#b4bac5', sag: 0 });
-    k.at(0, 3.45, 2.33, 0, () => { k.at(0, 0, 0, 0, () => { k.cyl(0, 0, 0, .42, .42, .1, '#e6b340', { seg: 20, mat: 10 }); }, { rx: PI / 2 }); const p = []; for (let i = 0; i < 16; i++)
-      p.push([cos(i / 16 * TAU) * .34, sin(i / 16 * TAU) * .34, .12]); k.poly(p, '#ffcf73', 2, [0, 0, 1]); for (let i = 0; i < 4; i++)
-      k.beam([cos(i * PI / 4) * .34, sin(i * PI / 4) * .34, .13], [-cos(i * PI / 4) * .34, -sin(i * PI / 4) * .34, .13], .03, '#4a4e5a', 0); });
+    k.at(0, 3.45, 2.33, 0, () => {
+      k.at(0, 0, 0, 0, () => { k.cyl(0, 0, 0, .42, .42, .1, '#e6b340', { seg: 20, mat: 10 }); }, { rx: PI / 2 });
+      const p = [];
+      for (let i = 0; i < 16; i++)
+        p.push([cos(i / 16 * TAU) * .34, sin(i / 16 * TAU) * .34, .12]);
+      k.poly(p, '#ffcf73', 2, [0, 0, 1]);
+      for (let i = 0; i < 4; i++)
+        k.beam([cos(i * PI / 4) * .34, sin(i * PI / 4) * .34, .13], [-cos(i * PI / 4) * .34, -sin(i * PI / 4) * .34, .13], .03, '#4a4e5a', 0);
+    });
     k.door(0, 1.1, 2.3, 0, .95, 1.5, { steps: 7, stone: '#d5d8dd' });
     for (const s of [-1, 1]) {
       k.banner(s * .86, 2.85, 2.3, 0, .32, 1.2);
@@ -301,13 +311,15 @@ export const HALL_EFFECTS = {
 };
 
 /** A fringe of grass round a footprint `w` tiles across. */
-function tufts(k, w, n = 9) { for (let i = 0; i < n; i++) {
-  const a = RR(-.5, .5) * w, o = w / 2 + RR(.02, .1), [x, z] = pick([[a, o], [o, a], [a, -o], [-o, a]]);
-  for (let j = 0; j < 3; j++) {
-    const b = R() * TAU, h = RR(.1, .19);
-    k.poly([[x - .025, 0, z], [x + .025, 0, z], [x + cos(b) * .06, h, z + sin(b) * .06]], jit(PAL.green, .1), 1, [0, 1, 0], 0, [0, 1, 0]);
+export function tufts(k, w, n = 9) {
+  for (let i = 0; i < n; i++) {
+    const a = RR(-.5, .5) * w, o = w / 2 + RR(.02, .1), [x, z] = pick([[a, o], [o, a], [a, -o], [-o, a]]);
+    for (let j = 0; j < 3; j++) {
+      const b = R() * TAU, h = RR(.1, .19);
+      k.poly([[x - .025, 0, z], [x + .025, 0, z], [x + cos(b) * .06, h, z + sin(b) * .06]], jit(PAL.green, .1), 1, [0, 1, 0], 0, [0, 1, 0]);
+    }
   }
-} }
+}
 
 // ---- archer towers. `floor` is where the lookouts stand (their sprite is drawn over the tower)
 
@@ -332,8 +344,11 @@ export function cosyArcherTower(stage) {
       }
     k.box(0, 1.51, 0, 1.28, .09, 1.28, '#a06b3c', { mat: 7 });
     for (let s = 0; s < 4; s++)
-      k.at(0, 1.6, 0, s * PI / 2, () => { for (let i = 0; i < 8; i++)
-        k.box(-.55 + i * .157, 0, .6, .14, .32 * RR(.92, 1.08), .055, jit(PAL.wood), { mat: 7 }); k.box(0, .24, .63, 1.28, .06, .05, '#6a4026', { mat: 7 }); });
+      k.at(0, 1.6, 0, s * PI / 2, () => {
+        for (let i = 0; i < 8; i++)
+          k.box(-.55 + i * .157, 0, .6, .14, .32 * RR(.92, 1.08), .055, jit(PAL.wood), { mat: 7 });
+        k.box(0, .24, .63, 1.28, .06, .05, '#6a4026', { mat: 7 });
+      });
     k.at(0, 0, 0, 0, () => { k.door(-.1, .18, .52, 0, .32, .55, { lamps: false }); });
     k.win(.3, .95, .51, 0, { w: .13, h: .24 });
     k.win(.51, .95, .12, PI / 2, { w: .13, h: .24 });
@@ -360,12 +375,12 @@ export function cosyArcherTower(stage) {
       k.win(cos(a) * r * 1.03, y, sin(a) * r * 1.03, PI / 2 - a, { w: .12, h: .26, stone: T[0] });
     k.banner(cos(.8) * r * 1.06, h - .16, sin(.8) * r * 1.06, PI / 2 - .8, .24, .55);
     if (stage >= 4) {
-      const top = floor + .95;
+      const top = floor + 1.24;
       for (let i = 0; i < 4; i++) {
         const a = i * PI / 2 + PI / 4;
         k.box(cos(a) * r * .98, floor, sin(a) * r * .98, .08, top - floor, .08, '#7d4e29', { mat: 7 });
       }
-      k.spire(0, top, 0, r * 1.62, stage === 5 ? 1.25 : .85, stage === 5 ? PAL.slate : PAL.red, { gold: stage === 5 });
+      k.spire(0, top, 0, r * 1.34, stage === 5 ? 1.25 : .85, stage === 5 ? PAL.slate : PAL.red, { gold: stage === 5 });
       if (stage === 5)
         k.cyl(0, h + .02, 0, r * 1.25, r * 1.25, .05, '#e6b340', { seg: 20, mat: 10 });
     }
@@ -389,13 +404,16 @@ function watchTower(k) {
   }
   k.box(0, H, 0, 1.75, .12, 1.75, '#a06b3c', { mat: 7 });
   for (let s = 0; s < 4; s++)
-    k.at(0, H + .12, 0, s * PI / 2, () => { for (let i = 0; i < 8; i++)
-      k.box(-.75 + i * .215, 0, .82, .19, .52 * RR(.94, 1.06), .07, jit(PAL.wood), { mat: 7 }); k.box(0, .42, .86, 1.75, .09, .07, '#6a4026', { mat: 7 }); });
+    k.at(0, H + .12, 0, s * PI / 2, () => {
+      for (let i = 0; i < 8; i++)
+        k.box(-.75 + i * .215, 0, .82, .19, .52 * RR(.94, 1.06), .07, jit(PAL.wood), { mat: 7 });
+      k.box(0, .42, .86, 1.75, .09, .07, '#6a4026', { mat: 7 });
+    });
   for (const a of [-1, 1])
     for (const c of [-1, 1])
-      k.box(a * .78, H, c * .78, .14, 1.5, .14, '#7d4e29', { mat: 7 });
+      k.box(a * .78, H, c * .78, .13, 2.08, .13, '#7d4e29', { mat: 7 });
   k.grain = 1.05;
-  k.pyramid(0, H + 1.5, 0, 2.3, 2.3, 1.2, PAL.red, { flag: 1 });
+  k.pyramid(0, H + 2.08, 0, 1.96, 1.96, 1.05, PAL.red, { flag: 1 });
   for (const s of [-1, 1])
     k.beam([s * .17, 0, 1.35], [s * .17, H + .1, .88], .07, '#c08a50');
   for (let i = 1; i < 9; i++) {
@@ -408,7 +426,8 @@ function watchTower(k) {
 
 function shard(k, x, y, z, s, rx, rz) { k.at(x, y, z, R() * 3, () => { k.cyl(0, 0, 0, .1, .075, .24, '#b56cf0', { seg: 6, mat: 5, cap: false }); k.cyl(0, .24, 0, .075, 0, .17, '#d9a6ff', { seg: 6, mat: 5 }); }, { s, rx, rz }); }
 
-export function cosySpire(stage) {
+/** `ring`: how far out stage 2's standing stones are, on each axis. */
+export function cosySpire(stage, { ring = .88 } = {}) {
   srand(stage * 13 + 3);
   const k = new Kit({ grain: .62 }), G = stage >= 5, P = G ? PAL.grey : ['#8f86a6', '#7d7496', '#a299b8', '#6f6687'], gold = '#e6b340', st = stage >= 3 ? .24 : .22;
   for (let i = 0; i < 3; i++) {
@@ -420,8 +439,10 @@ export function cosySpire(stage) {
         for (const b of [-1, 1])
           shard(k, a * (w / 2 - .1), (i + 1) * st - .02, b * (w / 2 - .1), i ? .75 : .95, b * .25, -a * .25);
     for (const ry of [0, PI / 2])
-      k.at(0, i * st, 0, ry, () => { for (const u of [-.27, 0, .27])
-        k.box(u * w, st * .3, w / 2 + .012, .08, st * .42, .03, '#c98bff', { mat: 5, b: .01 }); });
+      k.at(0, i * st, 0, ry, () => {
+        for (const u of [-.27, 0, .27])
+          k.box(u * w, st * .3, w / 2 + .012, .08, st * .42, .03, '#c98bff', { mat: 5, b: .01 });
+      });
   }
   const y = 3 * st;
   if (stage <= 2) {
@@ -460,15 +481,28 @@ export function cosySpire(stage) {
         k.at(0, 0, 0, ry, () => k.banner(0, y + H - .04, .27, 0, .2, .46));
     }
   }
+  if (stage === 2)
+    for (const a of [-1, 1])
+      for (const b of [-1, 1])
+        k.at(a * ring, 0, b * ring, atan2(a, b), () => {
+          k.box(0, 0, 0, .19, .66 * RR(.92, 1.08), .14, P[2], { mat: 6, b: .045, top: .8 });
+          for (const y of [.18, .36])
+            k.box(0, y, .07, .06, .1, .03, '#c98bff', { mat: 5, b: .008 });
+        });
   tufts(k, 1.6);
   return k;
 }
 
-export function cosyCrystal() { srand(9); const k = new Kit({ ground: false }); for (const s of [1, -1])
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * TAU, b = (i + 1) / 6 * TAU;
-    k.poly([[cos(a) * .17, 0, sin(a) * .17], [cos(b) * .17, 0, sin(b) * .17], [0, s > 0 ? .36 : -.25, 0]], shade(i % 2 ? '#cb95ff' : '#a864ee', s > 0 ? 1.1 : .8), 5, [cos(a), s * .5, sin(a)]);
-  } return k; }
+export function cosyCrystal() {
+  srand(9);
+  const k = new Kit({ ground: false });
+  for (const s of [1, -1])
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU, b = (i + 1) / 6 * TAU;
+      k.poly([[cos(a) * .17, 0, sin(a) * .17], [cos(b) * .17, 0, sin(b) * .17], [0, s > 0 ? .36 : -.25, 0]], shade(i % 2 ? '#cb95ff' : '#a864ee', s > 0 ? 1.1 : .8), 5, [cos(a), s * .5, sin(a)]);
+    }
+  return k;
+}
 
 // ---- stone walls (stages 3 to 5). A run goes from `a` to `b` tiles out along (dx, dz)
 const WALL = { 3: { h: .76, t: .36, P: PAL.sand, T: PAL.sand }, 4: { h: 1.02, t: .36, P: PAL.worn, T: PAL.sand }, 5: { h: 1.3, t: .42, P: PAL.grey, T: PALE } };
@@ -591,15 +625,19 @@ function oak(k, s, c) {
   k.ball(0, H + .88 * s, 0, .55 * s, shade(c, 1.08), { d: 2, rough: .32, mat: 1, w: .18, var: .1, grad: .2, flat: .4, sy: .85 });
 }
 
-function pine(k, s, c) { k.cyl(0, -.1, 0, .13 * s, .09 * s, .6 * s, '#6d4629', { seg: 6, mat: 7, cap: false }); const T = 5; for (let j = 0; j < T; j++) {
-  const y = (.34 + j * .36) * s, r = (.72 - j * .125) * s, h = .62 * s, n = 11, tw = R() * 2, cc = shade(c, .82 + j * .09);
-  for (let i = 0; i < n; i++) {
-    const a = (i + tw) / n * TAU, b = a + TAU / n, m = (a + b) / 2, rr = r * RR(.92, 1.1), e = [cos(m) * rr, y - .1 * s, sin(m) * rr], A = [cos(a) * r * .74, y + .05 * s, sin(a) * r * .74], B = [cos(b) * r * .74, y + .05 * s, sin(b) * r * .74], t = [0, y + h, 0], q = jit(cc, .09), w = [.1, .1, .02 * j];
-    k.poly([A, e, t], q, 1, [cos(a), .6, sin(a)], w);
-    k.poly([e, B, t], shade(q, .93), 1, [cos(b), .6, sin(b)], w);
-    k.poly([A, e, B], shade(q, .45), 1, [0, -1, 0], .08);
+function pine(k, s, c) {
+  k.cyl(0, -.1, 0, .13 * s, .09 * s, .6 * s, '#6d4629', { seg: 6, mat: 7, cap: false });
+  const T = 5;
+  for (let j = 0; j < T; j++) {
+    const y = (.34 + j * .36) * s, r = (.72 - j * .125) * s, h = .62 * s, n = 11, tw = R() * 2, cc = shade(c, .82 + j * .09);
+    for (let i = 0; i < n; i++) {
+      const a = (i + tw) / n * TAU, b = a + TAU / n, m = (a + b) / 2, rr = r * RR(.92, 1.1), e = [cos(m) * rr, y - .1 * s, sin(m) * rr], A = [cos(a) * r * .74, y + .05 * s, sin(a) * r * .74], B = [cos(b) * r * .74, y + .05 * s, sin(b) * r * .74], t = [0, y + h, 0], q = jit(cc, .09), w = [.1, .1, .02 * j];
+      k.poly([A, e, t], q, 1, [cos(a), .6, sin(a)], w);
+      k.poly([e, B, t], shade(q, .93), 1, [cos(b), .6, sin(b)], w);
+      k.poly([A, e, B], shade(q, .45), 1, [0, -1, 0], .08);
+    }
   }
-} }
+}
 const LEAVES = { oak: ['#7da53e', '#8fac45', '#6c9a40'], beech: ['#5f9440', '#6b9d46', '#548a3e'], birch: ['#a4b44a', '#b1ba52', '#97ac48'], pine: ['#4b8048', '#578844', '#417752'], spruce: ['#3c6f4a', '#447647', '#35684c'] };
 const TREES = {
   oak: (k, v) => oak(k, .84, LEAVES.oak[v]),
@@ -620,25 +658,66 @@ const TREES = {
   },
   pine: (k, v) => pine(k, .88, LEAVES.pine[v]),
   spruce: (k, v) => { pine(k, .8, LEAVES.spruce[v]); k.at(0, 1.15, 0, 1, () => pine(k, .55, LEAVES.spruce[v])); },
-  bush: (k, v) => { const c = LEAVES.oak[v]; for (let i = 0; i < 4; i++) {
-    const a = i * 1.6 + R();
-    k.ball(cos(a) * .16, .17, sin(a) * .16, RR(.17, .23), shade(c, i ? .95 : 1.08), { d: 2, rough: .32, mat: 1, grad: .24, var: .1, flat: .4 });
-  } if (v === 1)
-    for (let i = 0; i < 8; i++)
-      k.ball(RR(-.3, .3), RR(.24, .4), RR(.05, .32), .035, '#d8443a', { d: 1, flat: 0 }); },
+  bush: (k, v) => {
+    const c = LEAVES.oak[v];
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.6 + R();
+      k.ball(cos(a) * .16, .17, sin(a) * .16, RR(.17, .23), shade(c, i ? .95 : 1.08), { d: 2, rough: .32, mat: 1, grad: .24, var: .1, flat: .4 });
+    }
+    if (v === 1)
+      for (let i = 0; i < 8; i++)
+        k.ball(RR(-.3, .3), RR(.24, .4), RR(.05, .32), .035, '#d8443a', { d: 1, flat: 0 });
+  },
   rock: (k) => { boulders(k, 3, .34); tufts(k, .6, 3); },
-  outcrop: (k, v) => { const a = v * 2.1; for (const [x, z, r, y] of [[-.2, -.18, .44, .2], [.24, .1, .42, .16], [-.14, .28, .34, .12], [.24, -.28, .34, .14], [-.04, -.04, .4, .6]])
-    stone(k, x * cos(a) - z * sin(a), y, x * sin(a) + z * cos(a), r * RR(.92, 1.1)); if (v === 2)
-    stone(k, .02, .98, -.04, .25); tufts(k, .9, 4); }
+  outcrop: (k, v) => {
+    const a = v * 2.1;
+    for (const [x, z, r, y] of [[-.2, -.18, .44, .2], [.24, .1, .42, .16], [-.14, .28, .34, .12], [.24, -.28, .34, .14], [-.04, -.04, .4, .6]])
+      stone(k, x * cos(a) - z * sin(a), y, x * sin(a) + z * cos(a), r * RR(.92, 1.1));
+    if (v === 2)
+      stone(k, .02, .98, -.04, .25);
+    tufts(k, .9, 4);
+  }
 };
 const STONE = ['#c9c0ae', '#bcb2a0', '#d6cdb9'];
 
 function stone(k, x, y, z, r) { k.ball(x, y, z, r, pick(STONE), { d: 1, rough: .4, flat: 1, sy: .86, mat: 6, var: .05, grad: .12 }); }
 
-function boulders(k, n, s) { for (let i = 0; i < n; i++) {
-  const a = R() * TAU, r = i ? .32 : 0;
-  stone(k, cos(a) * r, .1 * (i ? .7 : 1.6), sin(a) * r, s * (i ? .55 : 1) * RR(.9, 1.15));
-} }
+function boulders(k, n, s) {
+  for (let i = 0; i < n; i++) {
+    const a = R() * TAU, r = i ? .32 : 0;
+    stone(k, cos(a) * r, .1 * (i ? .7 : 1.6), sin(a) * r, s * (i ? .55 : 1) * RR(.9, 1.15));
+  }
+}
+Object.assign(TREES, {
+  snag: (k, v) => {
+    const c = '#a89a88', lean = RR(-.12, .12);
+    k.beam([0, 0, 0], [lean, .85, 0], .2, c);
+    k.beam([lean, .8, 0], [lean * 1.6, 1.4, .02], .14, c);
+    k.cyl(lean * 1.6, 1.38, .02, .075, .004, .24, shade(c, 1.1), { seg: 5, mat: 7 });
+    for (let i = 0; i < 3 + v; i++) {
+      const a = i * 2.3 + R(), y = .6 + i * .16, l = RR(.32, .5), m = [lean * 1.2 + cos(a) * l * .6, y + l * .5, sin(a) * l * .6];
+      k.beam([lean * 1.1, y, 0], m, .08, c);
+      k.beam(m, [m[0] + cos(a + .5) * .16, m[1] + .2, m[2] + sin(a + .5) * .16], .05, shade(c, 1.08));
+    }
+    for (let i = 0; i < 4; i++)
+      k.beam([0, .12, 0], [cos(i * 1.6 + .5) * .27, 0, sin(i * 1.6 + .5) * .27], .1, shade(c, .92));
+    k.at(.2, 0, .16, 0, () => TREES.bush(k, 0), { s: .5 });
+  },
+  stump: (k, v) => {
+    k.cyl(0, 0, 0, .26, .2, .27, '#7a5030', { seg: 11, mat: 7 });
+    for (const [r, c] of [[.185, '#e2b57c'], [.12, '#c99a62'], [.06, '#e2b57c']])
+      k.cyl(0, .265 + (.19 - r) * .05, 0, r, r, .012, c, { seg: 11, mat: 7 });
+    for (let i = 0; i < 4; i++)
+      k.beam([0, .12, 0], [cos(i * 1.6 + .4) * .34, 0, sin(i * 1.6 + .4) * .34], .11, '#6d4629');
+    for (let i = 0; i < 2 + v; i++) {
+      const x = -.2 + i * .15, z = .27 + (i % 2) * .05;
+      k.cyl(x, 0, z, .025, .02, .08, '#f6eedb', { seg: 6 });
+      k.dome(x, .07, z, .06, '#d8443a', { sy: .8 });
+      k.ball(x + .02, .115, z + .025, .013, '#fff3d8', { d: 0 });
+    }
+    tufts(k, .5, 3);
+  }
+});
 export const COSY_SCENERY = Object.keys(TREES);
 
 export function cosyScenery(kind, variant) { srand(kind.length * 31 + variant * 7 + 3); const k = new Kit(); TREES[kind](k, variant); return k; }

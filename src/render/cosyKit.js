@@ -4,7 +4,8 @@
  * cosyMesh.js turns a finished Kit into meshes. The pieces are worked in a comfortable scale and shrunk to tiles
  * with `at(..., { s })`; `grain` coarsens stones and tiles to match, so they still read at game size.
  *
- * Material codes: 0 plain, 1 leaf, 2 window glow, 5 crystal, 6 stone, 7 wood, 10 metal, 12 the side's colour.
+ * Material codes: 0 plain, 1 leaf, 2 window glow, 5 crystal, 6 stone, 7 wood, 9 fire, 10 metal, 12 the side's
+ * banner colour, 13 the army's livery, 14 its trim, 15 what a building's own people wear.
  */
 export const TAU = Math.PI * 2, { sin, cos, sqrt, abs, min, max, floor, round, hypot, atan2, PI } = Math;
 export const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -40,8 +41,13 @@ export class Kit {
   }
   tp(p) { const m = this.m; return [m[0] * p[0] + m[1] * p[1] + m[2] * p[2] + m[9], m[3] * p[0] + m[4] * p[1] + m[5] * p[2] + m[10], m[6] * p[0] + m[7] * p[1] + m[8] * p[2] + m[11]]; }
   tn(p) { const m = this.m; return norm([m[0] * p[0] + m[1] * p[1] + m[2] * p[2], m[3] * p[0] + m[4] * p[1] + m[5] * p[2], m[6] * p[0] + m[7] * p[1] + m[8] * p[2]]); }
-  vert(p, n, c, mat = 0, w = 0) { const q = this.tp(p), k = this.tn(n); if (this.ground && q[1] < 0)
-    q[1] = 0; this.v.push(q[0], q[1], q[2], k[0], k[1], k[2], mat, c[0], c[1], c[2], w); return this.n++; }
+  vert(p, n, c, mat = 0, w = 0) {
+    const q = this.tp(p), k = this.tn(n);
+    if (this.ground && q[1] < 0)
+      q[1] = 0;
+    this.v.push(q[0], q[1], q[2], k[0], k[1], k[2], mat, c[0], c[1], c[2], w);
+    return this.n++;
+  }
   poly(pts, c, mat = 0, out = null, w = 0, nr = null) {
     c = typeof c === 'string' ? hex(c) : c;
     let n = nr || norm(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
@@ -102,6 +108,23 @@ export class Kit {
         p.push([x + cos(i / seg * TAU) * r1, y + h, z + sin(i / seg * TAU) * r1]);
       this.poly(p, c, mat, [0, 1, 0]);
     }
+  }
+  // the top half of a ball, `sy` its height over its radius; `rim` adds a brim that wide
+  dome(x, y, z, r, c, { sy = 1, mat = 0, seg = 12, rim = 0 } = {}) {
+    const n = 4, a = i => i / n * PI / 2;
+    for (let i = 0; i < n; i++)
+      this.cyl(x, y + sin(a(i)) * r * sy, z, cos(a(i)) * r, max(.002, cos(a(i + 1)) * r), (sin(a(i + 1)) - sin(a(i))) * r * sy, c, { seg, mat, cap: false });
+    if (rim)
+      this.cyl(x, y - .012, z, r + rim, r + rim * .8, .028, shade(c, .92), { seg: seg + 4, mat });
+  }
+  // a flat plate cut to the outline `pts` ([x, y] pairs, anticlockwise), facing +z, `d` thick
+  plate(pts, z, d, c, mat = 0, edge = c, edgeMat = mat) {
+    this.poly(pts.map(([x, y]) => [x, y, z + d]), c, mat, [0, 0, 1]);
+    this.poly(pts.map(([x, y]) => [x, y, z]), shade(edge, .8), edgeMat, [0, 0, -1]);
+    pts.forEach(([x, y], i) => {
+      const [u, v] = pts[(i + 1) % pts.length];
+      this.poly([[x, y, z], [u, v, z], [u, v, z + d], [x, y, z + d]], edge, edgeMat, [v - y, x - u, 0]);
+    });
   }
   // beam from a to b
   beam(a, b, t, c, mat = 7) {
@@ -171,20 +194,30 @@ export class Kit {
     this.box(x, y, z, w - .3, h - .02, d - .3, shade(pal[0], .6), { b: 0, mat: 6 });
   }
   merlon(x, y, z, ry, pal, w = .3, h = .34, d = .24) { this.box(x, y, z, w, h, d, jit(pal, .07), { ry, b: .04, mat: 6 }); this.box(x, y + h - .02, z, w + .07, .09, d + .07, shade(pal[0], 1.17), { ry, b: .035, mat: 6 }); }
-  merlonsSq(x, z, y, w, d, pal, sp = .5, s = .3) { const a = w / 2 - .12, b = d / 2 - .12, k = max(2, round(w / sp)), m = max(2, round(d / sp)); for (let i = 0; i <= k; i++)
-    for (const q of [-1, 1])
-      this.merlon(x - a + 2 * a * i / k, y, z + q * b, 0, pal, s); for (let i = 1; i < m; i++)
-    for (const q of [-1, 1])
-      this.merlon(x + q * a, y, z - b + 2 * b * i / m, PI / 2, pal, s); }
-  merlonsRing(x, z, y, r, pal, k = 8, s = .28) { for (let i = 0; i < k; i++) {
-    const a = (i + .5) / k * TAU;
-    this.merlon(x + cos(a) * r, y, z + sin(a) * r, PI / 2 - a, pal, s, .3, .2);
-  } }
-  corbelsSq(x, z, y, w, d, pal) { const k = round(w / .36), m = round(d / .36); for (let i = 0; i <= k; i++)
-    for (const q of [-1, 1])
-      this.box(x - w / 2 + .1 + (w - .2) * i / k, y, z + q * d / 2, .14, .24, .24, jit(pal, .1), { mat: 6 }); for (let i = 0; i <= m; i++)
-    for (const q of [-1, 1])
-      this.box(x + q * w / 2, y, z - d / 2 + .1 + (d - .2) * i / m, .24, .24, .14, jit(pal, .1), { mat: 6 }); }
+  merlonsSq(x, z, y, w, d, pal, sp = .5, s = .3) {
+    const a = w / 2 - .12, b = d / 2 - .12, k = max(2, round(w / sp)), m = max(2, round(d / sp));
+    for (let i = 0; i <= k; i++)
+      for (const q of [-1, 1])
+        this.merlon(x - a + 2 * a * i / k, y, z + q * b, 0, pal, s);
+    for (let i = 1; i < m; i++)
+      for (const q of [-1, 1])
+        this.merlon(x + q * a, y, z - b + 2 * b * i / m, PI / 2, pal, s);
+  }
+  merlonsRing(x, z, y, r, pal, k = 8, s = .28) {
+    for (let i = 0; i < k; i++) {
+      const a = (i + .5) / k * TAU;
+      this.merlon(x + cos(a) * r, y, z + sin(a) * r, PI / 2 - a, pal, s, .3, .2);
+    }
+  }
+  corbelsSq(x, z, y, w, d, pal) {
+    const k = round(w / .36), m = round(d / .36);
+    for (let i = 0; i <= k; i++)
+      for (const q of [-1, 1])
+        this.box(x - w / 2 + .1 + (w - .2) * i / k, y, z + q * d / 2, .14, .24, .24, jit(pal, .1), { mat: 6 });
+    for (let i = 0; i <= m; i++)
+      for (const q of [-1, 1])
+        this.box(x + q * w / 2, y, z - d / 2 + .1 + (d - .2) * i / m, .24, .24, .14, jit(pal, .1), { mat: 6 });
+  }
   // --- tiled roofs: S(u,v) gives a surface point, v up the slope
   tiles(S, rows, cols, pal, mat = 0) {
     for (let j = 0; j < rows; j++) {
@@ -214,8 +247,13 @@ export class Kit {
     this.cyl(x, y - .09, z, r * 1.0, r * 1.03, .08, '#5d3b22', { seg: 18, mat: 7 });
     this.finial(x, y + h - .1, z, gold, flag);
   }
-  finial(x, y, z, gold, flag) { const c = gold ? '#f2c14a' : '#6a4a30'; this.cyl(x, y, z, .05, .03, .24, c, { seg: 7, mat: gold ? 10 : 0 }); this.ball(x, y + .28, z, .075, c, { mat: gold ? 10 : 0, flat: 0, var: 0 }); if (flag)
-    this.flag(x, y + .3, z, flag, .42); }
+  finial(x, y, z, gold, flag) {
+    const c = gold ? '#f2c14a' : '#6a4a30';
+    this.cyl(x, y, z, .05, .03, .24, c, { seg: 7, mat: gold ? 10 : 0 });
+    this.ball(x, y + .28, z, .075, c, { mat: gold ? 10 : 0, flat: 0, var: 0 });
+    if (flag)
+      this.flag(x, y + .3, z, flag, .42);
+  }
   pyramid(x, y, z, w, d, h, pal, o = {}) {
     const e = v => (1 - v) * .86 + .14 * (1 - v) ** 4, rows = max(3, round(hypot(h, w / 2) / .2 / this.grain));
     this.at(x, y, z, 0, () => {
@@ -353,16 +391,46 @@ export class Kit {
   // a flagpole; its waving cloth is a sprite of its own in game, so the pole's top is noted in tile units.
   // `h` is in tiles, whatever the model's scale
   flag(x, y, z, _c, h = .5) { const m = this.m, s = hypot(m[0], m[3], m[6]), H = h / s; this.cyl(x, y, z, .022 / s, .018 / s, H, '#5b3b25', { seg: 6, mat: 7 }); this.ball(x, y + H, z, .036 / s, '#f0bf4a', { d: 1, mat: 10, flat: 0, var: 0 }); const t = this.tp([x, y + H - .02 / s, z]); this.flags.push(t); }
+  // a cart wheel, its axle along x
+  wheel(x, y, z, r, w = r * .45) {
+    this.at(x, y, z, 0, () => {
+      this.cyl(0, -w / 2, 0, r, r, w, '#6f4726', { seg: 14, mat: 7 });
+      for (const s of [-1, 1])
+        this.at(0, 0, 0, 0, () => {
+          this.cyl(0, w / 2 - .004, 0, r * .8, r * .8, .012, '#b27c48', { seg: 14, mat: 7 });
+          for (let i = 0; i < 2; i++)
+            this.box(0, w / 2, 0, r * 1.5, .02, r * .2, '#7d4e29', { ry: i * PI / 2, mat: 7, b: .004 });
+          this.cyl(0, w / 2, 0, r * .28, r * .2, .035, '#8d929c', { seg: 8, mat: 10 });
+        }, { rx: s > 0 ? 0 : PI });
+    }, { rz: PI / 2 });
+  }
+  // a row of sharpened stakes from one point to another
+  stakes(x0, z0, x1, z1, h, r = .13, pal = ['#c08850', '#b27c48', '#a06b3c', '#cb9660']) {
+    const n = max(1, round(hypot(x1 - x0, z1 - z0) / (r * 2.05)));
+    for (let i = 0; i <= n; i++) {
+      const x = mix(x0, x1, i / n), z = mix(z0, z1, i / n), H = h * RR(.93, 1.07), q = r * RR(.92, 1.05);
+      this.cyl(x, 0, z, q, q * .95, H, jit(pal, .06), { seg: 7, mat: 7, cap: false });
+      this.cyl(x, H, z, q * .95, .01, r * 1.7, '#e2b57c', { seg: 7, mat: 7, cap: false });
+    }
+  }
   chimney(x, y, z, h, pal) { this.square(x, z, y, .42, .42, h, pal, { row: .18, len: .24 }); this.box(x, y + h, z, .52, .09, .52, shade(pal[0], 1.1), { mat: 6 }); this.cyl(x, y + h + .08, z, .1, .08, .16, '#a8543a', { seg: 8 }); this.smoke.push(this.tp([x, y + h + .24, z])); }
-  barrel(x, y, z, s = 1) { for (const [a, b, r, t] of [[0, .16, .13, .165], [.16, .16, .165, .13]])
-    this.cyl(x, y + a * s, z, r * s, t * s, b * s, '#9a6236', { seg: 10, mat: 7 }); for (const q of [.06, .24])
-    this.cyl(x, y + q * s, z, .162 * s, .162 * s, .035 * s, '#4b4a50', { seg: 10, mat: 10 }); }
-  crate(x, y, z, s, ry = 0) { this.at(x, y, z, ry, () => { this.box(0, 0, 0, s, s, s, '#b27a44', { mat: 7, b: .01 }); for (const a of [-1, 1])
-    for (const b of [-1, 1]) {
-      this.box(a * s * .46, 0, b * s * .46, s * .14, s * 1.02, s * .14, '#8a5930', { mat: 7, b: .01 });
-      this.box(0, b > 0 ? s * .88 : 0, a * s * .47, s, s * .13, s * .12, '#8a5930', { mat: 7, b: .01 });
-      this.box(a * s * .47, b > 0 ? s * .88 : 0, 0, s * .12, s * .13, s, '#8a5930', { mat: 7, b: .01 });
-    } }); }
+  barrel(x, y, z, s = 1) {
+    for (const [a, b, r, t] of [[0, .16, .13, .165], [.16, .16, .165, .13]])
+      this.cyl(x, y + a * s, z, r * s, t * s, b * s, '#9a6236', { seg: 10, mat: 7 });
+    for (const q of [.06, .24])
+      this.cyl(x, y + q * s, z, .162 * s, .162 * s, .035 * s, '#4b4a50', { seg: 10, mat: 10 });
+  }
+  crate(x, y, z, s, ry = 0) {
+    this.at(x, y, z, ry, () => {
+      this.box(0, 0, 0, s, s, s, '#b27a44', { mat: 7, b: .01 });
+      for (const a of [-1, 1])
+        for (const b of [-1, 1]) {
+          this.box(a * s * .46, 0, b * s * .46, s * .14, s * 1.02, s * .14, '#8a5930', { mat: 7, b: .01 });
+          this.box(0, b > 0 ? s * .88 : 0, a * s * .47, s, s * .13, s * .12, '#8a5930', { mat: 7, b: .01 });
+          this.box(a * s * .47, b > 0 ? s * .88 : 0, 0, s * .12, s * .13, s, '#8a5930', { mat: 7, b: .01 });
+        }
+    });
+  }
 }
 const icoC = {};
 
@@ -373,10 +441,14 @@ function ico(d) {
   let p = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(norm);
   let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
   for (let k = 0; k < d; k++) {
-    const c = {}, m = (a, b) => { const q = a < b ? a + '_' + b : b + '_' + a; if (c[q] == null) {
-      c[q] = p.length;
-      p.push(norm(addv(p[a], p[b])));
-    } return c[q]; }, g = [];
+    const c = {}, m = (a, b) => {
+      const q = a < b ? a + '_' + b : b + '_' + a;
+      if (c[q] == null) {
+        c[q] = p.length;
+        p.push(norm(addv(p[a], p[b])));
+      }
+      return c[q];
+    }, g = [];
     for (const [a, b, e] of f) {
       const x = m(a, b), y = m(b, e), z = m(e, a);
       g.push([a, x, z], [b, y, x], [e, z, y], [x, y, z]);

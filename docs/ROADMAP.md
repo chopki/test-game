@@ -154,7 +154,10 @@ Pre-rendered sprites on a fixed isometric camera (see ARCHITECTURE.md), working 
 - [x] **Storybook models** (`cosyModels.js`): the Town Hall and archer towers remodelled at all five stages, the magic
       spire, stone walls with turreted corners at stage 5, rounded trees and rocks; a brighter palette, studio light
       and ground, with lighter ink
-- [ ] Storybook models for the cannon tower, catapult, siege engines, guilds and soldiers
+- [x] **Storybook models, the rest** (`cosyBuildings.js`, `cosyUnits.js`): cannon tower and catapult at all five stages,
+      gatehouse, barracks (three stages), flag fort, Realm's guilds, smithy and outlaw camp, every soldier, hero and
+      siege engine, the footbridge, dead trees and stumps; sprites packed by wall stage and soldier type, so a battle
+      needs fewer atlas pages
 
 ## v0.2: Defence depth
 

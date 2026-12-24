@@ -50,6 +50,7 @@ export const spriteKeys = {
   wall: (connectionKey, variant = 0, stage = 1) => `wall:${connectionKey}:${variant}${st(stage)}`,
   /** The piece that ties a wall into a building's edge tile; `dir` points from the building to the wall. */
   wallJoint: (dir, stage = 1) => `join:${dir}${st(stage)}`,
+  /** (An archer tower's lookouts have two frames: 0 under a roof, 1 for the open-topped towers. See lookoutFrame.) */
   turret: (type, aim, frame = 0) => `t:${type}:${angleIndex(aim, TURRET_DIRECTIONS)}:${frame}`,
   crystal: () => 'crystal',
   /** A man's (or engine's) frame: `anim` is 'walk', 'attack' or 'death' (see ENEMY_ANIMS); `team` 'red' for the player's troops. */
@@ -68,6 +69,9 @@ export const turretHeight = (type, inWall, stage = 1) =>
 const crystalY = {};
 /** Height of the Magic Spire's floating crystal above the ground at `stage`. */
 export const crystalHeight = (stage = 1) => (crystalY[stage] ??= createStagedModel('magicSpire', stage).userData.crystal.position.y);
+
+/** Which lookouts an archer tower shows: stages 2 and 3 have no roof to hide them (but the log one in a wall does). */
+export const lookoutFrame = (stage, inWall) => (stage === 3 || (stage === 2 && !inWall) ? 1 : 0);
 
 /** Which buildings have separately animated parts (and so extra sprites). */
 const BUILDING_PARTS = {
@@ -140,7 +144,7 @@ export function spriteSpecs() {
 
     const parts = BUILDING_PARTS[type] ?? {};
     if (parts.turret) {
-      const frames = parts.arm ? CATAPULT_ARM_FRAMES : 1;
+      const frames = parts.arm ? CATAPULT_ARM_FRAMES : parts.occluded ? 2 : 1;
       for (let d = 0; d < TURRET_DIRECTIONS; d++) {
         const angle = (d / TURRET_DIRECTIONS) * Math.PI * 2;
         for (let f = 0; f < frames; f++) {
@@ -150,7 +154,7 @@ export function spriteSpecs() {
             // The catapult has 64 aim × reload frames; a little lower resolution keeps them compact.
             pxPerUnit: parts.arm ? 60 : undefined,
             make: () => {
-              const m = createBuildingModel(type);
+              const m = parts.occluded && f === 1 ? createStagedModel(type, 2) : createBuildingModel(type);
               const turret = m.userData.turret;
               const pivot = turret.position.y;
               turret.removeFromParent();
@@ -350,7 +354,7 @@ export function spriteSpecs() {
  * Sprites with a blue version (see teamKey): the bases (every stage, as the AI upgrades) and lookouts of the
  * buildings the enemy castle has and builds, and pennants.
  */
-const BLUE_KEY = /^(b:(townHall|archerTower|barracks|flagFort)(:s[2-5])?|t:archerTower:\d+:0|flag:\d:\d+)$/;
+const BLUE_KEY = /^(b:(townHall|archerTower|barracks|flagFort)(:s[2-5])?|t:archerTower:\d+:[01]|flag:\d:\d+)$/;
 
 /** The key of `key`'s version in `team`'s colours: blue for the enemy castle, neutral pale, else the key itself (red). */
 export const teamKey = (key, team) => (team === 'blue' || team === 'neutral' ? `${key}:${team}` : key);
