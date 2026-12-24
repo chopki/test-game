@@ -16,7 +16,7 @@ export const INK_STYLE = {
   ink: [44, 30, 22], // warm dark brown, like the reference's line work
   outline: 3, // silhouette line width (bake pixels; bakes are supersampled, so this halves on screen)
   crease: 0.72, // normals closer than this (dot product) count as a crease
-  creaseInk: 0.4, // opacity of inner lines
+  creaseInk: 0.55, // opacity of inner lines
   depthStep: 0.06, // a depth jump of this many world units counts as an edge
   bands: 4, // light levels the shading is pulled towards
   bandStrength: 0.22, // 0 = smooth shading, 1 = hard bands
