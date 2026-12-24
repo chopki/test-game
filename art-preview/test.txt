@@ -5,62 +5,70 @@
 
 [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90m/home/runner/work/test-game/test-game[39m
 
- [32m✓[39m test/terrain.test.js [2m([22m[2m29 tests[22m[2m)[22m[33m 9774[2mms[22m[39m
-   [33m[2m✓[22m[39m terrain generator[2m > [22mmeets the map rules on every seed [33m1352[2mms[22m[39m
-   [33m[2m✓[22m[39m rivers[2m > [22mmost generated maps have a stream [33m407[2mms[22m[39m
-   [33m[2m✓[22m[39m coast[2m > [22mcoastal maps meet the map rules, with sea along the coast and a beach behind it [33m482[2mms[22m[39m
-   [33m[2m✓[22m[39m coast[2m > [22msometimes a map has a coast, and a map without one is the same as before [33m967[2mms[22m[39m
-   [33m[2m✓[22m[39m map sizes[2m > [22ma world of any size centres the Town Hall, and its waves still reach it [33m352[2mms[22m[39m
-   [33m[2m✓[22m[39m hills[2m > [22mhilly maps meet the map rules; walkable ground of different levels only meets at a ramp [33m3153[2mms[22m[39m
-   [33m[2m✓[22m[39m hills[2m > [22mramps lead up onto the plateaus [33m482[2mms[22m[39m
-   [33m[2m✓[22m[39m hills[2m > [22ma map without hills is just as it was [33m550[2mms[22m[39m
- [32m✓[39m test/world.test.js [2m([22m[2m14 tests[22m[2m)[22m[33m 2095[2mms[22m[39m
-   [33m[2m✓[22m[39m World[2m > [22mauto-starts the first wave after the build phase [33m308[2mms[22m[39m
-   [33m[2m✓[22m[39m World[2m > [22man undefended town eventually falls [33m1304[2mms[22m[39m
- [32m✓[39m test/upgrades.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 143[2mms[22m[39m
- [32m✓[39m test/realm.test.js [2m([22m[2m22 tests[22m[2m)[22m[33m 13214[2mms[22m[39m
-   [33m[2m✓[22m[39m lairs[2m > [22mheroes burn a camp once its guards are down: the loot and its bounty go to them, and a new camp rises later [33m1103[2mms[22m[39m
-   [33m[2m✓[22m[39m a realm at play[2m > [22mseed 1: twenty minutes of a simple player, with no one stuck for long and the same each time [33m4276[2mms[22m[39m
-   [33m[2m✓[22m[39m a realm at play[2m > [22mseed 2: twenty minutes of a simple player, with no one stuck for long and the same each time [33m3733[2mms[22m[39m
-   [33m[2m✓[22m[39m heroes on a bounty[2m > [22ma party that sets out to burn a camp for a bounty doesn't scatter when its guards come at them [33m2095[2mms[22m[39m
-   [33m[2m✓[22m[39m heroes left to themselves[2m > [22mgo out into the wilds and explore, rather than mill about the town [33m898[2mms[22m[39m
- [32m✓[39m test/troops.test.js [2m([22m[2m7 tests[22m[2m)[22m[33m 1793[2mms[22m[39m
-   [33m[2m✓[22m[39m barracks[2m > [22mtrains no one when walled in, and its men go when it's sold [33m389[2mms[22m[39m
-   [33m[2m✓[22m[39m troops in battle[2m > [22mcan be killed, and the Barracks trains a replacement [33m398[2mms[22m[39m
- [32m✓[39m test/graphics.test.js [2m([22m[2m9 tests[22m[2m)[22m[90m 8[2mms[22m[39m
- [32m✓[39m test/enemies.test.js [2m([22m[2m7 tests[22m[2m)[22m[33m 1648[2mms[22m[39m
-   [33m[2m✓[22m[39m siege[2m > [22ma battering ram breaks a wall far faster than a swordsman [33m1245[2mms[22m[39m
- [32m✓[39m test/wallSeat.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 76[2mms[22m[39m
- [32m✓[39m test/fort.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 264[2mms[22m[39m
- [32m✓[39m test/waves.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 31[2mms[22m[39m
- [32m✓[39m test/bridges.test.js [2m([22m[2m4 tests[22m[2m)[22m[33m 859[2mms[22m[39m
-   [33m[2m✓[22m[39m footbridges over fords[2m > [22ma bridge never runs straight into the woods: a path leads on from both ends [33m672[2mms[22m[39m
- [32m✓[39m test/wallPlanner.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 77[2mms[22m[39m
- [32m✓[39m test/towers.test.js [2m([22m[2m5 tests[22m[2m)[22m[90m 194[2mms[22m[39m
- [32m✓[39m test/inkStyle.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 27[2mms[22m[39m
- [32m✓[39m test/flowfield.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 13[2mms[22m[39m
- [32m✓[39m test/bakeCache.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 12[2mms[22m[39m
- [32m✓[39m test/sprites.test.js [2m([22m[2m5 tests[22m[2m)[22m[90m 62[2mms[22m[39m
- [32m✓[39m test/dynamicResolution.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 4[2mms[22m[39m
- [32m✓[39m test/waterFlow.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 5[2mms[22m[39m
- [32m✓[39m test/weather.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 4[2mms[22m[39m
- [32m✓[39m test/damage.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 3[2mms[22m[39m
- [32m✓[39m test/cosyModels.test.js [2m([22m[2m4 tests[22m[2m)[22m[33m 2218[2mms[22m[39m
-   [33m[2m✓[22m[39m storybook models[2m > [22mbuild with finite coordinates, the same every time, standing on the ground [33m2048[2mms[22m[39m
- [32m✓[39m test/conquest.test.js [2m([22m[2m36 tests[22m[2m)[22m[33m 25294[2mms[22m[39m
-   [33m[2m✓[22m[39m conquest map[2m > [22mmap 1: mirrored end to end, with three lanes that join the two Town Halls [33m344[2mms[22m[39m
-   [33m[2m✓[22m[39m conquest rules[2m > [22mwaves come on a timer (or early): every Barracks sends a squad down its lane, growing each wave [33m409[2mms[22m[39m
-   [33m[2m✓[22m[39m conquest rules[2m > [22mthe squads march their lanes and fight in the middle; each side's towers shoot the other's men [33m2001[2mms[22m[39m
-   [33m[2m✓[22m[39m conquest rules[2m > [22msoldiers break through enemy walls in their way, and bring down the Town Hall to win [33m2280[2mms[22m[39m
-   [33m[2m✓[22m[39m conquest rules[2m > [22msiege engines only attack buildings (and soldiers do attack them) [33m1492[2mms[22m[39m
-   [33m[2m✓[22m[39m heroes[2m > [22mgoes where it is sent and holds there; fights what comes near, earns XP and levels up [33m457[2mms[22m[39m
-   [33m[2m✓[22m[39m heroes[2m > [22mfalls, pays a bounty, and comes back at its hall with its level [33m423[2mms[22m[39m
-   [33m[2m✓[22m[39m heroes[2m > [22mthe blue hero follows its squads, and goes home when hurt [33m411[2mms[22m[39m
-   [33m[2m✓[22m[39m layouts and neutral camps[2m > [22mbandits guard their camp: squads march past, a hero clears it for gold and XP, and it fills again [33m1708[2mms[22m[39m
-   [33m[2m✓[22m[39m barracks upgrades and the long game[2m > [22mtwo AIs at war: no soldier stands stuck, and the battle is decided [33m13957[2mms[22m[39m
+ [32m✓[39m test/terrain.test.js [2m([22m[2m29 tests[22m[2m)[22m[33m 14062[2mms[22m[39m
+   [33m[2m✓[22m[39m terrain generator[2m > [22mmeets the map rules on every seed [33m1943[2mms[22m[39m
+   [33m[2m✓[22m[39m rivers[2m > [22mmost generated maps have a stream [33m544[2mms[22m[39m
+   [33m[2m✓[22m[39m rivers[2m > [22masking for a river always gives one [33m392[2mms[22m[39m
+   [33m[2m✓[22m[39m coast[2m > [22mcoastal maps meet the map rules, with sea along the coast and a beach behind it [33m584[2mms[22m[39m
+   [33m[2m✓[22m[39m coast[2m > [22msometimes a map has a coast, and a map without one is the same as before [33m1204[2mms[22m[39m
+   [33m[2m✓[22m[39m map sizes[2m > [22mlarge maps (64 tiles) meet the map rules, with and without a coast [33m407[2mms[22m[39m
+   [33m[2m✓[22m[39m map sizes[2m > [22ma world of any size centres the Town Hall, and its waves still reach it [33m571[2mms[22m[39m
+   [33m[2m✓[22m[39m hills[2m > [22mhilly maps meet the map rules; walkable ground of different levels only meets at a ramp [33m4405[2mms[22m[39m
+   [33m[2m✓[22m[39m hills[2m > [22mramps lead up onto the plateaus [33m721[2mms[22m[39m
+   [33m[2m✓[22m[39m hills[2m > [22ma map without hills is just as it was [33m870[2mms[22m[39m
+   [33m[2m✓[22m[39m hills[2m > [22marrows shot up at higher ground come slower; shooting down is not slowed [33m544[2mms[22m[39m
+   [33m[2m✓[22m[39m hills[2m > [22ma hilly world can still be played: waves reach the hall [33m433[2mms[22m[39m
+ [32m✓[39m test/world.test.js [2m([22m[2m14 tests[22m[2m)[22m[33m 2110[2mms[22m[39m
+   [33m[2m✓[22m[39m World[2m > [22mauto-starts the first wave after the build phase [33m410[2mms[22m[39m
+   [33m[2m✓[22m[39m World[2m > [22man undefended town eventually falls [33m1078[2mms[22m[39m
+ [32m✓[39m test/upgrades.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 129[2mms[22m[39m
+ [32m✓[39m test/troops.test.js [2m([22m[2m7 tests[22m[2m)[22m[33m 1734[2mms[22m[39m
+   [33m[2m✓[22m[39m barracks[2m > [22mtrains no one when walled in, and its men go when it's sold [33m398[2mms[22m[39m
+   [33m[2m✓[22m[39m troops in battle[2m > [22mcan be killed, and the Barracks trains a replacement [33m342[2mms[22m[39m
+ [32m✓[39m test/enemies.test.js [2m([22m[2m7 tests[22m[2m)[22m[33m 1760[2mms[22m[39m
+   [33m[2m✓[22m[39m siege[2m > [22ma battering ram breaks a wall far faster than a swordsman [33m1225[2mms[22m[39m
+ [32m✓[39m test/realm.test.js [2m([22m[2m22 tests[22m[2m)[22m[33m 21671[2mms[22m[39m
+   [33m[2m✓[22m[39m lairs[2m > [22mheroes burn a camp once its guards are down: the loot and its bounty go to them, and a new camp rises later [33m1632[2mms[22m[39m
+   [33m[2m✓[22m[39m a realm at play[2m > [22mseed 1: twenty minutes of a simple player, with no one stuck for long and the same each time [33m6698[2mms[22m[39m
+   [33m[2m✓[22m[39m a realm at play[2m > [22mseed 2: twenty minutes of a simple player, with no one stuck for long and the same each time [33m7309[2mms[22m[39m
+   [33m[2m✓[22m[39m heroes on a bounty[2m > [22ma party that sets out to burn a camp for a bounty doesn't scatter when its guards come at them [33m3177[2mms[22m[39m
+   [33m[2m✓[22m[39m heroes left to themselves[2m > [22mgo out into the wilds and explore, rather than mill about the town [33m1364[2mms[22m[39m
+ [32m✓[39m test/graphics.test.js [2m([22m[2m9 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m test/wallSeat.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 157[2mms[22m[39m
+ [32m✓[39m test/fort.test.js [2m([22m[2m6 tests[22m[2m)[22m[33m 363[2mms[22m[39m
+ [32m✓[39m test/waves.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 48[2mms[22m[39m
+ [32m✓[39m test/bridges.test.js [2m([22m[2m4 tests[22m[2m)[22m[33m 1400[2mms[22m[39m
+   [33m[2m✓[22m[39m footbridges over fords[2m > [22mevery ford on a generated map gets one bridge, over wet tiles with dry ends [33m321[2mms[22m[39m
+   [33m[2m✓[22m[39m footbridges over fords[2m > [22ma bridge never runs straight into the woods: a path leads on from both ends [33m1072[2mms[22m[39m
+ [32m✓[39m test/wallPlanner.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 134[2mms[22m[39m
+ [32m✓[39m test/towers.test.js [2m([22m[2m5 tests[22m[2m)[22m[90m 207[2mms[22m[39m
+ [32m✓[39m test/inkStyle.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 35[2mms[22m[39m
+ [32m✓[39m test/flowfield.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+ [32m✓[39m test/bakeCache.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+ [32m✓[39m test/sprites.test.js [2m([22m[2m5 tests[22m[2m)[22m[90m 89[2mms[22m[39m
+ [32m✓[39m test/dynamicResolution.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 5[2mms[22m[39m
+ [32m✓[39m test/waterFlow.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m test/weather.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m test/damage.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 4[2mms[22m[39m
+ [32m✓[39m test/cosyModels.test.js [2m([22m[2m4 tests[22m[2m)[22m[33m 3354[2mms[22m[39m
+   [33m[2m✓[22m[39m storybook models[2m > [22mbuild with finite coordinates, the same every time, standing on the ground [33m3043[2mms[22m[39m
+ [32m✓[39m test/conquest.test.js [2m([22m[2m36 tests[22m[2m)[22m[33m 39837[2mms[22m[39m
+   [33m[2m✓[22m[39m conquest map[2m > [22mmap 1: mirrored end to end, with three lanes that join the two Town Halls [33m615[2mms[22m[39m
+   [33m[2m✓[22m[39m conquest map[2m > [22mmap 2: mirrored end to end, with three lanes that join the two Town Halls [33m314[2mms[22m[39m
+   [33m[2m✓[22m[39m conquest rules[2m > [22mwaves come on a timer (or early): every Barracks sends a squad down its lane, growing each wave [33m716[2mms[22m[39m
+   [33m[2m✓[22m[39m conquest rules[2m > [22mthe squads march their lanes and fight in the middle; each side's towers shoot the other's men [33m3365[2mms[22m[39m
+   [33m[2m✓[22m[39m conquest rules[2m > [22msoldiers break through enemy walls in their way, and bring down the Town Hall to win [33m4193[2mms[22m[39m
+   [33m[2m✓[22m[39m conquest rules[2m > [22msiege engines only attack buildings (and soldiers do attack them) [33m3846[2mms[22m[39m
+   [33m[2m✓[22m[39m conquest rules[2m > [22mthe AI spends its gold on buildings by the rules: near its own, on its own ground [33m802[2mms[22m[39m
+   [33m[2m✓[22m[39m heroes[2m > [22mgoes where it is sent and holds there; fights what comes near, earns XP and levels up [33m863[2mms[22m[39m
+   [33m[2m✓[22m[39m heroes[2m > [22mfalls, pays a bounty, and comes back at its hall with its level [33m679[2mms[22m[39m
+   [33m[2m✓[22m[39m heroes[2m > [22mthe blue hero follows its squads, and goes home when hurt [33m630[2mms[22m[39m
+   [33m[2m✓[22m[39m layouts and neutral camps[2m > [22mbandits guard their camp: squads march past, a hero clears it for gold and XP, and it fills again [33m2572[2mms[22m[39m
+   [33m[2m✓[22m[39m barracks upgrades and the long game[2m > [22min Endless Mode an upgraded Barracks keeps more men [33m435[2mms[22m[39m
+   [33m[2m✓[22m[39m barracks upgrades and the long game[2m > [22mtwo AIs at war: no soldier stands stuck, and the battle is decided [33m19393[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
 [2m      Tests [22m [1m[32m199 passed[39m[22m[90m (199)[39m
-[2m   Start at [22m 11:15:47
-[2m   Duration [22m 25.72s[2m (transform 545ms, setup 0ms, collect 1.94s, tests 57.82s, environment 4ms, prepare 1.44s)[22m
+[2m   Start at [22m 11:35:06
+[2m   Duration [22m 40.52s[2m (transform 849ms, setup 0ms, collect 2.86s, tests 87.17s, environment 6ms, prepare 2.11s)[22m
 
