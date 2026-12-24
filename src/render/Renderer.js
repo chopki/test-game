@@ -32,7 +32,7 @@ import { RealmLayer } from './realmLayer.js';
 const SKY = 0xa9d3ee;
 
 /** Debris colours by what's breaking (logs, sandstone, rock, earth). */
-const LOG_CHIPS = [0xcba46e, 0xad8050, 0x8a6038, 0x6b4a2c];
+const LOG_CHIPS = [0xbd8650, 0xa5703d, 0x8a6038, 0x6b4a2c];
 const STONE_CHIPS = [0xd2b688, 0xc5a878, 0xbb9e6e, 0x9c8462];
 const DEBRIS = {
   wall: LOG_CHIPS,
@@ -42,7 +42,7 @@ const DEBRIS = {
   townHall: STONE_CHIPS,
   cannonTower: STONE_CHIPS,
   magicSpire: [0xbca7d8, 0x9a7fc4, ...STONE_CHIPS],
-  rock: [0xdcc7a0, 0xcfb98e, 0xb7a27c],
+  rock: [0xd6cdb9, 0xc9c0ae, 0xbcb2a0],
   earth: [0x8a6f48, 0x6f5638, 0x9a8158],
 };
 const rand = (r) => (Math.random() * 2 - 1) * r;

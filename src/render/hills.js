@@ -162,7 +162,7 @@ export function cliffTexture() {
   g.fillStyle = '#3a2a18';
   g.fillRect(0, S - 3, S, 3);
   // Grassy lip hanging over the top, with the ink line along the edge.
-  g.fillStyle = '#7f8a3a';
+  g.fillStyle = '#7f9a3e';
   g.beginPath();
   g.moveTo(0, 0);
   for (let x = 0; x <= S; x += 8) g.lineTo(x, 9 + (rnd() - 0.3) * 7);

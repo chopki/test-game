@@ -17,24 +17,24 @@ const speckled = (base, amount = 0.1) => std({ map: speckleTexture(base, amount)
 export const MATERIALS = {
   mortar: std({ color: 0x5e4c3a }),
   mortarDark: std({ color: 0x3e3e48 }),
-  capstone: speckled('#e2cfa6', 0.08),
+  capstone: speckled('#ecdcb4', 0.08),
   plaster: std({ map: plasterTexture() }),
-  beam: std({ map: woodTexture('#4e321e') }),
-  wood: std({ map: woodTexture('#8a5a34') }),
-  woodLight: std({ map: woodTexture('#a8743f') }),
-  woodDark: std({ map: woodTexture('#5f3d23') }),
+  beam: std({ map: woodTexture('#5b3721') }),
+  wood: std({ map: woodTexture('#96632f') }),
+  woodLight: std({ map: woodTexture('#b88246') }),
+  woodDark: std({ map: woodTexture('#6f4726') }),
   opening: std({ color: 0x241810 }),
   glass: std({ color: 0x2a3440, roughness: 0.4 }),
   iron: std({ color: 0x3a3a42, metalness: 0.55, roughness: 0.45 }),
   gold: std({ color: 0xe0b84a, metalness: 0.6, roughness: 0.35 }),
-  bannerRed: std({ color: 0xb02a22, side: THREE.DoubleSide }),
+  bannerRed: std({ color: 0xc4302b, side: THREE.DoubleSide }),
   bannerTrim: std({ color: 0xe0b84a, side: THREE.DoubleSide }),
   crystal: std({ color: 0xd0a0ff, emissive: 0x8f3dff, emissiveIntensity: 1.35, roughness: 0.25 }),
   rune: std({ color: 0xb48cff, emissive: 0x8a4dff, emissiveIntensity: 1.1 }),
   rope: std({ color: 0xc4a874 }),
   dirt: speckled('#8a6f48', 0.12),
-  grass: std({ color: 0x6e9a3e }),
-  grassDark: std({ color: 0x55802f }),
+  grass: std({ color: 0x74ad4e }),
+  grassDark: std({ color: 0x5d9b46 }),
   // The enemy army: steel, mail and blue-and-cream livery (the player's colours are red and gold).
   skin: std({ color: 0xe2b48a }),
   hair: std({ color: 0x5a3b22 }),
@@ -50,7 +50,7 @@ export const MATERIALS = {
   clothBlue: std({ color: 0x3a4e7a }),
   // What a building's own people wear (the lookouts): the side's colour, swapped by withTeam.
   teamCloth: std({ color: 0x8e3426 }),
-  bannerBlue: std({ color: 0x35508e, side: THREE.DoubleSide }),
+  bannerBlue: std({ color: 0x3560ac, side: THREE.DoubleSide }),
   bannerPale: std({ color: 0xd9d0b8, side: THREE.DoubleSide }), // a flag no one holds
   hood: std({ color: 0x5d4a2e }),
   bone: std({ color: 0xe6dcc0 }),
@@ -59,11 +59,11 @@ export const MATERIALS = {
 };
 
 /** Stone palettes: each block picks one, which gives the hand-laid look. */
-const SANDSTONE_COLORS = ['#d2b688', '#c5a878', '#dbc398', '#bb9e6e', '#cdb07e'];
+const SANDSTONE_COLORS = ['#dcc08e', '#cfae7a', '#e8d2a4', '#c6a472', '#d6b689'];
 export const SANDSTONE = SANDSTONE_COLORS.map((c) => speckled(c));
-export const GREYSTONE = ['#8d8f99', '#7f818c', '#9a9ca6', '#74767f'].map((c) => speckled(c, 0.08));
-export const ROOF_TILES = ['#b8452e', '#a83c28', '#c25236'].map((c) => std({ map: roofTexture(c) }));
-export const SLATE = ['#5a5e72', '#4e5266', '#666a7e'].map((c) => std({ map: roofTexture(c) }));
+export const GREYSTONE = ['#a6acb8', '#969dab', '#b6bcc6', '#8a909f'].map((c) => speckled(c, 0.08));
+export const ROOF_TILES = ['#cf573d', '#bb4632', '#dc6d4b'].map((c) => std({ map: roofTexture(c) }));
+export const SLATE = ['#58749c', '#49638b', '#6987ad'].map((c) => std({ map: roofTexture(c) }));
 /** Pale sandstone for boulders and outcrops (the reference's big blocky rocks). */
 export const BOULDER = ['#dcc7a0', '#cfb98e', '#e4d3ad', '#c6ae84'].map((c) => speckled(c, 0.14));
 /** Leafy foliage (cached per colour): small lit-and-shadowed leaves, as on the reference's tree crowns. */
@@ -553,12 +553,9 @@ export function withTeam(team, make) {
   }
 }
 
-/** A pennant on a pole (top at y + h). The cloth hangs from y + h - 0.02 and flies along local +x (turned by ry). */
-export function pennant(p, { x = 0, y = 0, z = 0, h = 0.9, w = 0.42, ry = 0 }) {
-  p.add(cyl(0.022, 0.026, h, 6), MATERIALS.woodDark, { x, y: y + h / 2, z });
-  p.add(sphere(0.035, 6, 5), MATERIALS.gold, { x, y: y + h + 0.02, z });
-  if (!bakeFlags.pennantCloth) return;
-  const plane = cached(`pennant:${w}`, () => {
+/** A still pennant's cloth, `w` long, hanging from the origin and flying along +x. */
+export const pennantClothGeometry = (w) =>
+  cached(`pennant:${w}`, () => {
     const s = new THREE.Shape();
     s.moveTo(0, 0);
     s.lineTo(w, -0.08);
@@ -566,6 +563,13 @@ export function pennant(p, { x = 0, y = 0, z = 0, h = 0.9, w = 0.42, ry = 0 }) {
     s.closePath();
     return new THREE.ShapeGeometry(s);
   });
+
+/** A pennant on a pole (top at y + h). The cloth hangs from y + h - 0.02 and flies along local +x (turned by ry). */
+export function pennant(p, { x = 0, y = 0, z = 0, h = 0.9, w = 0.42, ry = 0 }) {
+  p.add(cyl(0.022, 0.026, h, 6), MATERIALS.woodDark, { x, y: y + h / 2, z });
+  p.add(sphere(0.035, 6, 5), MATERIALS.gold, { x, y: y + h + 0.02, z });
+  if (!bakeFlags.pennantCloth) return;
+  const plane = pennantClothGeometry(w);
   p.add(plane, MATERIALS.bannerRed, { x, y: y + h - 0.02, z, ry });
 }
 
@@ -632,11 +636,11 @@ export function groundDressing(p, { w, d, rnd, count = 10 }) {
 // stonework (roughStoneTexture), with real rough blocks where the outline shows (corners, ledges, parapets), so
 // silhouettes stay irregular.
 
-const WORN_COLORS = ['#b08f72', '#a4856a', '#bb9a7c', '#9a7b61', '#ab8b6f', '#c2a283', '#a88a70'];
+const WORN_COLORS = ['#c4a584', '#b39272', '#d2b794', '#a98a6c', '#bd9c7c', '#cbb08c', '#b8987a'];
 /** Rough blocks in the weathered stone colours. */
 export const WORNSTONE = WORN_COLORS.slice(0, 6).map((c) => speckled(c, 0.16));
 /** Darker stone for ledges, sills and keystones. */
-export const WORN_TRIM = speckled('#8c705a', 0.14);
+export const WORN_TRIM = speckled('#d8bf96', 0.1);
 const WORN_MORTAR = std({ color: 0x4a3a2c });
 /** Smooth walls of painted rough stone (flat shaded, so a tapering wall keeps crisp faces). */
 export const WORN_WALL = std({ map: roughStoneTexture(WORN_COLORS), flatShading: true });

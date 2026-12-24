@@ -3,7 +3,7 @@ import { createRng } from '../sim/rng.js';
 import { T } from '../sim/terrain.js';
 
 /**
- * Paints the ground for a map into one canvas, once per game (after docs/reference/art-style.jpg: warm olive
+ * Paints the ground for a map into one canvas, once per game (after docs/reference/art-style.jpg: sunny
  * grass with dry patches, darker forest floor, gravel round rocks, blue water with damp banks, pebbly fords).
  *
  * Painting runs in two passes:
@@ -19,31 +19,31 @@ import { T } from '../sim/terrain.js';
 const BASE_PX = 8;
 const BANK_DEPTH = 0.45; // how far (in tiles) the far bank's wall shows above the water
 export const PAINT_BORDER = 14;
-export const OUTER_GROUND = '#aaa25a';
+export const OUTER_GROUND = '#a7b058';
 /** The open sea beyond the painted ground on a coast (the painted sea deepens into it). */
 export const OCEAN = '#306c9c';
 
-// Warm straw-olive grass like the reference, with ink for the edges between kinds of ground.
+// Fresh, sunny meadow grass, with ink for the edges between kinds of ground.
 const C = {
-  lush: [158, 154, 74],
-  dry: [184, 172, 96],
-  forestFloor: [118, 116, 54],
-  earth: [190, 154, 100],
+  lush: [150, 170, 76],
+  dry: [182, 188, 98],
+  forestFloor: [112, 132, 58],
+  earth: [212, 176, 120],
   gravel: [182, 170, 136],
-  ink: [72, 64, 34],
+  ink: [74, 72, 36],
   shore: [164, 140, 90],
   bankWall: [122, 88, 54],
   bankTop: [150, 112, 68],
-  shallow: [120, 190, 206],
-  deep: [74, 146, 186],
+  shallow: [132, 206, 214],
+  deep: [72, 160, 192],
   ocean: hexRgb('#306c9c'), // the open sea, far from the shore (OCEAN)
   sand: [232, 208, 142],
   wetSand: [208, 180, 118],
   sandWall: [196, 164, 106],
   ford: [156, 184, 168],
   outer: hexRgb(OUTER_GROUND),
-  highland: [192, 182, 104], // plateau tops, a touch sunnier than the ground below
-  shade: [104, 100, 48], // the ground behind a plateau, in its shadow
+  highland: [188, 196, 106], // plateau tops, a touch sunnier than the ground below
+  shade: [96, 112, 48], // the ground behind a plateau, in its shadow
 };
 
 function hexRgb(hex) {
@@ -475,7 +475,7 @@ function clump(ctx, x, y, s, rnd) {
     }
     ctx.lineTo(cx + 2.6 * s, cy);
     ctx.closePath();
-    ctx.fillStyle = rnd() < 0.5 ? '#5e6a24' : '#6c7a2a';
+    ctx.fillStyle = rnd() < 0.5 ? '#5f8a34' : '#74a040';
     ctx.fill();
     ctx.strokeStyle = 'rgba(48,42,20,0.8)';
     ctx.lineWidth = Math.max(0.8, 0.7 * s);
@@ -484,7 +484,7 @@ function clump(ctx, x, y, s, rnd) {
 }
 
 function flowers(ctx, x, y, s, rnd) {
-  const colours = ['#f4f0e0', '#f3d34a', '#f0e6b0'];
+  const colours = ['#fff3d8', '#f7c948', '#ea6a58', '#ffffff'];
   const c = colours[Math.floor(rnd() * colours.length)];
   const n = 3 + Math.floor(rnd() * 4);
   for (let i = 0; i < n; i++) {
