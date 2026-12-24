@@ -10,7 +10,11 @@ const METAL = coloured({ metalness: 0.45, roughness: 0.4 });
 const GLOW = coloured({ emissive: 0xc07a1c, emissiveIntensity: 0.55 });
 const CRYSTAL = coloured({ emissive: 0x7a35d8, emissiveIntensity: 0.75, roughness: 0.3 });
 
-const materialFor = (code) => (code === 12 ? MATERIALS.bannerRed : code === 10 ? METAL : code === 5 ? CRYSTAL : code === 2 ? GLOW : PLAIN);
+const FIRE = coloured({ emissive: 0xff7a18, emissiveIntensity: 0.9 });
+
+/** Colours that belong to a side come from MATERIALS, which withTeam() and createEnemyModel() swap while building. */
+const SIDE = { 12: 'bannerRed', 13: 'livery', 14: 'liveryTrim', 15: 'teamCloth' };
+const materialFor = (code) => (SIDE[code] ? MATERIALS[SIDE[code]] : code === 9 ? FIRE : code === 10 ? METAL : code === 5 ? CRYSTAL : code === 2 ? GLOW : PLAIN);
 
 const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 

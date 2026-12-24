@@ -23,6 +23,18 @@ const groupOf = (key) => {
   return GROUP_OF.get(key.split(':')[0]) ?? GROUPS.length;
 };
 
+/**
+ * Within a kind, what a battle shows together: walls by upgrade stage (a fort is mostly one stage), soldiers by type.
+ * Without this, sorting by height alone scatters one stage's walls over every page of walls.
+ */
+const SOLDIERS = ['swordsman', 'pikeman', 'archer', 'knight', 'ram', 'mangonel', 'rogue'];
+const setOf = (key) => {
+  const [prefix, a, b] = key.split(':');
+  if (GROUPS[1].includes(prefix)) return Number(key.match(/:s([2-5])$/)?.[1] ?? 1);
+  if (prefix === 'e') return SOLDIERS.indexOf(SOLDIERS.includes(a) ? a : b) + (key.includes(':elite:') ? SOLDIERS.length : 0);
+  return 0;
+};
+
 const PAGE_SIZE = 2048;
 const PADDING = 3;
 
@@ -60,7 +72,7 @@ function canvasOf(w, h) {
 }
 
 /**
- * Pack rendered sprites (and their shadows) onto `atlas`'s pages: by kind (GROUPS), and within each kind tallest
+ * Pack rendered sprites (and their shadows) onto `atlas`'s pages: by kind (GROUPS), then by set (setOf), and within each set tallest
  * first (shelf packing wastes little that way); the last page is trimmed to what it uses.
  */
 export function packAtlas(atlas, rendered) {
@@ -69,7 +81,7 @@ export function packAtlas(atlas, rendered) {
     rects.push({ item, image: item.image, shadow: false });
     if (item.shadowImage) rects.push({ item, image: item.shadowImage, shadow: true });
   }
-  rects.sort((a, b) => groupOf(a.item.key) - groupOf(b.item.key) || b.image.height - a.image.height || b.image.width - a.image.width);
+  rects.sort((a, b) => groupOf(a.item.key) - groupOf(b.item.key) || setOf(a.item.key) - setOf(b.item.key) || b.image.height - a.image.height || b.image.width - a.image.width);
   const pages = [new Page()];
   for (const r of rects) {
     r.spot = pages.at(-1).place(r.image.width, r.image.height);
