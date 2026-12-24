@@ -66,8 +66,8 @@ export function bakeSprites(specs, { pxPerUnit = 64, supersample = 2, ink = true
 
     const scene = new THREE.Scene();
     // Studio lighting: warm key from the sun direction, cool sky fill, a soft rim from behind.
-    scene.add(new THREE.HemisphereLight(0xf4f3f2, 0x857252, 1.75));
-    const sun = new THREE.DirectionalLight(0xffe9c8, 2.7);
+    scene.add(new THREE.HemisphereLight(0xf6f5f3, 0x9a8662, 2.3));
+    const sun = new THREE.DirectionalLight(0xffecd0, 2.8);
     sun.castShadow = true;
     // Crisp ground shadows with just a slightly softened edge, like the reference's strong cast shadows. The map's
     // size is set per sprite (see below).

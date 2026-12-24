@@ -94,7 +94,7 @@ function townHall() {
 }
 
 /** Peeled logs, light tan like the reference's palisade (lightest to darkest). */
-const LOG_COLORS = ['#bd8650', '#b27a46', '#a5703d', '#986435', '#8b592e'];
+const LOG_COLORS = ['#d09a62', '#c68e56', '#ba824b', '#ac7541', '#9e6938'];
 const LOGS = LOG_COLORS.map((c) => std({ map: logTexture(c) }));
 /** The pale, freshly cut wood of each log shade (sharpened tips). */
 const LOG_TIPS = LOG_COLORS.map((c) => std({ map: speckleTexture(new THREE.Color(c).offsetHSL(0.01, 0, 0.18).getStyle(), 0.08) }));
@@ -108,7 +108,7 @@ const LOG_SETS = [
 ];
 /** How many versions of each wall shape are baked (tiles pick one by position). */
 export const WALL_VARIANTS = LOG_SETS.length;
-const RAIL = std({ color: 0x7a4b29 });
+const RAIL = std({ color: 0x8c5a32 });
 
 /**
  * The rest of a palisade run along (dx, dz), from `a` to `b` tiles out from the origin: one rail on the far face
