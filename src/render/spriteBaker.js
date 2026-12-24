@@ -203,6 +203,7 @@ export function bakeSprites(specs, { pxPerUnit = 64, supersample = 2, ink = true
       object.traverse((o) => {
         if (o.isMesh && isOccluder(o)) {
           o.material = depthOnly; // hides what's behind it in every pass, but draws nothing itself
+          o.renderOrder = -1; // drawn first: what it hides must not be on the canvas already
         } else if (o.isMesh) {
           o.castShadow = true;
           o.receiveShadow = true;
