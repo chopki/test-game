@@ -2,7 +2,7 @@
 > hold-the-hall@0.1.0 bake
 > node scripts/bake-sprites.mjs
 
-standard: baked 3179 sprites onto 17 pages (9.1 MB) in 375.1s (source e3b0b11e1e00dfdf): 3179 rendered, 0 from the cache.
-  (0 of 2671 fingerprints were in the cache)
-hd: baked 3179 sprites onto 53 pages (18.4 MB) in 707.1s (source e3b0b11e1e00dfdf): 3179 rendered, 0 from the cache.
-  (0 of 2671 fingerprints were in the cache)
+standard: baked 3179 sprites onto 17 pages (9.1 MB) in 37.8s (source 8504d94a89086dce): 47 rendered, 3132 from the cache.
+  (2626 of 2671 fingerprints were in the cache)
+hd: baked 3179 sprites onto 53 pages (18.4 MB) in 57.0s (source 8504d94a89086dce): 47 rendered, 3132 from the cache.
+  (2626 of 2671 fingerprints were in the cache)
