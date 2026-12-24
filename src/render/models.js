@@ -3,9 +3,7 @@ import {
   BOULDER,
   GREYSTONE,
   MATERIALS,
-  ROOF_TILES,
   Parts,
-  SANDSTONE,
   SLATE,
   banner,
   barrel,
@@ -17,9 +15,7 @@ import {
   cyl,
   dodeca,
   foliage,
-  door,
   groundDressing,
-  merlonsRect,
   octa,
   PENNANT_W,
   pennant,
@@ -35,18 +31,10 @@ import {
   wbox,
   wheel,
   windowFrame,
-  SANDSTONE_WALL,
-  WORN_TRIM,
-  WORN_WALL,
-  WORNSTONE,
-  deepWindow,
-  frustum,
-  quoins,
-  roughBlocks,
-  slopedDoor,
-  wedge,
 } from './modelKit.js';
-import { logTexture, speckleTexture, woodTexture } from './textures.js';
+import { cosyMesh } from './cosyMesh.js';
+import { cosyArcherTower, cosyCrystal, cosyHall, cosyScenery, cosySpire, COSY_SCENERY, HALL_EFFECTS } from './cosyModels.js';
+import { logTexture, speckleTexture } from './textures.js';
 
 // The game's models, built after docs/reference/art-style.jpg: block-laid sandstone, red clay shingles, timber
 // and logs, chunky crenellations, blocky olive trees, and an enemy army of men
@@ -85,7 +73,7 @@ function fence(p, { x0, z0, x1, z1, rnd, gapFrom = 2, gapTo = 2, h = 0.42 }) {
 }
 
 /** Chimney tops (smoke rises from them in game), in the model's own coordinates. */
-export const CHIMNEYS = { townHall: { x: 0.3, y: 2.35, z: -0.55 }, smithy: { x: -0.35, y: 1.56, z: -0.62 } };
+export const CHIMNEYS = { townHall: HALL_EFFECTS[1].chimney, smithy: { x: -0.35, y: 1.56, z: -0.62 } };
 
 /**
  * Where each building's pennants fly (the waving cloth is a sprite of its own; see wavingPennant in modelKit.js):
@@ -93,82 +81,23 @@ export const CHIMNEYS = { townHall: { x: 0.3, y: 2.35, z: -0.55 }, smithy: { x: 
  * gatehouse is in a north–south wall). Model coordinates, matching the pennant() calls in the models.
  */
 export const PENNANTS = {
-  townHall: [{ x: -0.52, y: 1.81 + 0.95 - 0.02, z: -0.6, w: PENNANT_W }],
+  townHall: HALL_EFFECTS[1].pennants,
   gatehouse: [{ x: -0.95, y: 1.64 + 0.85 - 0.02, z: -0.1, w: 0.4 }],
-  archerTower: [{ x: 0, y: 1.74 + 0.6 + 0.86 + 0.6 - 0.02, z: 0, w: 0.34 }],
+  archerTower: [{ x: 0, y: 3.96, z: 0, w: 0.34 }],
   barracks: [{ x: 0.72, y: 1.25 + 0.55 - 0.02, z: -0.32, w: 0.32 }],
   flagFort: [{ x: 0, y: 1.05 + 1.25 - 0.02, z: 0, w: PENNANT_W }],
   warriorsHall: [{ x: -0.65, y: 0.77 + 0.3 + 0.7 - 0.02, z: -0.6, w: 0.32 }],
 };
 
 function townHall() {
-  const M = MATERIALS;
-  const p = new Parts();
-  const rnd = rng(11);
-  // Packed-earth yard inside a low wooden fence (gate gap at the front).
-  p.add(box(2.86, 0.05, 2.86), M.dirt, { y: 0.025 });
-  const e = 1.38;
-  fence(p, { x0: -e, z0: -e, x1: e, z1: -e, rnd });
-  fence(p, { x0: -e, z0: -e, x1: -e, z1: e, rnd });
-  fence(p, { x0: e, z0: -e, x1: e, z1: e, rnd });
-  fence(p, { x0: -e, z0: e, x1: e, z1: e, rnd, gapFrom: 0.38, gapTo: 0.62 });
-  // A small square stone keep, set back in the yard (after the reference's stage-one Town Hall): a foot course,
-  // two storeys of worn courses, corbels and battlements, a door and a few small windows.
-  const kx = -0.12;
-  const kz = -0.2;
-  const W = 1.25;
-  const top = 1.6;
-  stoneBlocks(p, { x: kx, z: kz, y: 0.05, w: W + 0.14, d: W + 0.14, h: 0.16, rows: 1, rnd, minBlock: 0.3, maxBlock: 0.5 });
-  const courses = 6;
-  for (let i = 0; i < courses; i++) {
-    const rowH = (top - 0.21) / courses;
-    stoneBlocks(p, { x: kx, z: kz, y: 0.21 + i * rowH, w: W, d: W, h: rowH, rows: 1, along: i % 2 ? 'x' : 'z', rnd });
-  }
-  // A string course between the storeys.
-  p.add(box(W + 0.06, 0.06, W + 0.06), M.capstone, { x: kx, y: 0.98, z: kz });
-  for (let i = 0; i < 4; i++) {
-    const t = -0.5 + (i + 0.5) / 4;
-    for (const [x, z] of [
-      [t * W, W / 2],
-      [W / 2, t * W],
-      [t * W, -W / 2],
-      [-W / 2, t * W],
-    ]) {
-      p.add(rbox(0.12, 0.14, 0.12, 0.025, 1), rnd.pick(SANDSTONE), { x: kx + x * 1.04, y: top - 0.02, z: kz + z * 1.04 });
-    }
-  }
-  stoneBlocks(p, { x: kx, z: kz, y: top + 0.05, w: W + 0.16, d: W + 0.16, h: 0.15, rows: 1, rnd, minBlock: 0.3, maxBlock: 0.5 });
-  merlonsRect(p, { x: kx, z: kz, y: top + 0.2, w: W + 0.16, d: W + 0.16, size: 0.21, height: 0.27, spacing: 0.38, rnd });
-  p.add(box(W, 0.04, W), M.woodLight, { x: kx, y: top + 0.21, z: kz });
-  // A chimney stack on the roof (it smokes in game; see CHIMNEYS).
-  const ch = CHIMNEYS.townHall;
-  stoneBlocks(p, { x: ch.x, z: ch.z, y: top + 0.23, w: 0.22, d: 0.22, h: ch.y - top - 0.29, rows: 2, rnd, minBlock: 0.22, maxBlock: 0.22 });
-  p.add(box(0.28, 0.06, 0.28), M.capstone, { x: ch.x, y: ch.y - 0.03, z: ch.z });
-  // Door, small deep-set windows and a banner on the faces the camera sees.
-  door(p, { x: kx, y: 0.21, z: kz + W / 2 + 0.01, w: 0.38, h: 0.6 });
-  deepWindow(p, rnd, { x: kx + 0.3, y: 1.3, z: kz + W / 2, nx: 0, nz: 1, s: 0.14, stones: SANDSTONE });
-  deepWindow(p, rnd, { x: kx - 0.3, y: 1.3, z: kz + W / 2, nx: 0, nz: 1, s: 0.14, stones: SANDSTONE });
-  deepWindow(p, rnd, { x: kx + W / 2, y: 1.3, z: kz + 0.15, nx: 1, nz: 0, s: 0.14, stones: SANDSTONE });
-  banner(p, { x: kx + W / 2 + 0.02, y: 0.62, z: kz - 0.25, ry: Math.PI / 2, w: 0.24, h: 0.48 });
-  pennant(p, { x: kx - 0.4, y: top + 0.21, z: kz - 0.4, h: 0.95, w: PENNANT_W });
-  // A lean-to shed against the fence, and yard clutter.
-  p.add(box(0.6, 0.5, 0.5), M.wood, { x: 1.02, y: 0.28, z: -0.95 });
-  p.add(box(0.72, 0.05, 0.64), M.woodDark, { x: 1.02, y: 0.56, z: -0.92, rx: 0.25 });
-  barrel(p, { x: 0.95, y: 0.05, z: 0.55 });
-  barrel(p, { x: 1.12, y: 0.05, z: 0.78, r: 0.11, h: 0.26 });
-  crate(p, { x: -0.95, y: 0.05, z: 0.95, ry: 0.3 });
-  crate(p, { x: -0.72, y: 0.05, z: 1.05, s: 0.2, ry: 0.9 });
-  p.add(box(0.36, 0.22, 0.24), std({ color: 0xc9a54a }), { x: 0.65, y: 0.16, z: 0.95, ry: 0.4 }); // hay bale
-  groundDressing(p, { w: 2.86, d: 2.86, rnd, count: 10 });
-  return p.build();
+  return cosyMesh(cosyHall(1));
 }
 
-/** Peeled logs, light brown like the reference's palisade. */
 /** Peeled logs, light tan like the reference's palisade (lightest to darkest). */
-const LOG_COLORS = ['#cba46e', '#c69b66', '#bb8d58', '#ad8050', '#a0754a'];
+const LOG_COLORS = ['#bd8650', '#b27a46', '#a5703d', '#986435', '#8b592e'];
 const LOGS = LOG_COLORS.map((c) => std({ map: logTexture(c) }));
 /** The pale, freshly cut wood of each log shade (sharpened tips). */
-const LOG_TIPS = LOG_COLORS.map((c) => std({ map: speckleTexture(new THREE.Color(c).offsetHSL(0, -0.05, 0.1).getStyle(), 0.08) }));
+const LOG_TIPS = LOG_COLORS.map((c) => std({ map: speckleTexture(new THREE.Color(c).offsetHSL(0.01, 0, 0.18).getStyle(), 0.08) }));
 const tipOf = (log) => LOG_TIPS[LOGS.indexOf(log)] ?? log;
 /** Each wall variant leans towards its own few shades, so neighbouring tiles differ a little in tone. */
 const LOG_SETS = [
@@ -179,7 +108,7 @@ const LOG_SETS = [
 ];
 /** How many versions of each wall shape are baked (tiles pick one by position). */
 export const WALL_VARIANTS = LOG_SETS.length;
-const RAIL = std({ color: 0x9a6c3e });
+const RAIL = std({ color: 0x7a4b29 });
 
 /**
  * The rest of a palisade run along (dx, dz), from `a` to `b` tiles out from the origin: one rail on the far face
@@ -284,70 +213,15 @@ function archer(p, { x, y, z, ry = 0 }) {
   p.add(torus(0.12, 0.012, 10), M.woodDark, { x: bow.x, y: y + 0.2, z: bow.z, ry: ry + Math.PI / 2, sx: 0.5 });
 }
 
-/** Wooden watchtower: braced log legs on stone footings, a plank cabin and a pyramid shingle roof. */
+/** Wooden watchtower: braced legs on stone feet, a boarded lookout and a tiled roof. */
 function archerTower() {
-  const M = MATERIALS;
-  const p = new Parts();
-  const rnd = rng(23);
-  const foot = 0.58;
-  const head = 0.46;
-  const deck = 1.55;
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      stoneBlocks(p, { x: sx * foot, z: sz * foot, w: 0.24, d: 0.24, h: 0.14, rows: 1, rnd });
-      // Leg leaning in from the footing to the deck corner.
-      const lean = Math.atan2(foot - head, deck);
-      p.add(box(0.12, deck + 0.1, 0.12), M.wood, { x: sx * (foot + head) / 2, y: 0.14 + deck / 2, z: sz * (foot + head) / 2, rx: -sz * lean, rz: sx * lean });
-      // Iron straps binding the leg to its footing and to the deck.
-      for (const t of [0.06, 0.93]) {
-        const y = 0.14 + deck * t;
-        const d = foot + (head - foot) * t;
-        p.add(box(0.15, 0.035, 0.15), M.iron, { x: sx * d, y, z: sz * d, rx: -sz * lean, rz: sx * lean });
-      }
-    }
-  }
-  // Cross braces on each face, and a mid rail.
-  const midW = (foot + head) / 2;
-  for (const [ry, fx, fz] of [
-    [0, 0, 1],
-    [0, 0, -1],
-    [Math.PI / 2, 1, 0],
-    [Math.PI / 2, -1, 0],
-  ]) {
-    const at = { x: fx * midW, z: fz * midW };
-    for (const s of [-1, 1]) p.add(box(0.06, 1.55, 0.05), M.woodDark, { ...at, y: 0.85, ry, rz: s * 0.62, order: 'YZX' });
-    p.add(box(0.06, 0.07, midW * 2), M.woodDark, { ...at, y: 0.85, ry: ry + Math.PI / 2 });
-    // Rope lashing where the braces cross the rail.
-    const out = { x: fx * 0.045, z: fz * 0.045 };
-    p.add(sphere(0.055, 8, 6), M.rope, { x: at.x + out.x * 0.4, y: 0.85, z: at.z + out.z * 0.4, sy: 1.3 });
-    for (const dy of [-0.03, 0.03]) p.add(box(0.13, 0.016, 0.1), M.rope, { x: at.x, y: 0.85 + dy, z: at.z, ry: ry + Math.PI / 4 });
-  }
-  // Ladder up the front.
-  for (const sx of [-0.13, 0.13]) p.add(box(0.04, 1.6, 0.04), M.woodLight, { x: sx, y: 0.85, z: foot + 0.06, rx: -0.12 });
-  for (let i = 0; i < 6; i++) p.add(box(0.26, 0.03, 0.03), M.woodLight, { y: 0.25 + i * 0.25, z: foot + 0.06 - (0.25 + i * 0.25 - 0.85) * 0.12 });
-  // Deck, plank cabin with lookout gaps, and the roof.
-  p.add(box(1.22, 0.1, 1.22), M.woodDark, { y: deck + 0.14 });
-  const cab = 1.1;
-  const cabH = 0.6;
-  const y0 = deck + 0.19;
-  for (const [ry, fx, fz] of [
-    [0, 0, 1],
-    [0, 0, -1],
-    [Math.PI / 2, 1, 0],
-    [Math.PI / 2, -1, 0],
-  ]) {
-    // Lower boards, two corner posts, and a lintel: leaves a wide window to shoot from.
-    p.add(box(cab, 0.32, 0.06), M.wood, { x: (fx * cab) / 2, y: y0 + 0.16, z: (fz * cab) / 2, ry });
-    p.add(box(cab, 0.1, 0.06), M.wood, { x: (fx * cab) / 2, y: y0 + cabH - 0.05, z: (fz * cab) / 2, ry });
-  }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(box(0.09, cabH, 0.09), M.woodDark, { x: (sx * cab) / 2, y: y0 + cabH / 2, z: (sz * cab) / 2 });
-  p.add(cone(0.98, 0.78, 4), rnd.pick(ROOF_TILES), { y: y0 + cabH + 0.36, ry: Math.PI / 4 });
-  p.add(box(0.08, 0.2, 0.08), M.woodDark, { y: y0 + cabH + 0.82 });
-  pennant(p, { y: y0 + cabH + 0.86, h: 0.6, w: 0.34 }); // the side's colours, flown from the roof (see PENNANTS)
-  groundDressing(p, { w: 1.72, d: 1.72, rnd, count: 9 });
-  const g = p.build();
-  // The lookouts turn to face what they shoot at (and scan the horizon when idle): a turret of their own.
-  const turret = lookouts(y0);
+  return withLookouts(cosyArcherTower(1));
+}
+
+/** An archer tower's meshes, with the lookouts (a turret of their own: they turn to what they shoot at) on its floor. */
+export function withLookouts(kit) {
+  const g = cosyMesh(kit);
+  const turret = lookouts(kit.floor);
   g.add(turret);
   g.userData.turret = turret;
   return g;
@@ -379,7 +253,6 @@ function lookouts(y) {
 
 const DEFENDER_SKIN = std({ color: 0xe2b48a });
 const DEFENDER_TUNIC = std({ color: 0x5d6b34 });
-const TIMBER_BAND = std({ map: woodTexture('#7a4a2c') });
 const HIDE = std({ color: 0x7e5a3a, side: THREE.DoubleSide });
 
 /** A defender behind a parapet: green tunic, red cap, bow (`k` scales him). */
@@ -399,77 +272,6 @@ function hidePennant(p, x, y, z, h, dir = 1, len = 0.32) {
   p.add(sphere(0.03, 6, 5), M.woodDark, { x, y: y + h + 0.02, z });
   p.add(box(len, 0.13, 0.012), HIDE, { x: x + (dir * len) / 2, y: y + h - 0.08, z, rz: dir * -0.1 });
   p.add(box(len * 0.45, 0.06, 0.012), HIDE, { x: x + dir * (len + 0.05), y: y + h - 0.1, z, rz: dir * -0.25 });
-}
-
-/**
- * Stone archer tower, after the uploaded tower model (proportions measured from its mesh): a foot and a battered
- * base with a weathered ledge, a tall arched door and a sloping buttress on the faces the camera sees, a straight
- * shaft with deep-set windows, a heavy timber band under a jutting parapet of chunky worn merlons, four defenders
- * and hide pennants. Walls are smooth painted stonework (WORN_WALL) with rough quoins; ledges and merlons are real
- * blocks. The archer tower's stone stages (stageModels.js) build on it, without the defenders (`defenders: false`):
- * the lookouts turret stands on the parapet instead.
- */
-export function createStoneTower({ defenders = true } = {}) {
-  const M = MATERIALS;
-  const p = new Parts();
-  const rnd = rng(77);
-  // Foot (1.3 across, to 0.18), then the battered base (1.22 → 0.96, to 0.95): smooth sloping walls of painted
-  // stone with rough quoins up the corners.
-  roughBlocks(p, { y: 0, w: 1.3, d: 1.3, h: 0.18, rows: 2, rnd, minBlock: 0.2, maxBlock: 0.36 });
-  const baseTop = 0.95;
-  p.add(frustum(1.22, 0.96, baseTop - 0.18), WORN_WALL, { y: 0.18 + (baseTop - 0.18) / 2 });
-  quoins(p, rnd, { y0: 0.18, y1: baseTop, w0: 1.22, w1: 0.96 });
-  p.add(rbox(1.02, 0.07, 1.02, 0.025), WORN_TRIM, { y: baseTop + 0.035 }); // weathered ledge
-  // The shaft: 0.82 across, straight, to 1.85, a deep-set window in each face.
-  const shaftTop = 1.85;
-  p.add(frustum(0.84, 0.8, shaftTop - baseTop - 0.07), WORN_WALL, { y: (baseTop + 0.07 + shaftTop) / 2 });
-  quoins(p, rnd, { y0: baseTop + 0.07, y1: shaftTop, w0: 0.84, w1: 0.8, size: 0.11 });
-  const wy = 1.45;
-  const half = 0.41;
-  deepWindow(p, rnd, { x: 0, y: wy, z: half, nx: 0, nz: 1, s: 0.12 });
-  deepWindow(p, rnd, { x: half, y: wy, z: 0, nx: 1, nz: 0, s: 0.12 });
-  deepWindow(p, rnd, { x: 0, y: wy, z: -half, nx: 0, nz: -1, s: 0.12 });
-  deepWindow(p, rnd, { x: -half, y: wy, z: 0, nx: -1, nz: 0, s: 0.12 });
-  // Half-width of the battered base at height y.
-  const baseHalf = (y) => (y < 0.18 ? 0.65 : (1.22 - (0.26 * (y - 0.18)) / (baseTop - 0.18)) / 2);
-  // A tall arched door set into the sloping base on the +z face (cutting through the foot), with a step.
-  slopedDoor(p, rnd, { faceZ: (y) => baseHalf(Math.max(0.18, y)) + 0.012, w: 0.32, jamb: 0.32 });
-  p.add(rbox(0.46, 0.05, 0.14, 0.02), rnd.pick(WORNSTONE), { y: 0.025, z: 0.7 });
-  // A sloping buttress against the +x face: a stone wedge from the ground to high on the base, capped.
-  {
-    const z = -0.06;
-    const d = 0.34;
-    const inner = baseHalf(0.8) - 0.06;
-    p.add(wedge(inner, 0.95 - inner, 0.04 + 0.06, 0.82, d), WORN_WALL, { z });
-    for (const [y, h] of [[0, 0.16], [0.16, 0.14]]) p.add(rbox(0.12, h - 0.015, 0.16, 0.025), rnd.pick(WORNSTONE), { x: 0.91 - y * 0.3, y: y + h / 2, z: z + d / 2 - 0.06 }); // corner stones
-    p.add(rbox(0.16, 0.05, d + 0.04, 0.02), WORN_TRIM, { x: inner + 0.1, y: 0.82, z, rz: -0.35 });
-  }
-  // Heavy timber band (0.86 → 0.93), planked, with beam ends showing.
-  const bandH = 0.19;
-  p.add(frustum(0.86, 0.95, bandH), TIMBER_BAND, { y: shaftTop + bandH / 2 });
-  p.add(box(0.97, 0.025, 0.97), M.woodDark, { y: shaftTop + bandH - 0.012 });
-  for (let i = 0; i < 3; i++) {
-    const t = -0.3 + i * 0.3;
-    for (const [x, z] of [[t, 0.47], [0.47, t], [t, -0.47], [-0.47, t]]) p.add(box(0.07, 0.07, 0.07), M.beam, { x, y: shaftTop + bandH * 0.6, z });
-  }
-  // The jutting parapet (1.05 across, to 2.6): a solid course, then chunky worn merlons at the corners and mid-sides.
-  const P = 1.05;
-  const parapetY = shaftTop + bandH;
-  p.add(box(P, 0.28, P), WORN_WALL, { y: parapetY + 0.14 });
-  quoins(p, rnd, { y0: parapetY, y1: parapetY + 0.28, w0: P + 0.02, w1: P + 0.02, size: 0.12 });
-  const mY = parapetY + 0.28;
-  const size = 0.23;
-  for (const mx of [-1, 0, 1]) for (const mz of [-1, 0, 1]) {
-    if (mx === 0 && mz === 0) continue;
-    p.add(rbox(size, 0.3 + rnd.range(-0.02, 0.03), size, 0.05), rnd.pick(WORNSTONE), { x: mx * (P / 2 - size / 2), y: mY + 0.15, z: mz * (P / 2 - size / 2), ry: rnd.range(-0.06, 0.06) });
-  }
-  p.add(box(P - 0.2, 0.04, P - 0.2), M.woodLight, { y: mY + 0.01 });
-  // Four defenders, and hide pennants on the back corners and a tall centre pole.
-  if (defenders) for (const [x, z, ry] of [[-0.2, 0.17, 0], [0.18, 0.2, Math.PI / 4], [0.2, -0.18, Math.PI / 2], [-0.16, -0.2, -Math.PI / 2]]) defender(p, x, mY + 0.02, z, ry, 1);
-  hidePennant(p, 0, mY, 0, 0.62, 1, 0.2);
-  hidePennant(p, -0.4, mY + 0.27, -0.4, 0.3, -1, 0.26);
-  hidePennant(p, 0.4, mY + 0.27, -0.4, 0.3, 1, 0.26);
-  return p.build();
 }
 
 /** A cannon on a low, squat stone plinth. */
@@ -538,59 +340,14 @@ function crystalCluster(p, { x, y, z, scale = 1, rnd }) {
 
 /** A low, rune-carved stone mound studded with glowing crystals. */
 function magicSpire() {
-  const M = MATERIALS;
-  const p = new Parts();
-  const rnd = rng(41);
-  const stones = [...GREYSTONE.slice(0, 2), ...SANDSTONE.slice(0, 2)];
-  let y = 0;
-  for (const [w, h] of [
-    [1.6, 0.22],
-    [1.28, 0.22],
-    [0.96, 0.2],
-  ]) {
-    stoneBlocks(p, { y, w, d: w, h, rows: 1, rnd, stones, mortar: M.mortarDark, minBlock: 0.24, maxBlock: 0.4 });
-    for (const [rx, rz, ry] of [
-      [0, w / 2 + 0.01, 0],
-      [w / 2 + 0.01, 0, Math.PI / 2],
-    ]) {
-      for (const k of [-0.25, 0.25]) {
-        const at = place(rx, rz, ry, k * w, 0);
-        p.add(box(0.1, 0.05, 0.02), M.rune, { x: at.x, y: y + h / 2, z: at.z, ry });
-      }
-    }
-    y += h;
-  }
-  // The mound rises in smaller rounded stones to a capstone.
-  for (const [w, h] of [
-    [0.7, 0.18],
-    [0.46, 0.16],
-  ]) {
-    stoneBlocks(p, { y, w, d: w, h, rows: 1, rnd, stones, mortar: M.mortarDark, minBlock: 0.16, maxBlock: 0.26 });
-    y += h;
-  }
-  p.add(rbox(0.32, 0.16, 0.32, 0.07), rnd.pick(GREYSTONE), { y: y + 0.08, ry: Math.PI / 4 });
-  // Crystal shards breaking out of the corners of each step.
-  for (const [w, yy] of [
-    [1.6, 0.22],
-    [1.28, 0.44],
-  ]) {
-    for (const [sx, sz] of [
-      [1, 1],
-      [-1, 1],
-      [1, -1],
-      [-1, -1],
-    ]) {
-      crystalCluster(p, { x: (sx * w) / 2 - sx * 0.12, y: yy - 0.04, z: (sz * w) / 2 - sz * 0.12, rnd, scale: w > 1.5 ? 1.1 : 0.9 });
-    }
-  }
-  groundDressing(p, { w: 1.7, d: 1.7, rnd, count: 8 });
-  const g = p.build();
-  // Central crystal, baked separately and bobbed in game.
-  const c = new Parts({ yOffset: 1.3 });
-  c.add(octa(0.18), M.crystal, { sy: 1.7 });
-  for (const a of [0, 2.1, 4.2]) c.add(octa(0.06), M.crystal, { x: Math.cos(a) * 0.15, y: -0.12, z: Math.sin(a) * 0.15, sy: 1.8, rz: Math.cos(a) * 0.4, rx: Math.sin(a) * 0.4 });
-  const crystal = c.build();
-  crystal.position.y = 1.3;
+  return withCrystal(cosySpire(1));
+}
+
+/** A magic spire's meshes, with its floating crystal (baked separately, and bobbed in game) above it. */
+export function withCrystal(kit) {
+  const g = cosyMesh(kit);
+  const crystal = cosyMesh(cosyCrystal(), { shade: false });
+  crystal.position.y = kit.crystalY;
   g.add(crystal);
   g.userData.crystal = crystal;
   return g;
@@ -1889,153 +1646,14 @@ export function createBridgePiece(part, axis) {
 // boulders with flat faces.
 const LEAF_COLORS = {
   oak: [
-    ['#76882e', '#8c9c3a', '#5e6e24'],
-    ['#6c8230', '#82963c', '#566a26'],
-    ['#808c30', '#96a03e', '#666e26'],
-  ],
-  pine: [
-    ['#6e8632', '#86a03e'],
-    ['#627a2e', '#7a9439'],
-    ['#78903a', '#90a848'],
-  ],
-  birch: [
-    ['#8a9c3c', '#a0ae48', '#70822e'],
-    ['#94a03c', '#aab24a', '#788630'],
-    ['#82983a', '#98ac46', '#6a7e2e'],
-  ],
-  spruce: [
-    ['#4e6a2c', '#62803a'],
-    ['#48622e', '#5c783a'],
-    ['#56702e', '#6a883c'],
-  ],
-  beech: [
-    ['#5e7a2a', '#74903a', '#4a6222'],
-    ['#66802c', '#7c963c', '#506624'],
-    ['#587428', '#6e8a36', '#465e20'],
+    ['#7da53e', '#94b850', '#648a35'],
+    ['#8fac45', '#a5bf55', '#73903a'],
+    ['#6c9a40', '#82b050', '#558034'],
   ],
 };
 const TRUNK = std({ map: speckleTexture('#7a4529', 0.12) });
-const TRUNK_DARK = std({ color: 0x5a321c });
-const BIRCH_BARK = std({ color: 0xfaf4e6, roughness: 0.8 });
-const BIRCH_MARK = std({ color: 0x2e2a26 });
 const DEADWOOD = std({ color: 0xa09280 });
 const MUSHROOM = std({ color: 0xc8502e });
-
-/** Fisher–Yates with the model's own randomness (so every bake is identical). */
-function shuffled(rnd, arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd.next() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-/**
- * A clump of leaves after the reference's blocky trees: a crisp main block with smaller blocks stepped out of its
- * sides and stacked on its top on a coarse grid (as if built of a few big voxels), lit from above: the top blocks
- * lighter, a darker band underneath. The bevels are small enough that every step catches an ink line.
- */
-function leafClump(p, rnd, { x = 0, y, z = 0, w, h, d, ry = 0, colors, sides = 3, tops = 2 }) {
-  const [mid, light, dark] = colors;
-  const at = (lx, lz) => place(x, z, ry, lx, lz);
-  const bev = (a, b, c) => Math.min(0.075, Math.min(a, b, c) * 0.16);
-  const block = (lx, ly, lz, bw, bh, bd, color) => p.add(wbox(bw, bh, bd, bev(bw, bh, bd)), foliage(color), { ...at(lx, lz), y: y + ly, ry });
-  block(0, 0, 0, w, h, d, mid);
-  // The shaded underside: a slightly smaller block hanging out of the bottom.
-  block(rnd.range(-0.04, 0.04), -h * 0.44, rnd.range(-0.04, 0.04), w * 0.8, h * 0.22, d * 0.8, dark);
-  // Side steps, set into the side faces so a third of each stands out, at a few grid heights and offsets.
-  for (const [fx, fz] of shuffled(rnd, [[1, 0], [-1, 0], [0, 1], [0, -1]]).slice(0, sides)) {
-    const sw = w * rnd.range(0.4, 0.52);
-    const sh = h * rnd.range(0.46, 0.6);
-    const sd = d * rnd.range(0.4, 0.52);
-    const lift = rnd.pick([-0.18, -0.06, 0.06]) * h;
-    const across = rnd.pick([-0.2, 0, 0.2]);
-    const lx = fx ? fx * (w / 2 - sw * 0.2) : across * w;
-    const lz = fz ? fz * (d / 2 - sd * 0.2) : across * d;
-    block(lx, lift, lz, sw, sh, sd, lift > 0 ? mid : rnd.pick([mid, dark]));
-  }
-  // Stepped top: blocks half sunk into the top face, now and then a smaller one on top of the first.
-  for (let i = 0; i < tops; i++) {
-    const tw = w * rnd.range(0.48, 0.62);
-    const th = h * rnd.range(0.32, 0.42);
-    const td = d * rnd.range(0.48, 0.62);
-    const lx = rnd.pick([-0.18, 0, 0.18]) * w;
-    const lz = rnd.pick([-0.18, 0, 0.18]) * d;
-    const ly = h / 2 + th * (0.2 + i * 0.1);
-    block(lx, ly, lz, tw, th, td, light);
-    if (i === 0 && rnd.next() < 0.45) block(lx + rnd.range(-0.04, 0.04), ly + th * 0.7, lz + rnd.range(-0.04, 0.04), tw * 0.52, th * 0.6, td * 0.52, light);
-  }
-}
-
-/** A trunk that thickens at the foot, with roots splayed into the ground, a few in shadow. */
-function trunk(p, rnd, { h, r = 0.11, ry = 0, roots = 3 }) {
-  p.add(frustum(r * 2.2, r * 1.6, h), TRUNK, { y: h / 2, ry });
-  p.add(frustum(r * 3, r * 2.2, 0.16), TRUNK, { y: 0.08, ry });
-  for (let i = 0; i < roots; i++) {
-    const a = ry + (i / roots) * Math.PI * 2 + rnd.range(-0.4, 0.4);
-    const len = rnd.range(0.2, 0.3);
-    p.add(box(len, 0.08, 0.09), i % 2 ? TRUNK : TRUNK_DARK, { x: Math.cos(a) * (r + len * 0.3), y: 0.04, z: -Math.sin(a) * (r + len * 0.3), ry: a, rz: -0.25 });
-  }
-}
-
-function oak(p, rnd, v) {
-  const colors = LEAF_COLORS.oak[v];
-  const ry = rnd.range(0, Math.PI / 2);
-  trunk(p, rnd, { h: 1.05, ry });
-  p.add(box(0.09, 0.34, 0.09), TRUNK, { x: 0.12, y: 0.86, rz: -0.6 }); // a bough into the crown
-  leafClump(p, rnd, { y: 1.42, w: 0.98, h: 0.74, d: 0.92, ry, colors, sides: 2, tops: 1 });
-}
-
-/** Square tiers (the reference's stacked pyramids), turned so two faces show: one lit, one in shade. */
-function conifer(p, rnd, { tiers, r0, dr, h, step, y0, colors, tip = false }) {
-  const [dark, light] = colors;
-  const ry = Math.PI / 4 + rnd.range(-0.12, 0.12);
-  const shades = [dark, light].map((c) => new THREE.Color(c));
-  for (let i = 0; i < tiers; i++) {
-    const t = tiers > 1 ? i / (tiers - 1) : 1;
-    const color = `#${shades[0].clone().lerp(shades[1], t * 0.9).getHexString()}`;
-    p.add(cone(r0 - i * dr, h, 4), foliage(color), { x: rnd.range(-0.02, 0.02), y: y0 + i * step, z: rnd.range(-0.02, 0.02), ry: ry + rnd.range(-0.06, 0.06) });
-  }
-  if (tip) p.add(cone(0.11, 0.32, 4), foliage(light), { y: y0 + tiers * step + 0.02, ry });
-}
-
-function pine(p, rnd, v) {
-  p.add(frustum(0.2, 0.14, 0.62), TRUNK, { y: 0.31, ry: Math.PI / 4 });
-  conifer(p, rnd, { tiers: 4, r0: 0.66, dr: 0.13, h: 0.7, step: 0.38, y0: 0.66, colors: LEAF_COLORS.pine[v] });
-}
-
-/** A slim, pale-barked birch with a light, narrow canopy. */
-function birch(p, rnd, v) {
-  const colors = LEAF_COLORS.birch[v];
-  const lean = rnd.range(-0.1, 0.1);
-  const shift = (y) => -Math.sin(lean) * (y - 0.75); // x offset of the leaning trunk at height y
-  p.add(cyl(0.065, 0.09, 1.5, 7), BIRCH_BARK, { y: 0.75, rz: lean });
-  for (let i = 0; i < 5; i++) {
-    const y = 0.18 + i * 0.24 + rnd.range(-0.05, 0.05);
-    p.add(box(0.09, 0.025, 0.05), BIRCH_MARK, { x: shift(y) + rnd.range(-0.02, 0.02), y, z: 0.06, rz: rnd.range(-0.3, 0.3) });
-  }
-  const cx = shift(1.6);
-  const ry = rnd.range(0, Math.PI / 2);
-  leafClump(p, rnd, { x: cx, y: 1.52, w: 0.72, h: 0.6, d: 0.68, ry, colors, sides: 1, tops: 1 });
-  leafClump(p, rnd, { x: cx + rnd.range(-0.05, 0.05), y: 2.02, w: 0.48, h: 0.4, d: 0.46, ry: ry + 0.2, colors: [colors[1], colors[1], colors[0]], sides: 1, tops: 1 });
-}
-
-/** A tall, narrow, dark spruce: more, tighter tiers than the pine. */
-function spruce(p, rnd, v) {
-  p.add(frustum(0.16, 0.12, 0.5), TRUNK, { y: 0.25, ry: Math.PI / 4 });
-  conifer(p, rnd, { tiers: 6, r0: 0.52, dr: 0.068, h: 0.58, step: 0.3, y0: 0.52, colors: LEAF_COLORS.spruce[v], tip: true });
-}
-
-/** A broad old beech: a thick forked trunk and a wide, deep-green crown. */
-function beech(p, rnd, v) {
-  const colors = LEAF_COLORS.beech[v];
-  const ry = rnd.range(0, Math.PI / 2);
-  trunk(p, rnd, { h: 0.9, r: 0.14, ry, roots: 4 });
-  p.add(box(0.13, 0.5, 0.13), TRUNK, { x: -0.14, y: 0.96, rz: 0.5 });
-  p.add(box(0.12, 0.46, 0.12), TRUNK, { x: 0.15, y: 0.94, rz: -0.55 });
-  leafClump(p, rnd, { y: 1.4, w: 1.14, h: 0.62, d: 1.04, ry, colors, sides: 3, tops: 2 });
-}
 
 /** A dead, bare tree: grey wood, a snapped top and a few crooked branches. */
 function snag(p, rnd, v) {
@@ -2074,12 +1692,6 @@ function stump(p, rnd, v) {
   p.add(wbox(0.26, 0.18, 0.22, 0.04), foliage(LEAF_COLORS.oak[v][0]), { x: -0.24, y: 0.09, z: 0.1, ry: 0.4 });
 }
 
-function bush(p, rnd, v) {
-  const colors = LEAF_COLORS.oak[v];
-  leafClump(p, rnd, { y: 0.2, w: 0.56, h: 0.36, d: 0.5, ry: rnd.range(0, 1), colors, sides: 2, tops: 1 });
-  if (v === 1) for (let i = 0; i < 6; i++) p.add(sphere(0.035, 6, 4), MATERIALS.bannerRed, { x: rnd.range(-0.25, 0.25), y: rnd.range(0.34, 0.44), z: rnd.range(0, 0.3) });
-}
-
 /**
  * A chiselled sandstone block (the reference's boulders): crisp, slightly worn edges; often split into two
  * pieces of different heights, so a crack runs down it and its top is stepped.
@@ -2106,44 +1718,6 @@ function boulder(p, rnd, { x = 0, y = 0, z = 0, w, h, d, ry = 0 }) {
   } else {
     piece(0, 0, w, h, d);
   }
-}
-
-/** A loose boulder or two (decoration). */
-function rock(p, rnd) {
-  const s = rnd.range(0.9, 1.15);
-  const ry = rnd.range(0, 3);
-  boulder(p, rnd, { w: 0.6 * s, h: 0.42 * s, d: 0.5 * s, ry });
-  boulder(p, rnd, { x: rnd.range(0.32, 0.4), z: rnd.range(0.08, 0.2), w: 0.34, h: 0.26, d: 0.3, ry: ry + rnd.range(-0.4, 0.4) });
-  if (rnd.next() < 0.6) boulder(p, rnd, { x: rnd.range(-0.08, 0.08), y: 0.42 * s - 0.02, z: rnd.range(-0.05, 0.05), w: 0.34, h: 0.26, d: 0.3, ry: ry + rnd.range(-0.3, 0.3) });
-  for (let i = 0; i < 2; i++) p.add(dodeca(rnd.range(0.04, 0.06)), rnd.pick(BOULDER), { x: rnd.range(-0.4, 0.45), y: 0.03, z: rnd.range(0.25, 0.4), sy: 0.6 });
-  for (let i = 0; i < 4; i++) p.add(cone(0.04, rnd.range(0.12, 0.18), 4), i % 2 ? MATERIALS.grass : MATERIALS.grassDark, { x: rnd.range(-0.4, 0.4), y: 0.07, z: rnd.range(0.2, 0.4), rz: rnd.range(-0.4, 0.4) });
-}
-
-/** A rock outcrop that fills a whole tile (terrain that blocks movement): big chiselled blocks, stacked. */
-function outcrop(p, rnd, v) {
-  const ry = rnd.range(0, Math.PI / 2);
-  const at = (lx, lz) => place(0, 0, ry, lx, lz);
-  // Base blocks covering the tile.
-  const base = [
-    [-0.2, -0.16, 0.62, 0.6, 0.56],
-    [0.24, 0.12, 0.54, 0.5, 0.6],
-    [-0.14, 0.28, 0.48, 0.42, 0.42],
-  ];
-  if (v !== 0) base.push([0.26, -0.28, 0.42, 0.38, 0.38]);
-  for (const [lx, lz, w, h, d] of base) {
-    const k = rnd.range(0.9, 1.1);
-    boulder(p, rnd, { ...at(lx, lz), w: w * k, h: h * k, d: d * k, ry: ry + rnd.range(-0.25, 0.25) });
-  }
-  // Stacked blocks on top, so it stands taller than a wall.
-  const top = rnd.range(0.5, 0.6);
-  boulder(p, rnd, { ...at(-0.06, -0.02), y: 0.53, w: top, h: top * 0.85, d: top * 0.9, ry: ry + rnd.range(-0.3, 0.3) });
-  if (v === 2) boulder(p, rnd, { ...at(-0.05, 0), y: 0.53 + top * 0.85 - 0.02, w: 0.34, h: 0.3, d: 0.32, ry: ry + 0.6 });
-  // Pebbles and grass round the foot.
-  for (let i = 0; i < 5; i++) {
-    const a = rnd.range(0, Math.PI * 2);
-    p.add(wbox(0.14, 0.1, 0.13, 0.03), rnd.pick(BOULDER), { x: Math.cos(a) * 0.5, y: 0.05, z: Math.sin(a) * 0.5, ry: a });
-  }
-  for (let i = 0; i < 6; i++) p.add(cone(0.04, 0.18, 4), i % 2 ? MATERIALS.grass : MATERIALS.grassDark, { x: rnd.range(-0.5, 0.5), y: 0.08, z: rnd.range(0.2, 0.5), rz: rnd.range(-0.4, 0.4) });
 }
 
 // ------------------------------------------------------------------ cliffs
@@ -2244,8 +1818,9 @@ function bankGeometry(heightAt, w, d, bottom, top) {
   return g;
 }
 
-const SCENERY_BUILDERS = { oak, pine, birch, spruce, beech, snag, stump, bush, rock, outcrop };
-export const SCENERY_TYPES = Object.keys(SCENERY_BUILDERS);
+// (Trees, bushes and rocks are storybook models: see cosyModels.js.)
+const SCENERY_BUILDERS = { snag, stump };
+export const SCENERY_TYPES = [...COSY_SCENERY, ...Object.keys(SCENERY_BUILDERS)];
 export const SCENERY_VARIANTS = 3;
 
 /** How much each kind sways in the wind (1 = a typical tree; slim birches more, stiff dead wood barely). */
@@ -2269,6 +1844,7 @@ export function createFlagpole() {
 }
 
 export function createSceneryObject(kind, variant = 0) {
+  if (COSY_SCENERY.includes(kind)) return cosyMesh(cosyScenery(kind, variant));
   const p = new Parts();
   SCENERY_BUILDERS[kind](p, rng(kind.length * 31 + variant * 7 + 3), variant);
   return p.build();

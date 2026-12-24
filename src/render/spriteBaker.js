@@ -66,8 +66,8 @@ export function bakeSprites(specs, { pxPerUnit = 64, supersample = 2, ink = true
 
     const scene = new THREE.Scene();
     // Studio lighting: warm key from the sun direction, cool sky fill, a soft rim from behind.
-    scene.add(new THREE.HemisphereLight(0xfff2dc, 0x6a5a3a, 1.35));
-    const sun = new THREE.DirectionalLight(0xffe2b8, 2.6);
+    scene.add(new THREE.HemisphereLight(0xf4f3f2, 0x857252, 1.75));
+    const sun = new THREE.DirectionalLight(0xffe9c8, 2.7);
     sun.castShadow = true;
     // Crisp ground shadows with just a slightly softened edge, like the reference's strong cast shadows. The map's
     // size is set per sprite (see below).
@@ -79,7 +79,7 @@ export function bakeSprites(specs, { pxPerUnit = 64, supersample = 2, ink = true
     scene.add(rim, rim.target);
 
     // Ground that only shows shadows.
-    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 }));
+    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.36 }));
     catcher.receiveShadow = true;
     scene.add(catcher);
     const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
