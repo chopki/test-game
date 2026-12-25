@@ -180,14 +180,18 @@ export async function buildShowcase(page, testInfo, name) {
   await testInfo.attach(name, { body: shot, contentType: 'image/png' });
 }
 
-/** Open the build wheel (the hammer, bottom right) if it's folded: on phones it opens on demand. */
-export async function openWheel(page) {
-  if (!(await page.evaluate(() => window.game.hud.wheelOpen))) await page.locator('#build-fab').tap();
-  await expect(page.locator('#build-wheel')).toHaveClass(/open/);
+/** Open the Build tray (from the dock) if it isn't open. */
+export async function openBuild(page) {
+  if ((await page.evaluate(() => window.game.hud.realmHud.tray)) !== 'build') await page.locator('#dock-build').click();
+  await expect(page.locator('.realm-tray')).toBeVisible();
 }
 
-/** A build button in the wheel (opening the wheel first), e.g. buildButton(page, /Archer Tower/). */
+/** A card in the Build tray (opening the tray, and the tab it's under), e.g. buildButton(page, /Archer Tower/). */
 export async function buildButton(page, name) {
-  await openWheel(page);
-  return page.getByRole('button', { name });
+  await openBuild(page);
+  const card = page.locator('.tray-cards').getByRole('button', { name });
+  const tabs = page.locator('.tray-tab');
+  for (let i = 0; i < (await tabs.count()) && !(await card.count()); i++) await tabs.nth(i).click();
+  await expect(card).toHaveCount(1);
+  return card;
 }

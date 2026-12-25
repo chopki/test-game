@@ -264,10 +264,9 @@ the maths by hand.
   ✓/✕ with draggable ends), touch placement and edge scroll, sell mode, selection.
 - `ui/press.js`: `onPress()` for HUD buttons. Touch presses fire on release instead of waiting for the browser's
   click, which Chrome can drop when a tap follows a canvas drag.
-- `HUD.js`: the HUD in four corners: the Town Hall's health ring (`--hp`) and gold, the wave dial (`--p`), the
-  time cogs, and the build wheel (buttons generated from `BUILDINGS` with rendered portraits, laid on a quarter
-  circle by `_layoutWheel`; `setWheelOpen`), plus the Battle Chronicle (toasts on small screens), the selected
-  building's card (`#info`; `body.has-selection` moves the bottom corners aside on phones) and overlays.
+- `HUD.js`: holds the interface together: the Battle Chronicle and its herald, the selected building's card (`#info`;
+  `body.has-selection`), Conquest's champion, and the overlays. `RealmHud.js`: the bands every mode is played with (top
+  bar, trays, dock; `DOCK` and `GROUPS` say what each mode has).
 - `Intro.js`: the briefing for each kind of battle (objective, how to play, hints), shown when one is begun from the
   main menu (until "Don't show this again", kept in this browser's storage) and from Help; it holds the game.
 - `Minimap.js` (Conquest): the lane map in the battlefield's iso view (terrain painted once per map), both sides'

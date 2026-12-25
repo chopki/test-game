@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { buildButton, buildShowcase, buildingAt, cameraTarget, countBuildings, expect, gold, openGame, openWheel, settingButton, tileToScreen, touchInput } from './helpers.js';
+import { buildButton, buildShowcase, buildingAt, cameraTarget, countBuildings, expect, gold, openBuild, openGame, settingButton, tileToScreen, touchInput } from './helpers.js';
 
 // Runs with the Pixel 7 profile (touch, portrait 412×915).
 
@@ -7,13 +7,13 @@ const pendingTile = (page) => page.evaluate(() => window.game.build.pending);
 
 test('defaults to the High graphics preset and the HUD fits the screen', { tag: '@smoke' }, async ({ page }) => {
   const errors = await openGame(page);
-  await openWheel(page);
+  await openBuild(page);
   const r = await page.evaluate(() => ({
     pixelRatio: window.game.renderer.renderer.getPixelRatio(),
     preset: window.game.graphics.preset,
     overflowX: document.documentElement.scrollWidth > window.innerWidth,
-    topbarBottom: document.querySelector('.corner-tl').getBoundingClientRect().bottom,
-    buttons: [...document.querySelectorAll('.build-btn:not([hidden])')].map((b) => b.getBoundingClientRect().toJSON()),
+    topbarBottom: document.querySelector('.realm-bar').getBoundingClientRect().bottom,
+    buttons: [...document.querySelectorAll('.dock-slot')].map((b) => b.getBoundingClientRect().toJSON()),
   }));
   expect(r.preset).toBe('high');
   // Phones get the standard sprite set (they can't show more detail than it has).
@@ -40,14 +40,14 @@ test('dragging a tower moves it without moving the map, then ✓ builds it', { t
   const target0 = await cameraTarget(page);
 
   await touch.drag(await tileToScreen(page, 14, 25), await tileToScreen(page, 15, 23));
-  // Still dragging: the preview follows the finger, the map stays put, no ✓/✕ yet.
+  // Still dragging: the preview follows the finger, the map stays put, and ✓ waits.
   expect(await pendingTile(page)).toEqual({ x: 15, z: 23 });
   expect(await cameraTarget(page)).toEqual(target0);
-  await expect(page.locator('#confirm')).toBeHidden();
+  await expect(page.locator('#confirm-yes')).toBeDisabled();
   expect(await countBuildings(page, 'archerTower')).toBe(0);
 
   await touch.end();
-  await expect(page.locator('#confirm')).toBeVisible();
+  await expect(page.locator('#confirm-yes')).toBeEnabled();
   await page.locator('#confirm-yes').tap();
   await expect.poll(() => buildingAt(page, 15, 23)).toBe('archerTower');
   expect(await gold(page)).toBe(225);
@@ -70,10 +70,12 @@ test('a pending tower can be dragged again relative to the finger, and ✕ cance
   expect(await pendingTile(page)).toEqual({ x: 16, z: 25 });
 
   await page.locator('#confirm-no').tap();
-  await expect(page.locator('#confirm')).toBeHidden();
+  await expect(page.locator('#confirm-yes')).toBeDisabled();
   expect(await pendingTile(page)).toBe(null);
   expect(await countBuildings(page, 'cannonTower')).toBe(0);
-  expect(await page.evaluate(() => window.game.build.mode)).toBe('cannonTower'); // still in build mode
+  expect(await page.evaluate(() => window.game.build.mode)).toBe('cannonTower'); // still in build mode…
+  await page.locator('#confirm-no').tap();
+  expect(await page.evaluate(() => window.game.build.mode)).toBeNull(); // …until a second ✕
 });
 
 test('✓ is disabled-looking on an invalid spot and explains why', async ({ page }) => {
@@ -83,7 +85,7 @@ test('✓ is disabled-looking on an invalid spot and explains why', async ({ pag
   await touch.tap(await tileToScreen(page, 19, 19)); // on the Town Hall
   await expect(page.locator('#confirm-yes')).toHaveClass(/invalid/);
   await page.locator('#confirm-yes').tap();
-  await expect(page.locator('#toasts')).toContainText('Space is occupied');
+  await expect(page.locator('#chronicle-list')).toContainText('Space is occupied');
   expect(await countBuildings(page, 'archerTower')).toBe(0);
 });
 
@@ -92,7 +94,7 @@ test('holding a tower at the screen edge scrolls the map', async ({ page }) => {
   const touch = await touchInput(page);
   await (await buildButton(page, /Archer Tower/)).tap();
   const target0 = await cameraTarget(page);
-  const top = await page.evaluate(() => document.querySelector('.corner-tl').getBoundingClientRect().bottom);
+  const top = await page.evaluate(() => window.game.hud.playArea().top);
   const from = await tileToScreen(page, 19, 26);
   await touch.drag(from, { x: from.x, y: top + 8 }, 12);
   // Map scrolls north (target z decreases) while the finger is held there.
@@ -107,7 +109,7 @@ test('dragging in wall mode plans a wall line that ✓ builds', { tag: '@smoke' 
   const touch = await touchInput(page);
   await (await buildButton(page, /Castle Wall/)).tap();
   await touch.drag(await tileToScreen(page, 14, 25), await tileToScreen(page, 24, 25), 15);
-  await expect(page.locator('#confirm')).toBeHidden(); // hidden while the finger is down
+  await expect(page.locator('#confirm-yes')).toBeDisabled(); // waits while the finger is down
   await touch.end();
   expect(await countBuildings(page, 'wall')).toBe(0); // nothing built until ✓
   await expect(page.locator('#confirm')).toBeVisible();
@@ -138,7 +140,7 @@ test('a planned wall end can be dragged onto a tower to snap to it, and ✕ disc
 
   await page.locator('#confirm-no').tap();
   await expect.poll(() => page.evaluate(() => window.game.build.wallPlan)).toBe(null);
-  await expect(page.locator('#confirm')).toBeHidden();
+  await expect(page.locator('#confirm-yes')).toBeDisabled();
   expect(await countBuildings(page, 'wall')).toBe(0);
 });
 
@@ -219,39 +221,45 @@ test('render scale goes up to the screen: Native and 300% draw at the phone’s 
   expect(errors).toEqual([]);
 });
 
-test('the corners: the hall ring and gold, the wave dial, time controls and the build wheel; a selection takes the bottom', async ({ page }) => {
+test('the bands: everything on the bar fits, the dock opens its trays, a card takes their place, and the dial sends a wave', { tag: '@smoke' }, async ({ page }) => {
   const errors = await openGame(page);
-  await expect(page.locator('#wave-num')).toHaveText('01');
-  await expect(page.locator('#phase')).toContainText('Next wave');
-  await expect(page.locator('#next-wave')).toContainText('Wave 1');
+  await expect(page.locator('#rb-phase')).toContainText(/Wave 1|Paused/);
+  await expect(page.locator('#rb-from')).toContainText('Wave from');
   // Everything sits on the screen, nothing overlapping its neighbours.
-  const box = (sel) => page.locator(sel).boundingBox();
   const width = page.viewportSize().width;
   const boxes = {};
-  for (const sel of ['.hall-ring', '.gold-pill', '.wave-text', '.wave-dial', '#settings-btn', '#help-btn', '#start-wave', '#pause', '#speed', '#build-fab']) {
-    const b = (boxes[sel] = await box(sel));
+  for (const sel of ['.rb-hall', '.rb-wave', '.rb-gold', '#settings-btn', '#help-btn', '#rb-speed', '#rb-pause', '#dock-build', '#dock-sell', '#dock-wave', '#dock-news', '#dock-hall']) {
+    const b = (boxes[sel] = await page.locator(sel).boundingBox());
     expect(b.x, sel).toBeGreaterThanOrEqual(0);
     expect(b.x + b.width, sel).toBeLessThanOrEqual(width);
   }
   const apart = (a, b) => a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
-  expect(apart(boxes['.gold-pill'], boxes['.wave-text'])).toBe(true);
-  expect(apart(boxes['.wave-text'], boxes['.wave-dial'])).toBe(true);
-  // The wheel folds away once a tower is picked; a selected building's card replaces the bottom corners.
+  for (const [a, b] of [['.rb-hall', '.rb-gold'], ['.rb-hall', '.rb-wave'], ['.rb-wave', '.rb-gold'], ['#help-btn', '.rb-wave'], ['.rb-wave', '#rb-speed']]) expect(apart(boxes[a], boxes[b]), `${a} ${b}`).toBe(true);
+  // The Wave tray says who is coming; Sell waits for a building.
+  await page.locator('#dock-wave').tap();
+  await expect(page.locator('.realm-tray')).toContainText('Wave 1');
+  await expect(page.locator('.wave-strip .foe').first()).toBeVisible();
+  await page.locator('#dock-sell').tap();
+  expect(await page.evaluate(() => window.game.build.mode)).toBe('sell');
+  await page.locator('#dock-sell').tap();
+  expect(await page.evaluate(() => window.game.build.mode)).toBeNull();
+  await expect(page.locator('.realm-tray')).toBeHidden();
+  // Towers under one tab, walls under the other; a selected building's card takes the tray's place over the dock.
+  await buildButton(page, /Castle Wall/);
   await (await buildButton(page, /Archer Tower/)).tap();
-  await expect(page.locator('#build-wheel')).not.toHaveClass(/open/);
   await page.evaluate(() => {
     window.game.build.setMode(null);
     window.game.build.select(window.game.world.townHall.id);
   });
   await expect(page.locator('#info')).toBeVisible();
-  await expect(page.locator('#build-fab')).toBeHidden();
+  await expect(page.locator('.realm-tray')).toBeHidden();
+  await expect(page.locator('#dock-build')).toBeVisible();
   await page.locator('#info-close').tap();
   await expect(page.locator('#info')).toBeHidden();
-  await expect(page.locator('#build-fab')).toBeVisible();
-  // Tapping the wave dial twice sends the next wave early: the first tap only asks.
-  await page.locator('#wave-dial').tap();
+  // Tapping the dial twice sends the next wave early: the first tap only asks.
+  await page.locator('#rb-dial').tap();
   expect(await page.evaluate(() => [window.game.world.phase, window.game.hud._waveConfirmUntil > performance.now()])).toEqual(['build', true]);
-  await page.locator('#wave-dial').tap();
+  await page.locator('#rb-dial').tap();
   await expect.poll(() => page.evaluate(() => window.game.world.phase)).toBe('wave');
   expect(errors).toEqual([]);
 });
@@ -319,7 +327,6 @@ test('Realm on a phone: the herald ribbon cries the news, and a tap unrolls the 
   });
   await expect(page.locator('#herald')).toContainText('Outlaws are out raiding');
   await expect(page.locator('#herald')).toHaveClass(/danger/);
-  await expect(page.locator('#toasts .toast')).toHaveCount(0);
   await page.locator('#herald').tap();
   await expect(page.locator('#chronicle')).toBeVisible();
   const camera = () => page.evaluate(() => window.game.renderer.controls.target.toArray().map((v) => Math.round(v)));

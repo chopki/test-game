@@ -45,11 +45,8 @@ test('the main menu starts a Realm, with its briefing, the Realm bands, only the
   await expect(page.locator('#intro-title')).toHaveText(/Realm/);
   await page.locator('#intro-start').click();
   await expect(page.locator('#rb-from')).toContainText('Wave from');
-  // The top bar and the dock take the place of the corners, the build wheel and the cogs.
   await expect(page.locator('.realm-bar')).toBeVisible();
   await expect(page.locator('#rb-phase')).toContainText('Day 1 ·');
-  await expect(page.locator('#build-fab')).toBeHidden();
-  await expect(page.locator('#start-wave')).toBeHidden();
   // A first step to take: Build bobs.
   await expect(dock(page, 'Build')).toHaveClass(/nudge/);
   await dock(page, 'Build').click();

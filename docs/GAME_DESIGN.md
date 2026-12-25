@@ -420,13 +420,13 @@ The menus and HUD dress follow [`docs/reference/ui-menu.jpg`](reference/ui-menu.
 (Campaign, coming later; Continue; Endless Mode, or New Battle once one is under way; the Royal Codex of every tower
 and foe; Options), the live battlefield showing through it as its picture. The **loading screen** is an
 iron-framed page: the coming wave and its approach, an ink sketch of the generated battleground with the first
-wave's arrows, its name ("The River Crossing"…), a lore & tactics tip and a progress bar. The battle HUD keeps the middle of
-the map clear (after the C and D concepts): the Town Hall's health as a ring round its portrait and the gold top left,
-the wave dial (time to the next wave, then the wave's progress; tap it twice to send the next wave early) with what's coming top right, settings and help
-under it, the time controls (send wave, pause, speed) bottom left, and the **build wheel** bottom right: a hammer
-that fans the towers out on a quarter circle (open on wide screens, on demand on phones, folding away once a tower
-is picked). A selected building's card (stage, stats now → next, Upgrade, Repair, Sell) takes the bottom of the
-screen.
+wave's arrows, its name ("The River Crossing"…), a lore & tactics tip and a progress bar. In play every mode has the same
+bands (see "A Realm's interface" above: the oak bar, the map, the tray and the dock). In Endless Mode and Conquest the
+dial's left side is the time to the next wave and its right side the wave being fought (tap it twice to send the next
+wave early); the dock holds Build (Towers, Walls & Troops), Sell, Wave (who is coming, and Send it now), News (the
+chronicle) and Hall (how the battle stands); Conquest's champion and their two abilities stand just over the bands.
+Settings and help are under the bar on the left, speed and pause on the right. A selected building's card (stage, stats
+now → next, Upgrade, Repair, Sell) takes the tray's place.
 (There is no sound yet, so the reference's mute button waits for it.)
 
 Warm, storybook medieval: sandstone blocks, red clay roofs, half-timbered plaster, chunky crenellations,

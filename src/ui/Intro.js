@@ -13,9 +13,9 @@ const INTROS = {
     title: 'Endless Mode: Hold the Hall',
     objective: 'Wave after wave of the blue army marches on your Town Hall from the edges of the map. Hold out as long as you can: if the Town Hall falls, the battle is lost.',
     how: [
-      'Build from the wheel bottom right (or keys 1–6): walls, Archer Towers, Cannons, Magic Spires, Catapults and Barracks.',
+      'Build from the tray at the bottom (or keys 1–6): walls, Archer Towers, Cannons, Magic Spires, Catapults and Barracks.',
       'Drag to lay a line of wall. Tap a building to see it, upgrade it, repair it or sell it.',
-      'Between waves the dial top right counts down to the next. Tap it twice to send the wave early (Space on a keyboard).',
+      'Between waves the dial at the top counts down to the next. Tap it twice to send the wave early (Space on a keyboard).',
       'Gold comes from every foe that falls, and a bonus for each wave you survive.',
     ],
     hints: [
@@ -30,7 +30,7 @@ const INTROS = {
     title: 'Conquest: Castle against Castle',
     objective: 'Your red castle holds the south end of the map, the blue castle the north. Bring down the blue Town Hall before they bring down yours.',
     how: [
-      'Every wave (the dial top right) each Barracks sends a squad down its lane. Tap the dial twice to send them early.',
+      'Every wave (the dial at the top) each Barracks sends a squad down its lane. Tap the dial twice to send them early.',
       `You can only build in your territory: round your Town Hall (it grows as the hall goes up stages) and round your Flag Forts.`,
       `Three flags stand in the middle of the map. Men or your hero by one take it; then build a Flag Fort on it (key 7) for territory, gold and another Barracks (you start with ${CONQUEST.barracksCap.base}).`,
       'Your hero: tap their portrait (or G), then tap the map to send them, or tap an enemy to attack it. Their two abilities are on the buttons beside them (Q and E).',
@@ -49,7 +49,7 @@ const INTROS = {
     title: 'Realm: Heroes of the Hall',
     objective: 'Raise a town in the wilds and hire heroes to keep it. They go where they please, but they love gold. By day they explore and hunt; each night the blue army comes for your Town Hall.',
     how: [
-      `Build guilds from the wheel (keys 7–9): a Warriors' Hall, Rangers' Lodge or Rogues' Den. Tap one to hire its heroes (up to ${REALM.guildCap} each).`,
+      `Build guilds from the Build tray (keys 7–9): a Warriors' Hall, Rangers' Lodge or Rogues' Den. Tap one to hire its heroes (up to ${REALM.guildCap} each).`,
       'Heroes act on their own: exploring, hunting, raiding outlaw camps, coming home to rest. Tap one to see what they are up to.',
       'To steer them, place bounty flags (B): on an outlaw camp or foe to have it attacked, or on open ground to have it explored. More gold draws more heroes; tap a flag to add to it.',
       'Heroes keep the gold they earn and pay tax on it when they come home: that tax is how the treasury grows.',

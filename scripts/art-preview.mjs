@@ -24,7 +24,7 @@ async function open(context, query, { hud = false } = {}) {
   await page.goto(`${base}?${/(^|&)menu=/.test(query) ? '' : 'menu=0&'}${query}`);
   await page.waitForFunction(() => window.game?.world && window.game.renderer.renderer.info.render.frame > 2, null, { timeout: 180_000 });
   await page.evaluate(() => window.game.togglePause());
-  if (!hud) await page.addStyleTag({ content: '#hud, .toast, #toasts { display: none !important; }' });
+  if (!hud) await page.addStyleTag({ content: '#hud { display: none !important; }' });
   return page;
 }
 

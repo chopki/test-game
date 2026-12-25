@@ -14,47 +14,14 @@
     <div id="app"></div>
 
     <div id="hud">
-      <!-- Top left: the Town Hall's health as a ring round its portrait; gold under it. -->
-      <div class="corner corner-tl">
-        <div class="hall-ring" id="hall-ring" title="Town Hall health" role="img" aria-label="Town Hall health">
-          <div class="hall-face"><img id="hall-portrait" alt="" draggable="false" /></div>
-          <div class="hall-bar" aria-hidden="true"><div id="hall-bar"></div></div>
-        </div>
-        <div class="hall-meta">
-          <div class="gold-pill"><i class="coin"></i><span id="gold">0</span></div>
-          <span id="hall-hp" class="hp-text"></span>
-        </div>
-      </div>
-
+      <!-- The top bar, trays and dock are made by src/ui/RealmHud.js. -->
       <!-- Conquest: the whole lane map (press or drag to look there). -->
       <canvas id="minimap" class="minimap" hidden aria-label="Map of the battlefield: press to look there"></canvas>
-
-      <!-- Top right: the wave dial (time to the next wave, or the wave being fought), what's coming, and the menu. -->
-      <div class="corner corner-tr">
-        <div class="wave-text">
-          <span id="phase" class="wave-phase"></span>
-          <span id="next-wave" class="wave-next"></span>
-        </div>
-        <button class="wave-dial" id="wave-dial" type="button" title="Send the next wave early (tap twice)" aria-label="Send the next wave early">
-          <span class="dial-face">
-            <span class="dial-label" id="dial-label">Wave</span>
-            <b id="wave-num">01</b>
-            <span class="sr-only">Waves fought: <span id="wave">0</span></span>
-          </span>
-          <span class="wave-bar" aria-hidden="true"><span id="wave-progress"></span></span>
-        </button>
-      </div>
-      <div class="corner-buttons">
-        <span id="fps" class="fps" hidden></span>
-        <button id="settings-btn" class="round-btn" title="Settings" aria-label="Settings"><svg class="gear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.4.5v3.4l-2.6.5-.7 1.6 1.5 2.2-2.4 2.4-2.2-1.5-1.6.7-.5 2.6h-3.4l-.5-2.6-1.6-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.6L2 13.7v-3.4l2.6-.5.7-1.6-1.5-2.2 2.4-2.4 2.2 1.5 1.6-.7z M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z" fill-rule="evenodd" /></svg></button>
-        <button id="help-btn" class="round-btn" title="Help (H)" aria-label="Help">?</button>
-      </div>
 
       <aside id="chronicle" class="panel chronicle" aria-label="Battle chronicle">
         <h3>Battle Chronicle</h3>
         <ul id="chronicle-list"></ul>
       </aside>
-      <div id="toasts"></div>
       <div id="build-tag" class="build-tag" hidden></div>
       <div id="confirm" class="confirm" hidden>
         <span id="confirm-label" class="confirm-label"></span>
@@ -62,37 +29,6 @@
         <button id="confirm-yes" class="confirm-yes" aria-label="Place">✓</button>
       </div>
       <div id="info" class="panel info-panel codex" hidden></div>
-
-      <!-- Bottom left: time. -->
-      <div class="corner corner-bl cogs">
-        <!-- Conquest: your hero (tap, then tap the map to send them) and their war cry. -->
-        <button id="hero-btn" class="cog hero-cog" type="button" hidden title="Your hero: tap, then tap the map to send them there, or an enemy to attack it (G)" aria-label="Hero">
-          <span class="cog-icon hero-face"><img id="hero-portrait" alt="" draggable="false" /></span><span class="hero-level" id="hero-level">1</span><span class="cog-label" id="hero-label">Hero</span>
-        </button>
-        <button id="ability-0" class="cog ability" type="button" hidden aria-label="Hero ability (Q)">
-          <span class="cog-icon">Q</span><span class="cog-label" id="ability-0-label"></span>
-        </button>
-        <button id="ability-1" class="cog ability" type="button" hidden aria-label="Hero ability (E)">
-          <span class="cog-icon">E</span><span class="cog-label" id="ability-1-label"></span>
-        </button>
-        <button id="start-wave" class="cog cog-primary" title="Send the next wave early: tap twice (Space sends it at once)" aria-label="Start wave">
-          <svg class="cog-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M14 5h5v5M5 5l14 14M5 14v5h5" /></svg><span class="cog-label">Send wave</span>
-        </button>
-        <button id="pause" class="cog" title="Pause (P)" aria-label="Pause">
-          <span class="cog-icon" id="pause-icon">❚❚</span><span class="cog-label" id="pause-label">Pause</span>
-        </button>
-        <button id="speed" class="cog" title="Game speed (F)" aria-label="Speed">
-          <span class="cog-icon" id="speed-icon">1×</span><span class="cog-label">Speed</span>
-        </button>
-      </div>
-
-      <!-- Bottom right: the build wheel, fanning out from the hammer. -->
-      <div class="corner corner-br build-wheel" id="build-wheel">
-        <div id="buildbar" class="wheel-items"></div>
-        <button id="build-fab" class="build-fab" type="button" aria-label="Build" aria-expanded="false" title="Build">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l6 6-3 3-6-6zM11 7l-7 7 3 3 7-7" /><path d="M4 20l3-3" /></svg>
-        </button>
-      </div>
 
       <div id="menu" class="overlay main-menu" hidden>
         <div class="menu-page">
@@ -187,7 +123,7 @@
             way around is too long they will smash straight through — so layer your defences.
           </p>
           <table class="touch-only">
-            <tr><td>Tap a build button</td><td>Choose what to build (tap again to cancel)</td></tr>
+            <tr><td>Tap a card in the Build tray</td><td>Choose what to build (tap again to cancel)</td></tr>
             <tr><td>Tap / drag the map</td><td>Position the building, then tap ✓ to build or ✕ to cancel</td></tr>
             <tr><td>Drag near the edge</td><td>Scrolls the map while positioning</td></tr>
             <tr><td>Tap a building</td><td>Select it (to see stats or sell)</td></tr>

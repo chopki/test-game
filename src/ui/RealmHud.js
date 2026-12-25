@@ -1,10 +1,14 @@
-import { BUILDINGS, REALM } from '../sim/config.js';
+import { BUILDINGS, ENEMIES, REALM, TIMING, TROOPS } from '../sim/config.js';
 import { intentOf } from '../sim/realm/heroes.js';
+import { squadFor } from '../sim/conquest.js';
+import { summarizeWave } from '../sim/WaveManager.js';
+import { frameToDataURL } from '../render/spriteBaker.js';
+import { spriteKeys } from '../render/spriteCatalog.js';
 import { GOAL_ICONS, HUD_ART, ICONS, SPELL_ART, heroPortrait } from './gameArt.js';
 import { onPress } from './press.js';
 
 /**
- * A Realm's interface, after Gemini's "Option 2" mobile redesign (Drive: Game → Mobile UI Redesign – Assets & Plan):
+ * The interface in play, in every mode, after Gemini's "Option 2" mobile redesign (Drive: Game → Mobile UI Redesign – Assets & Plan):
  * three bands, read at the top, a clear map in the middle, act at the bottom. It takes the place of the corners, the
  * build wheel, the cogs and the hero rail in a Realm (Endless Mode and Conquest keep them), on phones and desktops
  * alike (a desktop centres the bottom band and keeps the chronicle and minimap on screen).
@@ -31,18 +35,34 @@ const clock = (s) => {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 };
 
-const DOCK = [
-  { key: 'build', label: 'Build', icon: ICONS['ui-btn-build'] },
-  { key: 'bounty', label: 'Bounty', icon: ICONS['ui-btn-bounty'] },
-  { key: 'spells', label: 'Spells', icon: ICONS['ui-btn-spells'] },
-  { key: 'heroes', label: 'Heroes', icon: ICONS['ui-btn-heroes'] },
-  { key: 'realm', label: 'Realm', icon: ICONS['ui-btn-realm'] },
-];
+/** The dock's five plates in each mode: a Realm's, and those of Endless Mode and Conquest. */
+const DOCK = {
+  realm: [
+    { key: 'build', label: 'Build', icon: ICONS['ui-btn-build'] },
+    { key: 'bounty', label: 'Bounty', icon: ICONS['ui-btn-bounty'] },
+    { key: 'spells', label: 'Spells', icon: ICONS['ui-btn-spells'] },
+    { key: 'heroes', label: 'Heroes', icon: ICONS['ui-btn-heroes'] },
+    { key: 'realm', label: 'Realm', icon: ICONS['ui-btn-realm'] },
+  ],
+  battle: [
+    { key: 'build', label: 'Build', icon: ICONS['ui-btn-build'] },
+    { key: 'sell', label: 'Sell', icon: ICONS['ui-btn-sell'] },
+    { key: 'wave', label: 'Wave', icon: ICONS['ui-btn-wave'] },
+    { key: 'news', label: 'News', icon: ICONS['ui-btn-spells'] },
+    { key: 'hall', label: 'Hall', icon: ICONS['ui-btn-realm'] },
+  ],
+};
 /** The build tray's folders: what keeps the realm, then what defends it (only what the mode offers is shown). */
-const GROUPS = [
-  { key: 'guilds', label: 'Guilds & Economy', types: ['warriorsHall', 'rangersLodge', 'roguesDen', 'smithy', 'barracks'] },
-  { key: 'defences', label: 'Walls & Defences', types: ['wall', 'archerTower', 'cannonTower', 'magicSpire', 'catapult', 'flagFort'] },
-];
+const GROUPS = {
+  realm: [
+    { key: 'guilds', label: 'Guilds & Economy', types: ['warriorsHall', 'rangersLodge', 'roguesDen', 'smithy', 'barracks'] },
+    { key: 'defences', label: 'Walls & Defences', types: ['wall', 'archerTower', 'cannonTower', 'magicSpire', 'catapult', 'flagFort'] },
+  ],
+  battle: [
+    { key: 'towers', label: 'Towers', types: ['archerTower', 'cannonTower', 'magicSpire', 'catapult'] },
+    { key: 'walls', label: 'Walls & Troops', types: ['wall', 'barracks', 'flagFort'] },
+  ],
+};
 /** Each building's badge on its card. */
 const CATEGORY = {
   warriorsHall: 'melee',
@@ -77,9 +97,10 @@ export class RealmHud {
     this.game = game;
     this.hud = hud;
     this.tray = null; // which tray is open: a DOCK key, or null
-    this.group = 'guilds';
+    this.group = '';
     this.filter = '';
     this._last = {};
+    this._portraits = {};
     this._income = []; // treasury income in the last minute: [{ t, gold }]
     this._preview = null;
     this._troubleAt = 0;
@@ -95,7 +116,7 @@ export class RealmHud {
         <img class="rb-crest" src="${HUD_ART['ui-top-crest-shield']}" alt="" draggable="false" />
         <span class="rb-plate"><img class="rb-heart" src="${ICONS['res-heart']}" alt="" draggable="false" /><span id="rb-hp-text" class="rb-num"></span></span>
       </div>
-      <button class="rb-dial" id="rb-dial" type="button" title="Bring on the night early (tap twice)" aria-label="Bring on the night early">
+      <button class="rb-dial" id="rb-dial" type="button" aria-label="Send the next wave early">
         <img class="rb-dial-face" src="${HUD_ART['ui-top-day-dial']}" alt="" draggable="false" />
         <img class="rb-dial-hand" id="rb-dial-hand" src="${HUD_ART['ui-top-dial-hand']}" alt="" draggable="false" />
       </button>
@@ -106,6 +127,11 @@ export class RealmHud {
       <div class="rb-gold rb-plate" title="Treasury: gold, and what came in over the last minute">
         <img class="rb-coin" src="${ICONS['res-gold']}" alt="" draggable="false" />
         <b class="rb-num"><span id="rb-gold">0</span>g</b><small id="rb-income"></small>
+      </div>
+      <div class="rb-menu">
+        <button id="settings-btn" class="round-btn" type="button" title="Settings" aria-label="Settings"></button>
+        <button id="help-btn" class="round-btn" type="button" title="Help (H)" aria-label="Help"></button>
+        <span id="fps" class="fps" hidden></span>
       </div>
       <div class="rb-time">
         <button class="rb-speed" id="rb-speed" type="button" title="Game speed (F)" aria-label="Game speed">1×</button>
@@ -121,6 +147,14 @@ export class RealmHud {
     this.bottom.className = 'realm-bottom';
     this.bottom.hidden = true;
     this.bottom.innerHTML = `
+      <!-- Conquest: your champion (tap, then tap the map to send them) and their two abilities, just over the bands. -->
+      <div class="champion" id="champion" hidden>
+        <button id="hero-btn" class="cog hero-cog" type="button" title="Your hero: tap, then tap the map to send them there, or an enemy to attack it (G)" aria-label="Hero">
+          <span class="cog-icon hero-face"><img id="hero-portrait" alt="" draggable="false" /></span><span class="hero-level" id="hero-level">1</span><span class="cog-label" id="hero-label">Hero</span>
+        </button>
+        <button id="ability-0" class="cog ability" type="button" aria-label="Hero ability (Q)"><span class="cog-icon">Q</span><span class="cog-label" id="ability-0-label"></span></button>
+        <button id="ability-1" class="cog ability" type="button" aria-label="Hero ability (E)"><span class="cog-icon">E</span><span class="cog-label" id="ability-1-label"></span></button>
+      </div>
       <div class="herald-row">
         <button class="rb-bell" id="rb-bell" type="button" hidden aria-label="Trouble out of sight: look there"><img src="${ICONS['res-bell']}" alt="" draggable="false" /><b id="rb-bell-count"></b></button>
       </div>
@@ -132,17 +166,10 @@ export class RealmHud {
           <div class="tray-confirm" id="tray-confirm"></div>
         </div>
       </section>
-      <nav class="realm-dock" id="realm-dock" aria-label="Commands">
-        ${DOCK.map(
-          (d) => `<button class="dock-slot" type="button" id="dock-${d.key}" data-tray="${d.key}" aria-label="${d.label}" aria-expanded="false">
-            <span class="dock-frame"><img src="${d.icon}" alt="" draggable="false" /></span><span class="dock-label">${d.label}</span>
-          </button>`,
-        ).join('')}
-      </nav>`;
+      <nav class="realm-dock" id="realm-dock" aria-label="Commands"></nav>`;
     root.appendChild(this.bottom);
     // The herald (made by the HUD) heads the bottom band.
     this.bottom.querySelector('.herald-row').prepend(hud.el.herald);
-    for (const b of this.bottom.querySelectorAll('.dock-slot')) onPress(b, () => this.toggleTray(b.dataset.tray));
     onPress($('rb-bell'), () => this._lookAtTrouble());
     this.trayEl = $('realm-tray');
     this.body = $('tray-body');
@@ -153,7 +180,7 @@ export class RealmHud {
     // ---- cards as sheets: a handle to drag (HUD puts a .sheet-handle at the top of each card)
     const info = hud.el.info;
     info.addEventListener('pointerdown', (e) => {
-      if (!this.world?.realm || !e.target.closest?.('.sheet-handle')) return;
+      if (!e.target.closest?.('.sheet-handle')) return;
       this._sheetDrag = { id: e.pointerId, y: e.clientY };
       info.setPointerCapture(e.pointerId);
       info.classList.add('dragging');
@@ -183,20 +210,23 @@ export class RealmHud {
 
   attach(world) {
     this.world = world;
-    const on = Boolean(world.realm);
-    this.bar.hidden = this.bottom.hidden = !on;
-    document.body.classList.toggle('realm-ui', on);
+    this.mode = world.realm ? 'realm' : 'battle';
+    this.bar.hidden = this.bottom.hidden = false;
+    document.body.classList.add('bands');
     this.tray = null;
-    this.group = 'guilds';
+    this.group = GROUPS[this.mode][0].key;
     this.filter = '';
     this._last = {};
     this._income = [];
     this._preview = null;
     this._bountyEver = false;
-    // The ✓ / ✕ for a placement: in the tray in a Realm, floating over the map otherwise.
-    (on ? $('tray-confirm') : $('hud')).appendChild(this.hud.el.confirm);
+    this._mostFoes = 1;
+    this._layDock();
+    $('champion').hidden = world.mode !== 'conquest';
+    $('rb-dial').title = world.realm ? 'Bring on the night early (tap twice)' : 'Send the next wave early (tap twice)';
+    $('rb-dial').setAttribute('aria-label', world.realm ? 'Bring on the night early' : 'Send the next wave early');
+    $('tray-confirm').appendChild(this.hud.el.confirm); // the ✓ / ✕ for a placement
     this._placeMinimap();
-    if (!on) return;
     // Fetch the trays' pictures now, so a tray opened for the first time isn't drawn without them.
     if (!this._preloaded) {
       this._preloaded = [HUD_ART, ICONS, SPELL_ART].flatMap(Object.values).map((url) => Object.assign(new Image(), { src: url }));
@@ -205,6 +235,21 @@ export class RealmHud {
       if (delta > 0 && reason !== 'refund') this._income.push({ t: world.time, gold: delta });
     });
     world.events.on('bountyPlaced', () => (this._bountyEver = true));
+  }
+
+  /** The dock's plates for this mode. */
+  _layDock() {
+    const dock = $('realm-dock');
+    if (dock.dataset.mode === this.mode) return;
+    dock.dataset.mode = this.mode;
+    dock.innerHTML = DOCK[this.mode]
+      .map(
+        (d) => `<button class="dock-slot" type="button" id="dock-${d.key}" data-tray="${d.key}" aria-label="${d.label}" aria-expanded="false">
+          <span class="dock-frame"><img src="${d.icon}" alt="" draggable="false" /></span><span class="dock-label">${d.label}</span>
+        </button>`,
+      )
+      .join('');
+    for (const b of dock.querySelectorAll('.dock-slot')) onPress(b, () => this.toggleTray(b.dataset.tray));
   }
 
   // ---------------------------------------------------------------- trays
@@ -217,7 +262,7 @@ export class RealmHud {
     const open = carded || this.tray !== key;
     if (build.mode && build.mode !== 'hero') build.setMode(null);
     this.tray = open ? key : null;
-    if (open && key === 'bounty') build.setMode('bounty');
+    if (open && (key === 'bounty' || key === 'sell')) build.setMode(key);
     this._last.tray = null;
     this._placeMinimap();
   }
@@ -234,11 +279,12 @@ export class RealmHud {
   sync() {
     const m = this.game.build.mode;
     if (m === 'bounty') this.tray = 'bounty';
+    else if (m === 'sell' && this.mode === 'battle') this.tray = 'sell';
     else if (m === 'sell' || BUILDINGS[m]) {
       this.tray = 'build';
-      const g = GROUPS.find((x) => x.types.includes(m));
+      const g = GROUPS[this.mode].find((x) => x.types.includes(m));
       if (g) this.group = g.key;
-    } else if (this.tray === 'bounty') this.tray = null; // (the flag's up: its card shows next)
+    } else if (this.tray === 'bounty' || this.tray === 'sell') this.tray = null; // (the flag's up: its card shows next)
     this._last.tray = null;
   }
 
@@ -285,11 +331,12 @@ export class RealmHud {
       case 'chronicle':
         this.hud.toggleChronicle(true);
         break;
-      case 'settings':
-        game.settingsMenu.open();
+      case 'hall':
+        this.lookAt(w.townHall.cx, w.townHall.cz);
+        build.select(w.townHall.id);
         break;
-      case 'help':
-        this.hud.toggleHelp(true);
+      case 'jump':
+        this.hud.lookAt(Number(el.dataset.x), Number(el.dataset.z));
         break;
       default:
         return;
@@ -321,7 +368,7 @@ export class RealmHud {
 
   update() {
     const w = this.world;
-    if (!w?.realm) return;
+    if (!w) return;
     this._updateBar(w);
     this._updateDock(w);
     this._updateTray(w);
@@ -355,24 +402,29 @@ export class RealmHud {
     let from = '';
     let sides = null;
     const confirming = w.phase === 'build' && performance.now() < this.hud._waveConfirmUntil;
+    const conquest = w.mode === 'conquest';
+    const [day, night] = w.realm ? ['Day', 'Night'] : ['Wave', 'Wave'];
+    const news = conquest ? `Flags ${w.flags.filter((f) => f.owner === 'red').length}/${w.flags.length} · Foe ${Math.ceil((100 * w.enemyHall.hp) / w.enemyHall.maxHp)}%` : '';
     if (w.phase === 'build') {
-      const total = w.waves.wave === 0 ? REALM.firstDay : REALM.day;
+      const first = w.waves.wave === 0;
+      const total = w.realm ? (first ? REALM.firstDay : REALM.day) : first ? TIMING.firstBuildPhase : TIMING.buildPhase;
       angle = -DIAL_SWEEP + DIAL_SWEEP * Math.min(1, Math.max(0, 1 - w.phaseTimer / total));
-      sides = w.waves.next.sides;
-      phase = confirming ? 'Tap again: night' : `Day ${w.waves.wave + 1} · ${clock(w.phaseTimer)}`;
-      from = confirming ? 'Call the night now?' : `Wave from ${joinSides(sides)}`;
+      sides = conquest ? null : w.waves.next.sides;
+      phase = confirming ? `Tap again: ${w.realm ? 'night' : 'send'}` : `${day} ${w.waves.wave + 1} · ${clock(w.phaseTimer)}`;
+      from = confirming ? (w.realm ? 'Call the night now?' : 'Send the wave now?') : conquest ? news : `Wave from ${joinSides(sides)}`;
+      this._mostFoes = 1;
     } else if (w.phase === 'wave') {
-      const left = w.enemies.length + w.waves.queue.length;
-      const total = w.waves.current?.entries.length || 1;
-      angle = DIAL_SWEEP * Math.min(1, Math.max(0, 1 - left / total));
-      sides = w.waves.current?.sides ?? null;
-      phase = `Night ${w.waves.wave} · ${left} left`;
-      if (sides) from = `Wave from ${joinSides(sides)}`;
+      const left = this._foes(w).length;
+      this._mostFoes = Math.max(this._mostFoes, left);
+      angle = DIAL_SWEEP * Math.min(1, Math.max(0, 1 - left / this._mostFoes));
+      sides = conquest ? null : (w.waves.current?.sides ?? null);
+      phase = `${night} ${w.waves.wave} · ${left} left`;
+      from = conquest ? news : sides ? `Wave from ${joinSides(sides)}` : '';
     } else {
       angle = 0;
-      phase = 'The Hall has fallen';
+      phase = w.won ? 'Victory!' : 'The Hall has fallen';
     }
-    if (this.game.paused) phase = 'Paused';
+    if (this.game.paused && !confirming) phase = 'Paused';
     const turn = `rotate(${angle.toFixed(1)}deg)`;
     if (this._last.turn !== turn) {
       this._last.turn = turn;
@@ -380,7 +432,7 @@ export class RealmHud {
     }
     this._set('rb-phase', phase);
     this._set('rb-from', from);
-    const mood = confirming ? 'confirm' : w.phase === 'wave' ? 'night' : w.phase === 'build' && w.phaseTimer <= REALM.dusk ? 'dusk' : 'day';
+    const mood = confirming ? 'confirm' : w.phase === 'wave' ? 'night' : w.phase === 'build' && w.phaseTimer <= (w.realm ? REALM.dusk : 10) ? 'dusk' : 'day';
     if (this._last.mood !== mood) {
       this._last.mood = mood;
       $('rb-wave').className = `rb-wave ${mood}`;
@@ -397,6 +449,12 @@ export class RealmHud {
     }
   }
 
+  /** The types of the foes still to be beaten this wave: those on the map, and those yet to come on. */
+  _foes(w) {
+    if (w.mode === 'conquest') return w.troops.filter((t) => t.alive && t.team === 'blue').map((t) => t.type);
+    return [...w.enemies, ...w.waves.queue].map((e) => e.type);
+  }
+
   /** Which way, on screen (degrees, 0 = right, clockwise), the map edge `side` lies from the Town Hall. */
   _screenAngle(w, side) {
     const r = this.game.renderer;
@@ -411,9 +469,9 @@ export class RealmHud {
   _updateDock(w) {
     const r = w.realm;
     const carded = document.body.classList.contains('has-selection');
-    const guilds = [...w.buildings.values()].some((b) => b.team === 'red' && b.def.guild);
+    const guilds = !r || [...w.buildings.values()].some((b) => b.team === 'red' && b.def.guild);
     // First steps: the herald's first word points at Build; once there are heroes, at Bounty.
-    const nudge = carded || this.tray ? null : !guilds ? 'build' : r.heroes.length && !this._bountyEver && !r.bounties.length ? 'bounty' : null;
+    const nudge = carded || this.tray ? null : !guilds ? 'build' : r?.heroes.length && !this._bountyEver && !r.bounties.length ? 'bounty' : null;
     const key = [this.tray, carded, nudge, this.game.build.mode === 'bounty'].join('|');
     if (this._last.dock === key) return;
     this._last.dock = key;
@@ -432,7 +490,7 @@ export class RealmHud {
   _updateTray(w) {
     this.trayEl.hidden = !this.tray;
     if (!this.tray || document.body.classList.contains('has-selection')) return;
-    const view = { build: () => this._buildTray(w), bounty: () => this._bountyTray(w), spells: () => this._spellsTray(), heroes: () => this._heroesTray(w), realm: () => this._realmTray(w) }[this.tray]();
+    const view = { build: () => this._buildTray(w), bounty: () => this._bountyTray(w), spells: () => this._spellsTray(), heroes: () => this._heroesTray(w), realm: () => this._realmTray(w), sell: () => this._sellTray(), wave: () => this._waveTray(w), news: () => this._newsTray(), hall: () => this._hallTray(w) }[this.tray]();
     const key = `${this.tray}#${view.key}`;
     if (this._last.tray === key) return;
     this._last.tray = key;
@@ -442,8 +500,8 @@ export class RealmHud {
   _buildTray(w) {
     const build = this.game.build;
     const gold = w.economy.gold;
-    const groups = GROUPS.map((g) => ({ ...g, types: g.types.filter((t) => w.offers(t)) })).filter((g) => g.types.length);
-    if (!groups.some((g) => g.key === this.group)) this.group = groups[0]?.key ?? 'guilds';
+    const groups = GROUPS[this.mode].map((g) => ({ ...g, types: g.types.filter((t) => w.offers(t)) })).filter((g) => g.types.length);
+    if (!groups.some((g) => g.key === this.group)) this.group = groups[0]?.key;
     const group = groups.find((g) => g.key === this.group) ?? { types: [] };
     const touch = this._touch();
     const pending = touch && build.pendingInfo();
@@ -479,7 +537,7 @@ export class RealmHud {
       </button>`;
     const html = `
       <div class="tray-tabs" role="tablist">${groups.map((g) => `<button type="button" role="tab" class="tray-tab${g.key === this.group ? ' active' : ''}" data-act="group" data-group="${g.key}" aria-selected="${g.key === this.group}">${g.label}</button>`).join('')}</div>
-      <div class="tray-cards">${group.types.map(card).join('')}${sell}</div>
+      <div class="tray-cards">${group.types.map(card).join('')}${w.realm ? sell : ''}</div>
       <p class="tray-hint${!m || pending ? ' quiet' : ''}">${esc(hint)}</p>`;
     return { key, html };
   }
@@ -596,8 +654,82 @@ export class RealmHud {
         <button type="button" data-act="speed" aria-label="Game speed: ${this.game.speed}×">Speed ${this.game.speed}×</button>
         ${w.phase === 'build' ? `<button type="button" data-act="night" class="${asking ? 'asking' : ''}">${asking ? 'Tap again' : 'Night now'}</button>` : ''}
         <button type="button" data-act="chronicle">Chronicle</button>
-        <button type="button" data-act="settings">Settings</button>
-        <button type="button" data-act="help">Help</button>
+      </div>`;
+    return { key, html };
+  }
+
+  // ---- Endless Mode's and Conquest's own trays
+
+  _sellTray() {
+    const html = `<div class="tray-title"><h4>Sell</h4><span>${this._touch() ? 'Tap' : 'Click'} a building to get part of its cost back.</span></div>`;
+    return { key: `sell${this._touch()}`, html };
+  }
+
+  /** A soldier's or engine's portrait from the baked sprites (cached). */
+  _portrait(type) {
+    return (this._portraits[type] ??= frameToDataURL(this.game.renderer.atlas, spriteKeys.enemy(type, Math.PI / 4)) ?? '');
+  }
+
+  /** Who is coming (or still standing) and a button to send the wave now. */
+  _waveTray(w) {
+    const conquest = w.mode === 'conquest';
+    const between = w.phase === 'build';
+    const asking = between && performance.now() < this.hud._waveConfirmUntil;
+    const n = between ? w.waves.wave + 1 : w.waves.wave;
+    const tally = (types) => Object.entries(types.reduce((c, t) => ({ ...c, [t]: (c[t] ?? 0) + 1 }), {}));
+    const units = between && !conquest ? summarizeWave(w.waves.next).map((u) => [u.type, u.count]) : tally(between ? squadFor(n) : this._foes(w));
+    const name = (type, count) => {
+      const d = (conquest && TROOPS.types[type]) || ENEMIES[type];
+      return count === 1 ? d.name : d.plural;
+    };
+    const says = conquest
+      ? between
+        ? 'marches from every Barracks, ours and theirs'
+        : 'of the blue army still in the field'
+      : between
+        ? `from the ${joinSides(w.waves.next.sides)}`
+        : 'still to beat';
+    const key = [n, between, asking, says, ...units.flat()].join('|');
+    const html = `
+      <div class="tray-title"><h4>Wave ${n}</h4><span>${says}</span></div>
+      <div class="wave-strip">${units
+        .map(([type, count]) => `<span class="foe"><img src="${this._portrait(type)}" alt="" draggable="false" /><b>${count}</b><small>${esc(name(type, count))}</small></span>`)
+        .join('')}</div>
+      ${between ? `<div class="ledger-buttons one"><button type="button" data-act="night" class="${asking ? 'asking' : ''}">${asking ? `Tap again to send wave ${n}` : 'Send it now'}</button></div>` : ''}`;
+    return { key, html };
+  }
+
+  /** The chronicle's latest entries; one about somewhere looks there. */
+  _newsTray() {
+    const items = [...this.hud.el.chronicle.children].slice(0, 4);
+    const kind = (li) => ['good', 'warn', 'danger'].find((k) => li.classList.contains(k)) ?? 'info';
+    const key = items.map((li) => `${li.dataset.message}×${li.dataset.count}`).join('|');
+    const html = `<div class="tray-title"><h4>Battle chronicle</h4></div>
+      <div class="news-list">${items
+        .map((li) => {
+          const text = `<i class="seal"></i><span>${esc(li.dataset.message)}${li.dataset.count > 1 ? ` ×${li.dataset.count}` : ''}</span>`;
+          return li.dataset.x === undefined ? `<p class="herald ${kind(li)}">${text}</p>` : `<button type="button" class="herald ${kind(li)}" data-act="jump" data-x="${li.dataset.x}" data-z="${li.dataset.z}">${text}</button>`;
+        })
+        .join('') || '<p class="tray-hint">Nothing to tell yet.</p>'}</div>`;
+    return { key, html };
+  }
+
+  /** How the battle stands. */
+  _hallTray(w) {
+    const hall = w.townHall;
+    const towers = [...w.buildings.values()].filter((b) => b.team !== 'blue' && b.def.attack && b !== hall).length;
+    const key = [Math.ceil(hall.hp), hall.maxHp, hall.stage, w.stats.wavesSurvived, w.stats.kills, towers, this.game.speed].join('|');
+    const html = `
+      <div class="tray-title"><h4>${esc(hall.def.name)}</h4><span>Stage ${hall.stage}</span></div>
+      <dl class="ledger">
+        <dt>Health</dt><dd>${Math.ceil(hall.hp)} / ${hall.maxHp}</dd>
+        <dt>Waves survived</dt><dd>${w.stats.wavesSurvived}</dd>
+        <dt>Foes felled</dt><dd>${w.stats.kills}</dd>
+        <dt>Towers standing</dt><dd>${towers}</dd>
+      </dl>
+      <div class="ledger-buttons two">
+        <button type="button" data-act="hall">See the Hall</button>
+        <button type="button" data-act="speed" aria-label="Game speed: ${this.game.speed}×">Speed ${this.game.speed}×</button>
       </div>`;
     return { key, html };
   }
@@ -626,7 +758,9 @@ export class RealmHud {
     this.hud.el.confirmYes.classList.toggle('invalid', !state.ok);
     this.hud.el.confirmYes.disabled = Boolean(state.waiting);
     this.hud.el.confirmLabel.textContent = state.label;
-    this.hud.el.confirmLabel.classList.toggle('bad', !state.ok && !state.waiting); // (only this is shown: why it can't be)
+    this.hud.el.confirmLabel.classList.toggle('bad', !state.ok && !state.waiting); 
+    // (A single building's price is on its card: only a wall's sum, or why it can't be, is shown.)
+    this.hud.el.confirmLabel.classList.toggle('quiet', state.waiting || (state.ok && !state.label.includes('·')));
   }
 
   /** The bell over the bottom band: how much trouble there is out of sight (RealmPanel's edge arrows). */
@@ -684,7 +818,7 @@ export class RealmHud {
 
   /** Where the map can be seen between the top bar and the bottom band (or an open card): { top, bottom } px. */
   playArea() {
-    const top = Math.max(this.bar.getBoundingClientRect().bottom, $('rb-wave').getBoundingClientRect().bottom); // (the pill hangs below)
+    const top = Math.max(this.bar.getBoundingClientRect().bottom, $('rb-wave').getBoundingClientRect().bottom); // (the plaques hang below)
     const info = this.hud.el.info;
     const bottom = Math.min(this.bottom.getBoundingClientRect().top, info.hidden ? Infinity : info.getBoundingClientRect().top);
     return { top, bottom: Number.isFinite(bottom) ? bottom : window.innerHeight };

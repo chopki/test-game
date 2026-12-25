@@ -6,7 +6,7 @@ import { INK, box, circle, clip, fade, flat, g, glow, grain, line, poly, solid, 
 /** A sword standing point up, centred on x = 0, from y = -52 to 50. */
 export const sword = (blade = 'steel', hilt = 'gold') =>
   solid('M0 -54L10 -40V18H-10V-40Z', blade, { s: 0, r: 0, w: 0 }) +
-  flat('M0 -54L10 -40V18H0Z', '#7f8da0') + line('M0 -42V14', 2, '#55606f') + line('M0 -54L10 -40V18H-10V-40Z', 5) +
+  flat('M0 -54L10 -40V18H0Z', blade === 'cream' ? '#b8935a' : '#7f8da0') + line('M0 -42V14', 2, blade === 'cream' ? '#7a5628' : '#55606f') + line('M0 -54L10 -40V18H-10V-40Z', 5) +
   solid(box(-5, 24, 10, 18, 2), 'leather', { s: 3, r: 1.5, w: 4.5 }) + solid('M-23 15Q0 21 23 15L24 25Q0 30 -24 25Z', hilt, { s: 4, r: 2, w: 4.5 }) +
   solid(circle(0, 45, 7.5), hilt, { s: 4, r: 2, w: 4.5 });
 /** The same, simple and bold, for emblems (on banners, badges and seals). */
@@ -143,6 +143,8 @@ const heroShield = () => {
   return solid(d, 'brass', { s: 8, w: 5 }) + g('translate(64 63) scale(.78) translate(-64 -63)', solid(d, 'dark', { s: 8, r: 0, w: 5 })) +
     clip('M64 24Q82 33 101 32Q106 78 64 107Q22 78 27 32Q46 33 64 24Z', solid('M26 112Q28 74 64 74Q100 74 102 112Z', 'cream', { s: 7, w: 4.5 })) + solid(circle(64, 54, 17, 19), 'cream', { s: 6, w: 4.5 });
 };
+const pouch = () =>
+  solid('M46 42C20 62 12 88 24 104C34 116 94 116 104 104C116 88 108 62 82 42Z', 'cream', { s: 10, w: 5 }) + solid('M44 38L34 18Q50 24 64 15Q78 24 94 18L84 38Z', 'cream', { s: 5, w: 4.5 }) + solid(box(40, 35, 48, 10, 5), 'brass', { s: 3, r: 2, w: 4.5 }) + g('translate(64 78) scale(.56)', coin(42));
 const keep = () =>
   solid('M16 18H30V28H38V18H50V54H78V18H90V28H98V18H112V50H106V114H22V50H16Z', 'cream', { s: 8, w: 5 }) + solid('M50 114V84Q64 66 78 84V114Z', 'dark', { s: 4, r: 0, w: 4.5 }) + solid('M46 46H53V54H60V46H68V54H75V46H82V62H46Z', 'cream', { s: 4, r: 2, w: 4 }) +
   line('M31 44V60M97 44V60', 6) + line('M24 78H38M30 94H44M90 86H104M84 100H98', 3, INK, 0.4) + line('M57 92V114M64 88V114M71 92V114', 2.6, '#8c6a3c');
@@ -172,6 +174,8 @@ export const icons = {
   'ui-btn-heroes': heroShield(),
   'ui-btn-realm': keep(),
   'ui-btn-spells': spellScroll(),
+  'ui-btn-sell': pouch(),
+  'ui-btn-wave': g('translate(64 64) rotate(44) scale(1.1)', sword('cream', 'brass')) + g('translate(64 64) rotate(-44) scale(1.1)', sword('cream', 'brass')),
 };
 
 export const spells = {

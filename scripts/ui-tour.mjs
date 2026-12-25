@@ -134,10 +134,14 @@ async function survival(device) {
   const { context, page } = await open(device, 'menu=0&seed=8&size=small');
   await hold(page);
   await step(device, 'start', () => shot(page, device, '10-endless-start'));
-  await step(device, 'wheel', async () => {
-    await page.evaluate(() => window.game.hud.setWheelOpen(true));
-    await shot(page, device, '11-endless-build-wheel');
-    if (device === 'phone') await page.evaluate(() => window.game.hud.setWheelOpen(false));
+  await step(device, 'trays', async () => {
+    await page.evaluate(() => window.game.hud.realmHud.toggleTray('build'));
+    await shot(page, device, '11-endless-build-tray');
+    for (const key of ['wave', 'hall']) {
+      await page.evaluate((key) => window.game.hud.realmHud.toggleTray(key), key);
+      await shot(page, device, `11-endless-${key}-tray`);
+    }
+    await page.evaluate(() => window.game.hud.realmHud.closeTray());
   });
   await step(device, 'placing', async () => {
     const spot = await freeSpot(page, 'archerTower', 4);
@@ -192,8 +196,7 @@ async function survival(device) {
     await run(page, 9);
     await shot(page, device, '15-endless-wave-under-way');
   });
-  // (On a phone, Endless Mode has no chronicle: its news comes as toasts, as in shot 15.)
-  if (device === 'desktop') await step(device, 'chronicle', async () => {
+  await step(device, 'chronicle', async () => {
     await page.evaluate(() => window.game.hud.toggleChronicle(true));
     await shot(page, device, '16-endless-chronicle');
     await page.evaluate(() => window.game.hud.toggleChronicle(false));

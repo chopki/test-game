@@ -1,14 +1,13 @@
 import { chromium, test } from '@playwright/test';
-import { buildingAt, buildShowcase, countBuildings, expect, gold, graphicsState, minCanvasAlpha, nearestTerrainTile, openGame, settingButton, tileToScreen, zoomTo } from './helpers.js';
+import { buildButton, buildingAt, buildShowcase, countBuildings, expect, gold, graphicsState, minCanvasAlpha, nearestTerrainTile, openGame, settingButton, tileToScreen, zoomTo } from './helpers.js';
 
 // The Town Hall covers tiles 18–20 on both axes; tiles inside 2..37 are buildable.
 
 test('loads with the HUD and no errors', { tag: '@smoke' }, async ({ page }) => {
   const errors = await openGame(page, { map: 'terrain' });
-  await expect(page.locator('#gold')).toHaveText('300');
-  await expect(page.locator('#wave')).toHaveText('0');
-  await expect(page.locator('#buildbar .build-btn:not([hidden])')).toHaveCount(7); // (the Flag Fort is Conquest's)
-  await expect(page.locator('#next-wave')).toContainText('Wave 1');
+  await expect(page.locator('#rb-gold')).toHaveText('300');
+  await expect(page.locator('#rb-from')).toContainText('Wave from');
+  await expect(page.locator('.dock-slot')).toHaveCount(5);
   // Shadows and other ground decals must leave the canvas opaque (else they show the page colour through).
   expect(await minCanvasAlpha(page)).toBe(255);
   // Desktops get the double-resolution sprite set.
@@ -93,7 +92,7 @@ test('terrain blocks building: a tower on rock, water or forest is refused with 
     await page.keyboard.press('2');
     const p = await tileToScreen(page, tile.x, tile.z);
     await page.mouse.click(p.x, p.y);
-    await expect(page.locator('#toasts')).toContainText('Blocked by terrain');
+    await expect(page.locator('#chronicle-list')).toContainText('Blocked by terrain');
     expect(await countBuildings(page, 'archerTower')).toBe(0);
     await page.keyboard.press('Escape');
   }
@@ -105,7 +104,7 @@ test('invalid placement explains why', async ({ page }) => {
   await page.keyboard.press('2');
   const p = await tileToScreen(page, 19, 19);
   await page.mouse.click(p.x, p.y);
-  await expect(page.locator('#toasts')).toContainText('Space is occupied');
+  await expect(page.locator('#chronicle-list')).toContainText('Space is occupied');
   expect(await countBuildings(page, 'archerTower')).toBe(0);
 });
 
@@ -172,13 +171,12 @@ test('right-click cancels build mode', async ({ page }) => {
 test('starting a wave spawns enemies', { tag: '@smoke' }, async ({ page }) => {
   await openGame(page, { paused: false });
   // Two presses: the first asks, the second sends it.
-  await page.getByRole('button', { name: /Start wave/ }).click();
-  await expect(page.locator('#phase')).toContainText('Tap again to send wave 1');
+  await page.locator('#rb-dial').click();
+  await expect(page.locator('#rb-phase')).toContainText('Tap again');
   expect(await page.evaluate(() => window.game.world.phase)).toBe('build');
-  await page.getByRole('button', { name: /Start wave/ }).click();
-  await expect(page.locator('#wave')).toHaveText('1');
+  await page.locator('#rb-dial').click();
   await expect.poll(() => page.evaluate(() => window.game.world.enemies.length)).toBeGreaterThan(0);
-  await expect(page.locator('#phase')).toContainText('enemies left');
+  await expect(page.locator('#rb-phase')).toContainText(/Wave 1 · \d+ left/);
   await expect(page.locator('#chronicle-list')).toContainText('Wave 1 incoming');
 });
 
@@ -358,7 +356,7 @@ test('sprites on High: alpha-to-coverage edges, no anisotropy, and the UI-icon p
       anisotropy: [...new Set(g.atlas.pages.map((p) => p.texture.anisotropy))],
       iconOnly,
       uploaded: g.atlas.pages.map((p) => !!g.renderer.properties.get(p.texture).__webglTexture),
-      icons: [...document.querySelectorAll('#buildbar .build-btn img')].filter((img) => img.src.startsWith('data:image/png')).length,
+      icons: Object.values(window.game.hud.icons).filter((src) => src?.startsWith('data:image/png')).length,
     };
   });
   expect(r.samples).toBeGreaterThan(1); // High has MSAA…
@@ -1209,23 +1207,24 @@ test('conquest: castle against castle on the lane map, squads march both ways, b
   // Three flags in the middle of the map, each a pole flying a pale pennant until someone takes it.
   expect(await page.evaluate(() => window.game.world.flags.length)).toBe(3);
   expect(await page.evaluate(() => ['s:flagpole:0', 'flag:0:0:neutral', 'b:flagFort', 'b:flagFort:blue'].filter((k) => !window.game.renderer.atlas.frame(k)))).toEqual([]);
-  // The Flag Fort is in the build wheel here (it's Conquest's).
-  await expect(page.locator('#buildbar .build-btn:not([hidden])')).toHaveCount(8);
+  // The Flag Fort is in the Build tray here (it's Conquest's), with the walls.
+  await buildButton(page, /Flag Fort/);
+  await page.locator('#dock-build').click();
 
-  // Two taps on the wave dial send the first wave early: every Barracks on both sides sends its squad.
-  await page.locator('#wave-dial').click();
-  await page.locator('#wave-dial').click();
+  // Two taps on the dial send the first wave early: every Barracks on both sides sends its squad.
+  await page.locator('#rb-dial').click();
+  await page.locator('#rb-dial').click();
   await expect.poll(() => page.evaluate(() => window.game.world.waves.wave)).toBe(1);
   const squads = await page.evaluate(() => window.game.world.troops.reduce((c, t) => ((c[t.team] = (c[t.team] ?? 0) + 1), c), {}));
   expect(squads.red).toBeGreaterThan(0);
   expect(squads.blue).toBe(squads.red);
   await page.evaluate(() => window.game.togglePause());
   await expect.poll(() => page.evaluate(() => window.game.renderer.views.troops.size)).toBeGreaterThan(0);
-  await expect(page.locator('#next-wave')).toContainText('Enemy Town Hall');
+  await expect(page.locator('#rb-from')).toContainText('Flags');
   await page.waitForTimeout(1500);
   await testInfo.attach('conquest', { body: await page.screenshot(), contentType: 'image/png' });
 
-  // Heroes: one each side, drawn as crowned elites in their colours. Press G (or the hero cog), then a tile: yours
+  // Heroes: one each side, drawn as crowned elites in their colours. Press G (or their portrait), then a tile: yours
   // is sent there. Their first ability (button, or Q) then rests.
   await expect(page.locator('#hero-btn')).toBeVisible();
   expect(await page.evaluate(() => ['e:red:knight:0:walk:0', 'e:red:knight:elite:0:walk:0', 'e:red:ram:0:walk:0', 'e:red:mangonel:0:walk:0', 'b:townHall:s2:blue', 'b:archerTower:s3:blue', 'e:red:archer:elite:0:walk:0', 'e:red:pikeman:elite:0:walk:0', 'e:archer:elite:0:walk:0', 'e:neutral:swordsman:0:walk:0', 'e:neutral:archer:0:walk:0'].filter((k) => !window.game.renderer.atlas.frame(k)))).toEqual([]);
