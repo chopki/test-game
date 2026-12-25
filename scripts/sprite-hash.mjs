@@ -9,6 +9,8 @@ export const SPRITE_SOURCES = [
   'src/render/modelKit.js',
   'src/render/cosyKit.js',
   'src/render/cosyModels.js',
+  'src/render/cosyUnits.js',
+  'src/render/cosyBuildings.js',
   'src/render/cosyMesh.js',
   'src/render/textures.js',
   'src/render/spriteCatalog.js',

@@ -23,7 +23,7 @@ import { SPRITE_KIND, SpriteLayer } from './spriteLayer.js';
 import { seasonFor, SEASONS, weatherFor, WEATHERS, weatherLook } from './weather.js';
 import { GroundCover, Precipitation } from './weatherLayers.js';
 import { Wildlife } from './wildlife.js';
-import { CATAPULT_ARM_FRAMES, ENEMY_ANIMS, FLAG_FRAMES, crystalHeight, spriteKeys, teamKey, turretHeight } from './spriteCatalog.js';
+import { CATAPULT_ARM_FRAMES, ENEMY_ANIMS, FLAG_FRAMES, crystalHeight, lookoutFrame, spriteKeys, teamKey, turretHeight } from './spriteCatalog.js';
 import { hallEffects, STAGE_WALL_VARIANTS } from './stageModels.js';
 import { aimStreaks, createArrowStreaks } from './arrows.js';
 import { PENNANT_W } from './modelKit.js';
@@ -1049,8 +1049,10 @@ export class Renderer {
         const frame = Math.min(CATAPULT_ARM_FRAMES - 1, Math.floor(THREE.MathUtils.smoothstep(reload, 0.05, 0.75) * (CATAPULT_ARM_FRAMES - 1) + 0.5));
         this.sprites.add(spriteKeys.turret(b.type, b.aim, frame), ground, 1, lift, 0, turretDmg);
       } else if (lift) {
-        const aim = b.type === 'archerTower' ? this._lookoutAim(view, b) : b.aim;
-        this.sprites.add(this._teamKey(spriteKeys.turret(b.type, aim), b.team), ground, 1, lift, 0, turretDmg);
+        const lookouts = b.type === 'archerTower';
+        const aim = lookouts ? this._lookoutAim(view, b) : b.aim;
+        const frame = lookouts ? lookoutFrame(b.stage, seat.shape) : 0;
+        this.sprites.add(this._teamKey(spriteKeys.turret(b.type, aim, frame), b.team), ground, 1, lift, 0, turretDmg);
       }
       // Waving pennants, chimney smoke, crystal sparkles.
       const turned = b.type === 'gatehouse' && seat.shape?.startsWith('ns');
