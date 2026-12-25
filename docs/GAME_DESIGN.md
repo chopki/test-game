@@ -381,8 +381,19 @@ Realm mode has a look of its own on top of this one, "the realm as a living char
 [research/10-ui-and-art-direction.md](research/10-ui-and-art-direction.md)): unseen land is blank vellum with an
 ink-bleed edge where it's been drawn in, bounties are wax seals stamped with their gold, heroes' barks are scrolls in
 their guild's colours (Men-at-arms red, Rangers green, Rogues violet), and the chronicle's entries are sealed by
-severity (gold good news, grey neutral, amber bad, red a threat); on phones a herald ribbon over the bottom corners
-cries the latest. Stages 1–3 of that plan are on the roadmap.
+severity (gold good news, grey neutral, amber bad, red a threat), with a herald line over the dock crying the latest.
+Stages 1–3 of that plan are on the roadmap.
+
+A Realm's interface follows the user's mockup (`docs/reference/ui-realm-phone.jpg`): one piece of joinery with no gaps.
+A dark oak bar runs across the top with everything let into it (the Hall's crest and health, a half-disc day dial with
+the day and "Wave from South" hung under it, the treasury and its income); the map is clear in the middle; the tray is
+parchment in an oak frame, its tabs across its top edge, standing straight on the dock, whose five oak plates (Build,
+Bounty, Spells, Heroes, Realm; the open one lit amber) fill the width. The herald lies on the dock and makes way for an
+open tray. Its frames, medallions, badges and icons, and those of every other
+mode, are drawn in code (`scripts/ui-art/`) in the models' storybook style: thick brown ink outlines, light from the
+top left and a hatched darker edge, in the models' own woods, brass, parchment and enamel colours, with each shape bold
+enough to read at 34 pixels. Build cards show the building's baked sprite. Body text is
+at least 13 points and buttons at least 44, so it plays with one thumb.
 
 ![Art style reference](reference/art-style.jpg)
 
@@ -409,13 +420,13 @@ The menus and HUD dress follow [`docs/reference/ui-menu.jpg`](reference/ui-menu.
 (Campaign, coming later; Continue; Endless Mode, or New Battle once one is under way; the Royal Codex of every tower
 and foe; Options), the live battlefield showing through it as its picture. The **loading screen** is an
 iron-framed page: the coming wave and its approach, an ink sketch of the generated battleground with the first
-wave's arrows, its name ("The River Crossing"…), a lore & tactics tip and a progress bar. The battle HUD keeps the middle of
-the map clear (after the C and D concepts): the Town Hall's health as a ring round its portrait and the gold top left,
-the wave dial (time to the next wave, then the wave's progress; tap it twice to send the next wave early) with what's coming top right, settings and help
-under it, the time controls (send wave, pause, speed) bottom left, and the **build wheel** bottom right: a hammer
-that fans the towers out on a quarter circle (open on wide screens, on demand on phones, folding away once a tower
-is picked). A selected building's card (stage, stats now → next, Upgrade, Repair, Sell) takes the bottom of the
-screen.
+wave's arrows, its name ("The River Crossing"…), a lore & tactics tip and a progress bar. In play every mode has the same
+bands (see "A Realm's interface" above: the oak bar, the map, the tray and the dock). In Endless Mode and Conquest the
+dial's left side is the time to the next wave and its right side the wave being fought (tap it twice to send the next
+wave early); the dock holds Build (Towers, Walls & Troops), Sell, Wave (who is coming, and Send it now), News (the
+chronicle) and Hall (how the battle stands); Conquest's champion and their two abilities stand just over the bands.
+Settings and help are under the bar on the left, speed and pause on the right. A selected building's card (stage, stats
+now → next, Upgrade, Repair, Sell) takes the tray's place.
 (There is no sound yet, so the reference's mute button waits for it.)
 
 Warm, storybook medieval: sandstone blocks, red clay roofs, half-timbered plaster, chunky crenellations,

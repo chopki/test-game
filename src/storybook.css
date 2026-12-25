@@ -1,0 +1,1294 @@
+/* The storybook interface: carved wood, parchment, brass and enamel, drawn in code to match the models
+   (scripts/ui-art/, `npm run ui-art`). It dresses the layout in style.css, in every mode: frames are nine-slice pictures
+   (`border-image`), so they fit whatever is in them; the cut lines are the same as SLICES in scripts/ui-art/hud.mjs. */
+
+:root {
+  --art-frame: url('./assets/ui/hud/ui-frame-panel.webp');
+  --art-wax: url('./assets/ui/hud/ui-btn-wax-primary.webp');
+  --art-leather: url('./assets/ui/hud/ui-btn-leather-secondary.webp');
+  --art-paper: url('./assets/ui/hud/ui-btn-paper.webp');
+  --art-plank: url('./assets/ui/hud/ui-plank.webp');
+  --art-trough: url('./assets/ui/hud/ui-bar-trough.webp');
+  --art-rail: url('./assets/ui/hud/ui-rail-wood.webp');
+  --art-tab: url('./assets/ui/hud/ui-tray-tab-pill.webp');
+  --art-round: url('./assets/ui/hud/ui-btn-round.webp');
+  --art-paper-fill: var(--ui-tile) 0 0 / 220px repeat, var(--parchment);
+  --art-inset: url('./assets/ui/hud/ui-inset-oak.webp');
+  --cream-text: #f6e2b8;
+  --hud: 'Alegreya', var(--display);
+  --rb-h: 58px;
+  --dock-h: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+/* (Alegreya's figures hang below the line unless told otherwise.) */
+body {
+  font-variant-numeric: lining-nums;
+}
+
+#hud button {
+  font-variant-numeric: inherit;
+}
+
+/* ------------------------------------------------------------------ panels, dialogs and cards: parchment in a carved frame */
+
+.panel.dialog,
+.panel.chronicle,
+.codex,
+.dawn-page,
+.minimap {
+  border: 14px solid transparent;
+  border-image: var(--art-frame) 96 / 32px stretch;
+  border-radius: 14px;
+  background: var(--art-paper-fill);
+  background-clip: border-box;
+  background-origin: border-box;
+  box-shadow: 0 6px 16px rgba(20, 12, 4, 0.45);
+}
+
+/* (Its frame takes the place of the chronicle's own rollers.) */
+
+.chronicle::before,
+.chronicle::after {
+  content: none;
+}
+
+/* Buttons: red wax to go ahead, parchment for the rest. */
+
+.panel.dialog button:not(.info-close, .choice, .pick, .codex-card),
+.codex .codex-actions button,
+.codex .line-btn {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--ink);
+  text-shadow: none;
+  background: none;
+  border: solid transparent;
+  border-width: 9px 13px;
+  border-image: var(--art-paper) 40 60 fill / 14px 21px stretch;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.panel.dialog button.primary,
+.panel.dialog .segmented button.active,
+.codex .codex-actions button.primary {
+  color: #fff3d6;
+  background: none;
+  text-shadow: 0 1px 0 rgba(60, 10, 0, 0.7);
+  border-image-source: var(--art-wax);
+}
+
+.panel.dialog .segmented button.warn {
+  border-image-source: var(--art-leather);
+}
+
+.panel.dialog button:not(:disabled):active,
+.codex-actions button:not(:disabled):active {
+  transform: translateY(1px);
+  filter: brightness(0.93);
+}
+
+/* (Three in a row on a phone.) */
+
+.codex .codex-actions {
+  gap: 4px;
+}
+
+.codex .codex-actions button,
+.codex .codex-actions button.primary {
+  flex: 1 1 auto;
+  padding: 0;
+  border-width: 9px;
+  font-size: 0.95em;
+}
+
+.codex {
+  padding: 4px 2px 2px;
+}
+
+.codex .info-close {
+  top: -6px;
+  right: -6px;
+}
+
+/* Health bars sit in an iron trough. */
+
+.codex-hp {
+  height: 18px;
+  border: solid transparent;
+  border-width: 5px 8px;
+  border-image: var(--art-trough) 20 26 fill / 7px 9px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.codex-hp > span,
+.rb-hp > span {
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f58b68, #cf4630 45%, #96271c);
+}
+
+/* A building's picture stands on a patch of its own ground. */
+
+.codex-art {
+  width: 76px;
+  height: 76px;
+  padding: 8px 10px 9px;
+  background: url('./assets/ui/hud/ui-medal-frame.webp') center / contain no-repeat;
+}
+
+/* The menu's planks. */
+
+.plaque,
+#hud .plaque {
+  min-height: 50px;
+  padding: 0 6px;
+  color: var(--cream-text);
+  text-shadow: 0 1px 1px #1b0f07;
+  background: none;
+  border: solid transparent;
+  border-width: 7px 20px;
+  border-image: var(--art-plank) 48 72 fill / 14px 21px stretch;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: none;
+  filter: drop-shadow(0 3px 3px rgba(40, 22, 8, 0.4));
+}
+
+.plaque:hover:not(:disabled) {
+  background: none;
+  filter: drop-shadow(0 4px 4px rgba(40, 22, 8, 0.45)) brightness(1.05);
+}
+
+.plaque:disabled {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+/* What a mode is about goes under its name, clear of it. */
+
+.plaque:has(.soon) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  line-height: 1;
+  border-width: 3px 20px !important;
+}
+
+.plaque .soon {
+  position: static;
+  padding: 0;
+  transform: none;
+  border: none;
+  font-size: 0.54em;
+  line-height: 1.1;
+  color: #e3bd7c;
+}
+
+.plaque:has(.soon) > :first-child {
+  font-size: 0.92em;
+}
+
+/* ------------------------------------------------------------------ Endless Mode and Conquest: the corners */
+
+/* The brass rings go over the coloured one, which shows between them. */
+
+.round-btn,
+.round-btn:hover {
+  border: none;
+  background: var(--art-round) center / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 3px rgba(20, 12, 4, 0.5));
+}
+
+.round-btn:hover {
+  filter: drop-shadow(0 2px 3px rgba(20, 12, 4, 0.5)) brightness(1.08);
+}
+
+#settings-btn::before,
+#help-btn::before {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  background: url('./assets/ui/hud/ui-icon-gear.webp') center / contain no-repeat;
+}
+
+#settings-btn,
+#help-btn {
+  position: relative;
+  color: transparent;
+  text-shadow: none;
+}
+
+#help-btn::before {
+  background-image: url('./assets/ui/hud/ui-icon-help.webp');
+}
+
+/* Bottom left: the cogs. */
+
+.cog {
+  width: 64px;
+  height: 64px;
+  background: url('./assets/ui/hud/ui-btn-cog.webp') center / contain no-repeat;
+  filter: drop-shadow(0 3px 3px rgba(20, 12, 4, 0.5));
+}
+
+.cog::before {
+  content: none;
+}
+
+.cog:hover {
+  background: url('./assets/ui/hud/ui-btn-cog.webp') center / contain no-repeat;
+  filter: drop-shadow(0 3px 3px rgba(20, 12, 4, 0.5)) brightness(1.06);
+}
+
+.menu-foot .cog {
+  width: 60px;
+  height: 60px;
+}
+
+/* Conquest's hero: the portrait in the same brass rings as the Town Hall's. */
+
+.hero-cog,
+.hero-cog:hover {
+  width: 72px;
+  height: 72px;
+  background: conic-gradient(#cf4630 calc(var(--hp, 1) * 360deg), #2e241a 0);
+}
+
+.hero-cog::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  background: url('./assets/ui/hud/ui-ring-iron.webp') center / 100% 100% no-repeat;
+}
+
+.hero-cog .hero-face {
+  width: 50px;
+  height: 50px;
+  margin: 11px;
+  background: linear-gradient(180deg, #c3e1ee 58%, #9cc45c 58%);
+}
+
+.hero-cog.active {
+  outline: none;
+  filter: drop-shadow(0 0 7px #ffd65a) drop-shadow(0 0 2px #ffd65a);
+}
+
+.hero-level {
+  z-index: 1;
+  border: 1.5px solid var(--wood-edge);
+  line-height: 19px;
+}
+
+/* The ✓ / ✕ over a placement, the same enamel medallions in every mode. */
+
+.confirm button,
+body.bands .confirm button {
+  width: 60px;
+  height: 60px;
+  font-size: 0;
+  color: transparent;
+  background: center / contain no-repeat;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 3px rgba(20, 12, 4, 0.5));
+}
+
+.confirm .confirm-yes {
+  background-image: url('./assets/ui/hud/ui-btn-confirm-check.webp');
+}
+
+.confirm .confirm-no {
+  background-image: url('./assets/ui/hud/ui-btn-cancel-cross.webp');
+}
+
+.confirm .confirm-yes.invalid,
+.confirm .confirm-yes:disabled {
+  filter: grayscale(1) opacity(0.5);
+}
+
+.confirm-label,
+.build-tag {
+  border: 2px solid var(--wood-edge);
+  border-radius: 8px;
+  background: var(--art-paper-fill);
+  box-shadow: inset 0 0 0 1.5px var(--bronze-light), 0 2px 5px rgba(20, 12, 4, 0.4);
+}
+
+.minimap {
+  border-width: 7px;
+  border-image-width: 18px;
+  background: var(--parchment);
+  background-clip: border-box;
+}
+
+/* ------------------------------------------------------------------ the Realm (after the user's mockup, docs/reference/ui-realm-phone.jpg)
+   One piece of joinery: a dark oak bar across the top with everything let into it, and an oak-framed tray that stands
+   straight on the dock, whose five plates fill the width. */
+
+.rb-plate,
+.realm-bar .rb-speed {
+  color: var(--cream-text);
+  background: none;
+  border: solid transparent;
+  border-width: 5px 7px;
+  border-image: var(--art-inset) 40 fill / 13px stretch;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.realm-bar {
+  height: calc(var(--rb-h) + var(--safe-top));
+  padding: var(--safe-top) 5px 5px;
+  gap: 0;
+  align-items: center;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.rb-planks {
+  position: absolute;
+  inset: 0;
+  background: var(--art-rail) 0 0 / 220px 74px repeat;
+  box-shadow: inset 0 -10px 14px rgba(20, 10, 2, 0.35), 0 4px 7px rgba(20, 12, 4, 0.5);
+}
+
+/* (The frame's top edge is off the screen: the bar hangs from it.) */
+
+.rb-planks::after {
+  content: '';
+  position: absolute;
+  inset: -11px -5px 0;
+  border: 11px solid transparent;
+  border-image: var(--art-frame) 96 / 30px stretch;
+}
+
+.rb-num {
+  font: 800 17px/1 var(--hud);
+  color: inherit;
+}
+
+.rb-hall {
+  position: relative;
+  gap: 0;
+  margin: 0;
+}
+
+.rb-crest {
+  position: relative;
+  z-index: 1;
+  width: 56px;
+  height: 56px;
+  margin: 6px -6px -6px 0;
+  filter: drop-shadow(0 3px 3px rgba(20, 10, 2, 0.55));
+}
+
+.rb-plate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 3px;
+  white-space: nowrap;
+}
+
+.rb-hall .rb-plate {
+  padding-left: 7px;
+}
+
+.rb-heart {
+  width: 19px;
+  height: 19px;
+}
+
+.rb-hall.low .rb-plate {
+  animation: pulse-low 0.7s ease-in-out infinite alternate;
+}
+
+.rb-gold {
+  gap: 4px;
+  margin-left: auto;
+}
+
+.rb-coin {
+  width: 23px;
+  height: 23px;
+}
+
+#rb-gold {
+  font-size: inherit;
+}
+
+#rb-income {
+  font: 700 12px/1 var(--hud);
+  color: #d9bd85;
+}
+
+/* The dial rises out of the middle of the bar; the day hangs under it, and where the wave comes from under that. */
+
+.realm-bar .rb-dial {
+  top: calc(var(--safe-top) - 5px);
+  z-index: 2;
+  width: 128px;
+  height: 75px;
+  margin-left: -64px;
+  border-radius: 64px 64px 0 0;
+  filter: drop-shadow(0 2px 3px rgba(20, 10, 2, 0.6));
+}
+
+.realm-bar .rb-dial .rb-dial-hand {
+  inset: auto;
+  left: 12px;
+  bottom: -37px;
+  width: 104px;
+  height: 104px;
+}
+
+.realm-bar .rb-dial:disabled {
+  opacity: 1;
+}
+
+.rb-wave,
+.rb-wave.dusk,
+.rb-wave.night,
+.rb-wave.confirm {
+  top: calc(var(--safe-top) + 53px);
+  z-index: 3;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  height: auto;
+  padding: 0;
+  color: var(--cream-text);
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 4px rgba(20, 10, 2, 0.5));
+}
+
+.rb-day {
+  position: relative;
+  z-index: 1;
+  min-width: 128px;
+  height: 29px;
+  border: solid transparent;
+  border-width: 0 15px;
+  border-image: url('./assets/ui/hud/ui-plaque-day.webp') 30 76 fill / 7px 17px stretch;
+  font: 800 17px/29px var(--hud);
+  text-align: center;
+}
+
+.rb-source {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 108px;
+  height: 25px;
+  margin-top: -4px;
+  padding: 2px 3px 0;
+  border: solid transparent;
+  border-width: 0 7px;
+  border-image: var(--art-inset) 40 fill / 11px stretch;
+  font: 700 13.5px/1 var(--hud);
+}
+
+.rb-source:has(#rb-from:empty) {
+  display: none;
+}
+
+.rb-wedge {
+  width: 15px;
+  height: 15px;
+}
+
+.rb-wave.dusk .rb-day {
+  color: #ffc56b;
+}
+
+.rb-wave.night .rb-day {
+  color: #bcd0ff;
+}
+
+.rb-wave.confirm .rb-day {
+  color: #ffe27a;
+}
+
+/* Time, tucked under the bar's right end. */
+
+.rb-time {
+  position: absolute;
+  right: 6px;
+  top: calc(var(--safe-top) + var(--rb-h) + 5px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.realm-bar .rb-pause {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+
+.realm-bar .rb-speed {
+  position: static;
+  width: 42px;
+  height: 34px;
+  font: 800 15px/1 var(--hud);
+}
+
+/* ---- the tray: parchment in an oak frame, its tabs across the top edge, standing on the dock */
+
+.realm-tray {
+  margin: 0 0 -9px;
+  padding: 12px 3px 12px;
+  border: 11px solid transparent;
+  border-image: var(--art-frame) 96 / 30px stretch;
+  border-radius: 8px;
+  background: var(--art-paper-fill);
+  background-clip: border-box;
+  background-origin: border-box;
+  box-shadow: none;
+  filter: drop-shadow(0 -3px 6px rgba(20, 12, 4, 0.4));
+}
+
+/* The old frame's burnt edges, inside the oak. */
+
+.realm-tray::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 14px rgba(110, 68, 28, 0.55);
+  pointer-events: none;
+}
+
+.realm-tray[data-tray='build'] {
+  padding-top: 17px;
+}
+
+.tray-handle {
+  top: -20px;
+}
+
+/* (The tabs have the build tray's top edge; a drag on them, or the dock button, puts it away.) */
+
+.realm-tray[data-tray='build'] .tray-handle {
+  top: -34px;
+  opacity: 0;
+}
+
+.tray-layout {
+  position: relative;
+  gap: 5px;
+}
+
+.tray-tabs {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: -40px;
+  justify-content: center;
+  gap: 0;
+  margin: 0;
+  border: none;
+}
+
+.realm-tray .tray-tab,
+.realm-tray .tray-tab.active {
+  min-height: 34px;
+  padding: 0 3px;
+  margin: 0 -3px;
+  color: #5d4122;
+  background: none;
+  border: solid transparent;
+  border-width: 0 15px;
+  border-image: url('./assets/ui/hud/ui-tray-tab-idle.webp') 30 60 fill / 8px 17px stretch;
+  font: 800 15.5px/1 var(--hud);
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 1;
+}
+
+.realm-tray .tray-tab.active {
+  z-index: 1;
+  color: #3a2212;
+  border-image-source: var(--art-tab);
+}
+
+/* The cards lie in a shallow well in the parchment. */
+
+.tray-cards {
+  gap: 6px;
+  padding: 5px;
+  border-radius: 4px;
+  background: rgba(150, 104, 54, 0.2);
+  box-shadow: inset 0 1px 4px rgba(90, 52, 18, 0.55), 0 1px 0 rgba(255, 246, 220, 0.6);
+}
+
+.realm-tray .tray-card,
+.realm-tray .tray-card.active {
+  width: 87px;
+  height: 109px;
+  background: url('./assets/ui/hud/ui-tray-card-frame.webp') center / 100% 100% no-repeat;
+  transform: none;
+  filter: drop-shadow(0 1px 2px rgba(70, 40, 12, 0.45));
+}
+
+.realm-tray .tray-card.active {
+  background-image: url('./assets/ui/hud/ui-tray-card-active.webp');
+  filter: drop-shadow(0 0 5px #9be35a);
+}
+
+.card-pic {
+  left: 8px;
+  top: 5px;
+  width: 71px;
+  height: 66px;
+  object-position: center;
+}
+
+.card-name {
+  left: 2px;
+  right: 2px;
+  top: 71px;
+  height: 17px;
+  font: 800 12.5px/1 var(--hud);
+  letter-spacing: -0.02em;
+  color: #2f1c0e;
+  white-space: nowrap;
+}
+
+.realm-tray .tray-card .card-cost {
+  bottom: 6px;
+  font: 800 14px/1 var(--hud);
+  color: #6b4a26;
+  text-shadow: none;
+}
+
+.card-cost .coin {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  background-image: url('./assets/ui/icons/res-gold.webp');
+}
+
+.realm-tray .tray-card.poor .card-cost {
+  color: #b5301c;
+}
+
+.card-cat {
+  left: 3px;
+  top: 3px;
+  width: 21px;
+  height: 21px;
+}
+
+.tray-hint {
+  margin: 6px 4px 0;
+  -webkit-line-clamp: 1;
+  font: 700 13.5px/1.2 var(--hud);
+}
+
+/* (What the ✓ and the cards already say is only read out.) */
+
+.tray-hint.quiet,
+body.bands .confirm-label.quiet {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+.tray-confirm:not(:has(.confirm[hidden])) {
+  width: 66px;
+  justify-content: center;
+}
+
+body.bands .confirm {
+  position: static;
+  gap: 5px;
+}
+
+body.bands .confirm button {
+  width: 56px;
+  height: 56px;
+}
+
+body.bands .confirm-label {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: -72px;
+  bottom: auto;
+  max-width: none;
+  padding: 3px 10px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 800 14px/1.2 var(--hud);
+}
+
+/* Bounty, heroes, spells, the ledger. */
+
+.realm-tray:not([data-tray='build']) .tray-body {
+  padding: 0 4px;
+}
+
+/* The ledger beside the minimap, its buttons right across under both. */
+
+.realm-tray[data-tray='realm'] .tray-layout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px 10px;
+}
+
+.realm-tray[data-tray='realm'] .tray-aside {
+  grid-row: 1 / 3;
+}
+
+.realm-tray[data-tray='realm'] .tray-aside:empty + .tray-body > * {
+  grid-column: 1 / -1;
+}
+
+.realm-tray[data-tray='realm'] .tray-body {
+  display: contents;
+}
+
+.realm-tray[data-tray='realm'] .tray-confirm {
+  display: none;
+}
+
+.realm-tray .ledger {
+  align-content: start;
+}
+
+.realm-tray .ledger-buttons {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.realm-tray .ledger-buttons button {
+  grid-column: span 2;
+}
+
+.realm-tray .ledger-buttons button:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.tray-title h4 {
+  font: 800 18px/1.1 var(--hud);
+}
+
+.tray-title span,
+.bounty-none {
+  font: 700 13.5px/1.25 var(--hud);
+}
+
+.bounty-preview p {
+  font: 700 14px/1.3 var(--hud);
+}
+
+.stakes {
+  gap: 7px;
+  margin: 5px 0 3px;
+}
+
+.realm-tray .stake {
+  width: 54px;
+  height: 54px;
+  font: 800 17px/1 var(--hud);
+}
+
+.realm-tray .filter {
+  width: 46px;
+  height: 46px;
+}
+
+.filter b,
+.chip-level {
+  box-shadow: 0 0 0 1.5px var(--wood-edge);
+}
+
+.hero-strip {
+  padding: 5px 4px 1px;
+}
+
+.chip-face {
+  width: 58px;
+  height: 58px;
+  padding: 5px;
+  box-shadow: 0 0 0 2px var(--wood-edge), inset 0 0 0 1.5px rgba(255, 231, 154, 0.75), 0 3px 4px rgba(20, 12, 4, 0.4);
+}
+
+.chip-goal {
+  right: -3px;
+  top: 34px;
+  width: 28px;
+  height: 28px;
+}
+
+.chip-name {
+  font: 800 13.5px/1.1 var(--hud);
+}
+
+.spell {
+  width: 62px;
+}
+
+.spell img {
+  width: 52px;
+  height: 52px;
+  filter: grayscale(0.35) opacity(0.8);
+}
+
+.spell small {
+  font: 700 12px/1.1 var(--hud);
+}
+
+.ledger {
+  font: 700 14.5px/1.25 var(--hud);
+}
+
+.ledger-buttons button,
+.ledger-buttons button.asking,
+body.bands .codex-actions button {
+  min-height: 44px;
+  padding: 0 2px;
+  color: var(--cream-text);
+  border-width: 9px 11px;
+  border-image: var(--art-leather) 40 60 fill / 13px 19px stretch;
+  font: 800 15px/1 var(--hud);
+}
+
+.ledger-buttons button.asking,
+body.bands .codex-actions button.primary {
+  border-image-source: var(--art-wax);
+}
+
+.tray-aside .minimap.in-tray {
+  width: 136px;
+  height: 100px;
+}
+
+/* ---- the herald: a parchment strip lying on the dock (or the news waits while a tray is open; the bell still rings) */
+
+.herald-row {
+  margin: 0 3px -3px;
+  gap: 4px;
+  align-items: flex-end;
+}
+
+body.bands #herald {
+  min-height: 38px;
+  margin: 0;
+  padding: 4px 16px;
+  background: var(--art-paper-fill);
+  border: solid var(--wood-edge);
+  border-width: 2px 0;
+  box-shadow: 0 2px 5px rgba(20, 12, 4, 0.45);
+  font: 700 15px/1.2 var(--hud);
+}
+
+body.bands #herald::before,
+body.bands #herald::after {
+  top: -5px;
+  bottom: -5px;
+  width: 13px;
+}
+
+body.bands #herald::before {
+  left: 0;
+}
+
+body.bands #herald::after {
+  right: 0;
+}
+
+body.bands.tray-open #herald {
+  display: none;
+}
+
+body.bands.tray-open .herald-row {
+  position: absolute;
+  right: 3px;
+  bottom: calc(100% + 14px);
+  margin: 0;
+}
+
+.herald .seal {
+  width: 26px;
+  height: 26px;
+}
+
+.realm-bottom .rb-bell {
+  width: 48px;
+  height: 48px;
+  background: var(--art-round) center / contain no-repeat;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 3px rgba(20, 12, 4, 0.5));
+}
+
+/* ---- the dock: five oak plates, edge to edge */
+
+.realm-dock {
+  gap: 3px;
+  padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+  background: var(--art-rail) 0 0 / 220px 74px repeat;
+  border: none;
+  box-shadow: 0 -3px 7px rgba(20, 12, 4, 0.5);
+}
+
+.realm-dock::before {
+  content: '';
+  position: absolute;
+  inset: 0 -5px -11px;
+  border: 11px solid transparent;
+  border-image: var(--art-frame) 96 / 30px stretch;
+  pointer-events: none;
+}
+
+.realm-dock .dock-slot {
+  position: relative;
+  justify-content: center;
+  gap: 0;
+  border: 8px solid transparent;
+  border-image: url('./assets/ui/hud/ui-dock-slot-frame.webp') 60 fill / 17px stretch;
+}
+
+.realm-dock .dock-slot.active {
+  border-image-source: url('./assets/ui/hud/ui-dock-slot-active.webp');
+  filter: drop-shadow(0 0 6px rgba(255, 170, 70, 0.75));
+}
+
+.dock-frame,
+.dock-slot.active .dock-frame {
+  width: 42px;
+  height: 36px;
+  margin-top: -3px;
+  background: none;
+  transform: none;
+}
+
+.dock-frame img {
+  width: 42px;
+  height: 40px;
+  filter: drop-shadow(0 2px 2px rgba(20, 10, 2, 0.5));
+}
+
+.dock-label {
+  font: 800 15px/1 var(--hud);
+  letter-spacing: 0;
+  color: var(--cream-text);
+  text-shadow: 0 1px 1px #1b0f07;
+}
+
+.dock-slot.active .dock-label {
+  color: #fff3d0;
+}
+
+/* ---- on the map: arrows to trouble, the army's pennant, the dawn page */
+
+.realm-ping {
+  border: 2px solid var(--wood-edge);
+  box-shadow: inset 0 0 0 2.5px #e6c085, 0 3px 5px rgba(20, 12, 4, 0.5);
+}
+
+.realm-tag.army {
+  width: 34px;
+  height: 42px;
+  font-size: 0;
+  background: url('./assets/ui/icons/in-fight.webp') center 5px / 24px no-repeat, linear-gradient(90deg, #6b93dc, #3d6cba 35%, #2c5196);
+}
+
+.dawn-page {
+  padding: 0 4px;
+}
+
+body.bands .dawn-page {
+  top: calc(var(--safe-top) + 112px);
+}
+
+body.bands .dawn-page .dawn-banner {
+  margin: 0 -4px 6px;
+}
+
+/* ---- cards as sheets, standing on the dock like the tray */
+
+body.bands .codex {
+  left: 0;
+  right: 0;
+  bottom: calc(var(--dock-h) - 9px);
+  padding: 10px 4px 14px;
+  border: 11px solid transparent;
+  border-image: var(--art-frame) 96 / 30px stretch;
+  border-radius: 8px;
+  box-shadow: 0 -4px 9px rgba(20, 12, 4, 0.4);
+}
+
+body.bands .sheet-handle {
+  top: -10px;
+  width: 104px;
+  height: 26px;
+  margin: -12px auto 0;
+  background-size: 92px auto;
+}
+
+.realm-doc {
+  margin: 0 0 6px;
+}
+
+.doc-portrait {
+  width: 70px;
+  height: 70px;
+  box-shadow: 0 0 0 2px var(--wood-edge), inset 0 0 0 1.5px rgba(255, 231, 154, 0.8), 0 3px 4px rgba(20, 12, 4, 0.4);
+}
+
+@media (min-width: 900px) {
+  body.bands .codex,
+  body.bands .codex.expanded {
+    left: 12px;
+    right: auto;
+    bottom: calc(var(--dock-h) + 12px);
+    border: 11px solid transparent;
+    border-image: var(--art-frame) 96 / 30px stretch;
+    border-radius: 8px;
+  }
+
+  body.bands .chronicle {
+    top: calc(var(--rb-h) + 60px);
+  }
+}
+
+@media (max-width: 380px) {
+  .rb-num {
+    font-size: 15px;
+  }
+
+  #rb-income {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ the loading screen */
+
+.iron-frame {
+  padding: 0;
+  border: 14px solid transparent;
+  border-image: var(--art-frame) 96 / 32px stretch;
+  border-radius: 14px;
+  background: var(--art-paper-fill);
+  background-origin: border-box;
+  overflow: visible;
+}
+
+.loading-page {
+  background: none;
+  box-shadow: none;
+}
+
+.tip-scroll::before,
+.tip-scroll::after {
+  width: 14px;
+  top: -9px;
+  bottom: -9px;
+  border: none;
+  border-radius: 0;
+  background: url('./assets/ui/hud/ui-herald-scroll-end.webp') center / 100% 100% no-repeat;
+}
+
+.loading-bar {
+  height: 26px;
+  border: solid transparent;
+  border-width: 7px 12px;
+  border-image: var(--art-trough) 20 26 fill / 10px 13px stretch;
+  background: none;
+  box-shadow: none;
+}
+
+.loading-bar::before,
+.loading-bar::after {
+  content: none;
+}
+
+@media (max-width: 720px) {
+  .plaque:has(.soon) > :first-child {
+    font-size: 0.9em;
+  }
+}
+
+/* ------------------------------------------------------------------ what Endless Mode and Conquest add to the bands */
+
+.rb-menu {
+  position: absolute;
+  left: 6px;
+  top: calc(var(--safe-top) + var(--rb-h) + 11px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rb-menu .fps {
+  white-space: nowrap;
+}
+
+.realm-bar .round-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--art-round) center / contain no-repeat;
+}
+
+body.bands .minimap:not(.in-tray) {
+  top: calc(var(--safe-top) + var(--rb-h) + 58px);
+  left: 6px;
+}
+
+/* News that can't wait is cried over an open tray too, for a moment. */
+body.bands.tray-open #herald.cried:is(.warn, .danger) {
+  display: flex;
+}
+
+body.bands.tray-open .herald-row {
+  left: 3px;
+}
+
+.herald-row .rb-bell {
+  margin-left: auto;
+}
+
+/* Conquest's champion and their abilities, over the bands on the left. */
+.champion {
+  position: absolute;
+  left: 8px;
+  bottom: calc(100% + 26px);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.champion[hidden],
+body.has-selection .champion,
+body.chronicle-open .champion {
+  display: none;
+}
+
+body.bands.tray-open .champion {
+  bottom: calc(100% + 72px);
+}
+
+.champion .cog {
+  pointer-events: auto;
+}
+
+/* The Wave tray: who's coming, on little sheets. */
+.wave-strip {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 4px;
+  background: rgba(150, 104, 54, 0.2);
+  box-shadow: inset 0 1px 4px rgba(90, 52, 18, 0.55), 0 1px 0 rgba(255, 246, 220, 0.6);
+}
+
+.foe {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 84px;
+  height: 82px;
+  background: url('./assets/ui/hud/ui-tray-card-frame.webp') center / 100% 100% no-repeat;
+}
+
+.foe img {
+  width: 58px;
+  height: 56px;
+  margin-top: 5px;
+  object-fit: contain;
+}
+
+.foe b {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  font: 800 14px/22px var(--hud);
+  text-align: center;
+  color: var(--cream-text);
+  background: var(--wood-dark);
+}
+
+.foe small {
+  font: 800 12.5px/1 var(--hud);
+  white-space: nowrap;
+}
+
+.realm-tray .ledger-buttons.one button {
+  grid-column: 1 / -1;
+}
+
+.realm-tray .ledger-buttons.two button {
+  grid-column: span 3;
+}
+
+.realm-tray[data-tray='hall'] .ledger {
+  grid-template-columns: auto 1fr auto 1fr;
+}
+
+/* The News tray. */
+.news-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.realm-tray .news-list .herald {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0;
+  padding: 3px 8px;
+  font: 700 14px/1.2 var(--hud);
+  text-align: left;
+  color: var(--ink);
+  background: rgba(255, 246, 220, 0.45);
+  border: 1px solid rgba(120, 80, 40, 0.35);
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.news-list .seal {
+  flex: none;
+}
+
+.realm-bar *,
+.realm-bottom *,
+.codex * {
+  font-variant-numeric: lining-nums;
+}

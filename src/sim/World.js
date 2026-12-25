@@ -15,7 +15,7 @@ import { aiThink, buildForts, otherTeam, placeFlags, sendSquads, updateLaneSoldi
 import { barracksCap, flagForFort, inTerritory, updateFlags } from './flags.js';
 import { heroFell, heroXp, orderHero, spawnHero, updateHero, updateHeroes, useAbility } from './heroes.js';
 import { campAlarm, campGuardFell, setupCamps, updateCampGuard, updateCamps } from './camps.js';
-import { cancelBounty, canPlaceInRealm, forge, fundBounty, placeBounty, realmHit, realmKill, recruit, setupRealm, updateRealm, updateRealmUnit } from './realm/index.js';
+import { bountyPreview, cancelBounty, canPlaceInRealm, forge, fundBounty, placeBounty, realmHit, realmKill, recruit, setupRealm, updateRealm, updateRealmUnit } from './realm/index.js';
 
 /**
  * The whole game state and rules, with no rendering or DOM dependencies.
@@ -171,6 +171,14 @@ export class World {
   /** Realm: place a bounty flag (see placeBounty in realm/bounties.js). { ok, reason, flag }. */
   placeBounty(spec, gold) {
     return placeBounty(this, spec, gold);
+  }
+
+  /**
+   * Realm: who would take on bounty flag `spec` with `gold` on it, and why the rest wouldn't, before it's placed (see
+   * bountyPreview in realm/heroes.js). Reads only. { takers, refusals }.
+   */
+  previewBounty(spec, gold) {
+    return bountyPreview(this, spec, gold);
   }
 
   /** Realm: add gold to bounty flag `id`. */

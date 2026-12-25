@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { territoryOf } from '../sim/flags.js';
 import { realmThingAt } from '../sim/realm/index.js';
-import { BUILDINGS } from '../sim/config.js';
+import { BUILDINGS, REALM } from '../sim/config.js';
 import { wallSeat } from '../render/wallSeat.js';
 import { createBuildingModel } from '../render/models.js';
 import { underlay } from '../render/Renderer.js';
@@ -20,7 +20,9 @@ const near = (a, b, dist) => Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z)) 
  * planning wall lines, selling, and selecting.
  *
  * mode: null (select), a building type (build), 'sell', 'hero' (Conquest: orders for your hero) or 'bounty' (Realm:
- * place a bounty flag). In a Realm, a tap with no mode picks a hero, outlaw, camp or flag (`realmPick`) for its card.
+ * place a bounty flag, with `bountyGold` on it). In a Realm, a tap with no mode picks a hero, outlaw, camp or flag
+ * (`realmPick`) for its card. A mouse click places a bounty at once; on touch a tap marks where (`pendingBounty`), the
+ * HUD's bounty tray shows who would take it on, and ✓ puts it up.
  *
  * Towers and other single buildings: a mouse click places immediately. On touch the finger moves a
  * pending placement, and the HUD shows ✓/✕ for it once the finger lifts.
@@ -44,6 +46,8 @@ export class BuildController {
     this._touchIds = new Set();
     this._usingTouch = false;
     this.pending = null; // touch placement of a single building awaiting ✓/✕: hovered tile { x, z }
+    this.pendingBounty = null; // Realm, touch: a bounty awaiting ✓/✕: { tile, spec, what } (see _bountySpec)
+    this.bountyGold = REALM.bounty.base; // Realm: the gold a new bounty flag is put up with (the bounty tray's coins)
     this.wallPlan = null; // wall line being planned: { from, to } tiles
     this._mouseWallDrag = false;
     this._finger = null; // screen position of the finger while it's dragging something
@@ -105,6 +109,7 @@ export class BuildController {
     this.setMode(null);
     this.select(null);
     this.realmPick = null;
+    this.bountyGold = REALM.bounty.base;
   }
 
   setMode(mode) {
@@ -114,6 +119,7 @@ export class BuildController {
     }
     this.mode = mode;
     this.pending = null;
+    this.pendingBounty = null;
     this.wallPlan = null;
     this._mouseWallDrag = false;
     // On touch screens one finger pans the camera, except while building or selling, when it places. (Giving your
@@ -201,6 +207,10 @@ export class BuildController {
   }
 
   confirmPending() {
+    if (this.mode === 'bounty' && this.pendingBounty) {
+      this._putUpBounty(this.pendingBounty);
+      return;
+    }
     if (!this._buildMode) return;
     if (this.mode === 'wall') {
       if (this._buildWallPlan()) this.wallPlan = null;
@@ -221,7 +231,22 @@ export class BuildController {
 
   cancelPending() {
     this.pending = null;
+    this.pendingBounty = null;
     this.wallPlan = null;
+  }
+
+  /**
+   * Realm, bounty mode: the target a bounty would go on now (the tile under the mouse, or the one tapped on touch):
+   * { tile, spec, what, flag } (`flag` when it's an existing flag, which a tap tops up), or null.
+   */
+  bountyTarget() {
+    if (this.mode !== 'bounty' || !this.world.realm) return null;
+    if (this._usingTouch) {
+      const p = this.pendingBounty;
+      // (a foe it was on may have fallen meanwhile)
+      return p && (!p.spec.unit || p.spec.unit.alive) ? p : null;
+    }
+    return this.hover ? { tile: this.hover, ...this._bountySpec(this.hover) } : null;
   }
 
   /** Build the current wall plan; returns false (with a toast) if nothing could be built. */
@@ -387,25 +412,42 @@ export class BuildController {
     this.select(b ? b.id : null);
   }
 
-  /** Realm, bounty mode: a flag on the camp or foe at the tile (attack), else on the tile itself (explore). */
+  /** What a bounty at `tile` would be: { spec, what } for a new flag, or { flag } for the flag already there. */
+  _bountySpec(tile) {
+    const thing = realmThingAt(this.world, tile.x + 0.5, tile.z + 0.5);
+    if (thing?.kind === 'lair') return { spec: { kind: 'attack', lair: thing.lair.index }, what: 'the outlaw camp' };
+    if (thing?.kind === 'unit' && thing.unit.team !== 'red') return { spec: { kind: 'attack', unit: thing.unit }, what: thing.unit.realm ? 'an outlaw' : `a ${thing.unit.def.name.toLowerCase()}` };
+    if (thing?.kind === 'flag') return { flag: thing.flag };
+    return { spec: { kind: 'explore', x: tile.x + 0.5, z: tile.z + 0.5 }, what: 'this spot' };
+  }
+
+  /**
+   * Realm, bounty mode: a flag on the camp or foe at the tile (attack), else on the tile itself (explore), with
+   * `bountyGold` on it; a flag already there is topped up. On touch a tap only marks it (pendingBounty) for ✓.
+   */
   _placeBounty(tile) {
     const w = this.world;
-    const thing = realmThingAt(w, tile.x + 0.5, tile.z + 0.5);
-    let spec;
-    let what;
-    if (thing?.kind === 'lair') [spec, what] = [{ kind: 'attack', lair: thing.lair.index }, 'the outlaw camp'];
-    else if (thing?.kind === 'unit' && thing.unit.team !== 'red') [spec, what] = [{ kind: 'attack', unit: thing.unit }, thing.unit.realm ? 'an outlaw' : `a ${thing.unit.def.name.toLowerCase()}`];
-    else if (thing?.kind === 'flag') [spec, what] = [null, null];
-    else [spec, what] = [{ kind: 'explore', x: tile.x + 0.5, z: tile.z + 0.5 }, 'this spot'];
-    if (!spec) {
+    const target = { tile: { ...tile }, ...this._bountySpec(tile) };
+    if (target.flag) {
       // Tapping a flag in bounty mode tops it up.
-      const r = w.fundBounty(thing.flag.id);
+      const r = w.fundBounty(target.flag.id);
       if (!r.ok) this.game.hud?.toast(r.reason, 'warn');
       this.setMode(null);
-      this.pick(r.ok ? thing : null);
+      this.pick(r.ok ? { kind: 'flag', flag: target.flag } : null);
       return;
     }
-    const r = w.placeBounty(spec);
+    if (this._usingTouch) this.pendingBounty = target;
+    else this._putUpBounty(target);
+  }
+
+  /** Put up the bounty flag `target` (from _bountySpec) with `bountyGold` on it, and show its card. */
+  _putUpBounty({ spec, what }) {
+    const w = this.world;
+    if (spec.unit && !spec.unit.alive) {
+      this.pendingBounty = null;
+      return;
+    }
+    const r = w.placeBounty(spec, this.bountyGold);
     if (!r.ok) {
       this.game.hud?.toast(r.reason, 'warn');
       return;
@@ -453,9 +495,8 @@ export class BuildController {
   // While dragging something near the edge of the visible play area, scroll the map that way.
   _edgeScroll(dt) {
     if (!this.draggingPending || !this._finger) return;
-    // The play area runs from below the top corners (health, wave) to above the bottom ones (time controls).
-    const top = document.querySelector('.corner-tl')?.getBoundingClientRect().bottom ?? 0;
-    const bottom = document.querySelector('.corner-bl')?.getBoundingClientRect().top || window.innerHeight;
+    // The play area runs from below the top of the HUD to above its bottom (see HUD.playArea).
+    const { top, bottom } = this.game.hud.playArea();
     const { x, y } = this._finger;
     const push = (dist) => Math.max(0, 1 - dist / EDGE_MARGIN);
     const right = push(window.innerWidth - x) - push(x);
@@ -490,8 +531,11 @@ export class BuildController {
     } else if (this.mode === 'sell' && this.hover) {
       const b = world.buildingAt(this.hover.x, this.hover.z);
       if (world.canSell(b)) this._showFootprint(b.cx, b.cz, b.size, BAD_COLOR);
-    } else if (this.mode === 'bounty' && this.hover && !this._usingTouch) {
-      this._showFootprint(this.hover.x + 0.5, this.hover.z + 0.5, 1, 0xe2b347);
+    } else if (this.mode === 'bounty') {
+      const t = this.bountyTarget();
+      const u = t?.spec?.unit;
+      if (u) this._showFootprint(u.x, u.z, 1, 0xe2b347);
+      else if (t) this._showFootprint(t.tile.x + 0.5, t.tile.z + 0.5, 1, 0xe2b347);
     }
 
     if (this.realmPick && !this.picked) this.pick(null);

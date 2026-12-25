@@ -1,9 +1,8 @@
-import { BUILDINGS, HEROES, REALM, TIMING, TROOPS, UPGRADES } from '../sim/config.js';
+import { BUILDINGS, HEROES, REALM, TROOPS, UPGRADES } from '../sim/config.js';
 import { onPress } from './press.js';
-import { summarizeWave } from '../sim/WaveManager.js';
-import { squadFor } from '../sim/conquest.js';
 import { Minimap } from './Minimap.js';
 import { RealmPanel } from './RealmPanel.js';
+import { RealmHud } from './RealmHud.js';
 
 /** Conquest: a squad (a list of troop types) as words, e.g. "3 Men-at-arms, 1 Bowman". */
 function summarizeSquad(types) {
@@ -32,34 +31,6 @@ const CHRONICLE_LENGTH = 6;
 /** How long the "tap again to send the wave" prompt waits for the second tap (ms). */
 const WAVE_CONFIRM_MS = 4000;
 
-/** A small drawn icon for the Bounty card (Realm): a red flag on a pole over a heap of coins. */
-function bountyIcon() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 96;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#5a3a1e';
-  ctx.fillRect(40, 14, 6, 66);
-  ctx.fillStyle = '#b8352a';
-  ctx.beginPath();
-  ctx.moveTo(46, 16);
-  ctx.lineTo(82, 26);
-  ctx.lineTo(46, 40);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#6b1f16';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  for (const [x, y] of [[30, 76], [56, 78], [44, 66]]) {
-    ctx.fillStyle = '#e2b347';
-    ctx.beginPath();
-    ctx.ellipse(x, y, 14, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#6b4a10';
-    ctx.stroke();
-  }
-  return c.toDataURL('image/png');
-}
-
 /** A small drawn icon for the Sell card: a stack of coins. */
 function sellIcon() {
   const c = document.createElement('canvas');
@@ -82,52 +53,30 @@ function sellIcon() {
 }
 
 /**
- * DOM overlay, styled after docs/reference/ui-style.jpg: framed Town Hall health and gold plaques, a wave
- * sign, tower cards with rendered portraits, cog buttons, the Battle Chronicle log, the Engineer's Codex
- * selection panel, toasts and dialogs.
+ * The DOM overlay: the bands every mode is played with (RealmHud.js: top bar, trays, dock), the Battle Chronicle, the
+ * selected building's card, toasts by herald, and the dialogs.
  */
 export class HUD {
   constructor(game) {
     this.game = game;
     this.minimap = new Minimap(game);
     this.el = {
-      gold: $('gold'),
-      wave: $('wave'),
-      waveNum: $('wave-num'),
-      hallRing: $('hall-ring'),
-      hallPortrait: $('hall-portrait'),
-      waveDial: $('wave-dial'),
-      hallBar: $('hall-bar'),
-      hallHp: $('hall-hp'),
-      phase: $('phase'),
-      nextWave: $('next-wave'),
-      startWave: $('start-wave'),
-      speed: $('speed'),
-      pause: $('pause'),
-      buildbar: $('buildbar'),
       info: $('info'),
-      toasts: $('toasts'),
       gameover: $('gameover'),
       gameoverStats: $('gameover-stats'),
       help: $('help'),
       confirm: $('confirm'),
-      fps: $('fps'),
       confirmLabel: $('confirm-label'),
       buildTag: $('build-tag'),
       confirmYes: $('confirm-yes'),
-      waveProgress: $('wave-progress'),
       chronicle: $('chronicle-list'),
-      pauseIcon: $('pause-icon'),
-      pauseLabel: $('pause-label'),
-      speedIcon: $('speed-icon'),
     };
     this._last = {};
     // Portraits cropped from the baked sprite atlas, so the cards match the battlefield exactly.
     this.icons = Object.fromEntries(Object.keys(BUILDINGS).map((t) => [t, frameToDataURL(game.renderer.atlas, spriteKeys.icon(t))]));
     this.icons.sell = sellIcon();
-    this.icons.bounty = bountyIcon();
     this.realm = new RealmPanel(game, this);
-    // The herald ribbon (a Realm on a small screen): the latest chronicle entry, in place of toasts that vanish.
+    // The herald ribbon: the latest chronicle entry, in place of toasts that vanish.
     this.el.herald = document.createElement('button');
     this.el.herald.type = 'button';
     this.el.herald.id = 'herald';
@@ -136,37 +85,21 @@ export class HUD {
     this.el.herald.innerHTML = '<span class="seal" aria-hidden="true"></span><span class="herald-text"></span>';
     $('hud').appendChild(this.el.herald);
     onPress(this.el.herald, () => this.toggleChronicle());
+    // The bands every mode is played with: the top bar, the trays and the dock (it takes in the herald).
+    this.realmHud = new RealmHud(game, this);
+    this.el.fps = $('fps');
     // A chronicle entry about somewhere: a tap looks there. (Unrolled on a small screen, a tap anywhere else on it
     // rolls it up.)
     onPress($('chronicle'), (e) => {
       const li = e.target.closest?.('li.jump');
-      if (li) game.renderer.focusOn(Number(li.dataset.x), Number(li.dataset.z));
+      if (li) this.lookAt(Number(li.dataset.x), Number(li.dataset.z));
       this.toggleChronicle(false);
     });
 
-    this.buttons = new Map();
-    for (const [type, def] of Object.entries(BUILDINGS)) {
-      if (!def.buildable) continue;
-      this.buttons.set(type, this._makeButton(type, def.name, def.cost, def.hotkey, def.description));
-    }
-    this.buttons.set('bounty', this._makeButton('bounty', 'Bounty', REALM.bounty.base, 'B', 'Place a bounty flag: on an outlaw camp or foe to have it attacked, or on open ground to have it explored.'));
-    this.buttons.set('sell', this._makeButton('sell', 'Sell', null, 'X', 'Click a building to sell it for part of its cost.'));
-    this._layoutWheel();
-    this.setWheelOpen(!this._compact());
-    window.addEventListener('resize', () => this._layoutWheel());
-    onPress($('build-fab'), () => {
-      this.setWheelOpen(!this.wheelOpen);
-      if (!this.wheelOpen) game.build.setMode(null);
-    });
-
-    // Sending a wave early takes two taps, on the cog or the wave dial: the first asks, the second sends it.
+    // Sending a wave early takes two taps on the dial (or in the Wave tray): the first asks, the second sends it.
     this._waveConfirmUntil = 0;
-    onPress(this.el.startWave, () => this.requestEarlyWave());
-    onPress(this.el.waveDial, () => this.requestEarlyWave());
-    onPress(this.el.speed, () => game.cycleSpeed());
     onPress($('hero-btn'), () => this.toggleHeroMode());
     for (const slot of [0, 1]) onPress($(`ability-${slot}`), () => this.useAbility(slot));
-    onPress(this.el.pause, () => game.togglePause());
     onPress($('help-btn'), () => this.toggleHelp());
     onPress($('help-close'), () => this.toggleHelp(false));
     onPress($('help-briefing'), () => {
@@ -175,28 +108,11 @@ export class HUD {
     });
     onPress($('restart'), () => game.newMap());
     onPress($('confirm-yes'), () => game.build.confirmPending());
-    onPress($('confirm-no'), () => game.build.cancelPending());
-  }
-
-  _makeButton(mode, name, cost, hotkey, description) {
-    const btn = document.createElement('button');
-    btn.className = 'build-btn';
-    btn.title = `${name}: ${description}`;
-    btn.setAttribute('aria-label', cost === null ? name : `${name}, ${cost} gold`);
-    const icon = this.icons[mode];
-    btn.innerHTML = `
-      <span class="hotkey">${hotkey}</span>
-      <span class="card-art">${icon ? `<img src="${icon}" alt="" draggable="false" />` : ''}</span>
-      <span class="name">${name}</span>
-      <span class="cost">${cost === null ? 'Sell' : cost}</span>`;
-    onPress(btn, () => {
-      const build = this.game.build;
-      build.setMode(build.mode === mode ? null : mode);
-      // On a phone the wheel folds away once something is picked, to leave the map clear for placing it.
-      if (build.mode && this._compact()) this.setWheelOpen(false);
+    onPress($('confirm-no'), () => {
+      // ✕ takes back what's waiting to be placed; with nothing waiting, it puts the building away.
+      if (game.build.pendingInfo() || game.build.pendingBounty) game.build.cancelPending();
+      else game.build.setMode(null);
     });
-    this.el.buildbar.appendChild(btn);
-    return btn;
   }
 
   /**
@@ -212,7 +128,6 @@ export class HUD {
       return;
     }
     this._waveConfirmUntil = performance.now() + WAVE_CONFIRM_MS;
-    this._last.phase = null; // redraw the prompt now
   }
 
   /** A building's portrait at `stage`, cropped from the atlas (cached). */
@@ -221,75 +136,22 @@ export class HUD {
     return (this.icons[`${type}:${stage}`] ??= frameToDataURL(this.game.renderer.atlas, spriteKeys.icon(type, stage)));
   }
 
-  /** Phones and other narrow screens: the build wheel opens on demand, and a selection replaces the corners. */
+  /** Phones and other narrow screens: a selection's card is a sheet across the bottom. */
   _compact() {
     return window.innerWidth < 900;
-  }
-
-  /** Open or fold the build wheel (the hammer in the bottom-right corner). */
-  setWheelOpen(open) {
-    this.wheelOpen = open;
-    this._fitChronicle();
-    $('build-wheel').classList.toggle('open', open);
-    $('build-fab').setAttribute('aria-expanded', String(open));
-    $('build-fab').setAttribute('aria-label', open ? 'Close the build wheel' : 'Build');
-  }
-
-  /**
-   * Lay the build buttons out on a quarter circle round the hammer, from straight up to straight left, on a radius
-   * that fits them (and the screen).
-   */
-  _layoutWheel() {
-    const shown = [...this.buttons.values()].filter((b) => !b.hidden);
-    const n = shown.length;
-    const size = this._compact() ? 56 : 64;
-    // Far enough out that neighbours (and their cost tags) don't touch: an arc step of about 1.2 medallions. Too many
-    // for one arc on the screen (a Realm's wheel on a phone): two arcs, the inner one a medallion and a bit in.
-    const fit = (count) => ((size * 1.2 * Math.max(1, count - 1)) / (Math.PI / 2)) | 0;
-    const most = Math.min(window.innerWidth - 90, window.innerHeight - 360); // (clear of the chronicle above it)
-    const outer = fit(n) > most ? Math.ceil(n * 0.6) : n;
-    const r = Math.min(fit(outer), most);
-    const arcs = [
-      { items: shown.slice(0, outer), r },
-      { items: shown.slice(outer), r: r - size * 1.3 },
-    ];
-    for (const arc of arcs) {
-      arc.items.forEach((btn, i) => {
-        const a = (Math.PI / 2) * (1 + (arc.items.length > 1 ? i / (arc.items.length - 1) : 0.5)); // 90° (up) to 180° (left)
-        btn.style.width = btn.style.height = `${size}px`;
-        btn.style.transform = `translate(${Math.cos(a) * arc.r - size / 2}px, ${-Math.sin(a) * arc.r - size / 2}px)`;
-      });
-    }
-    this._wheelReach = r + size / 2 + 14; // how far above the hammer the wheel goes (with its cost tags)
-    this._fitChronicle();
-  }
-
-  /** The chronicle (wide screens) stops short of the open build wheel below it: older entries are cut off. */
-  _fitChronicle() {
-    const list = this.el.chronicle;
-    const fab = $('build-fab').getBoundingClientRect();
-    if (!this.wheelOpen || !this._wheelReach || !fab.height) {
-      list.style.maxHeight = '';
-      return;
-    }
-    const top = fab.top + fab.height / 2 - this._wheelReach;
-    list.style.maxHeight = `${Math.max(60, top - list.getBoundingClientRect().top - 16)}px`;
   }
 
   attach(world) {
     this.world = world;
     this.minimap.attach(world);
-    // Only what this mode offers is in the wheel (the Flag Fort in Conquest; guilds, the smithy and bounties in a Realm).
-    for (const [type, btn] of this.buttons) btn.hidden = type === 'bounty' ? !world.realm : BUILDINGS[type] ? !world.offers(type) : false;
     this.realm.attach(world);
     document.body.classList.toggle('realm', Boolean(world.realm));
+    this.realmHud.attach(world);
     this._dusk = false;
     this.el.herald.hidden = true;
     this.toggleChronicle(false);
-    this._layoutWheel();
     this.el.gameover.hidden = true;
     this._last = {};
-    this.el.toasts.replaceChildren();
     this.el.chronicle.replaceChildren();
     const ev = world.events;
     ev.on('waveStarted', ({ wave, sides }) => {
@@ -326,54 +188,6 @@ export class HUD {
 
   update() {
     const w = this.world;
-    const hall = w.townHall;
-    this._set('gold', Math.floor(w.economy.gold));
-    this._set('wave', w.waves.wave);
-    // The wave dial: the coming wave between waves, else the one being fought.
-    this._set('waveNum', String(w.phase === 'build' ? w.waves.wave + 1 : w.waves.wave).padStart(2, '0'));
-    this._set('hallHp', `${Math.ceil(hall.hp)} / ${hall.maxHp}`);
-    const ratio = hall.hp / hall.maxHp;
-    if (this._last.hallRatio !== ratio) {
-      this._last.hallRatio = ratio;
-      this.el.hallBar.style.width = `${ratio * 100}%`;
-      this.el.hallRing.style.setProperty('--hp', ratio.toFixed(3));
-      this.el.hallRing.classList.toggle('low', ratio < 0.3);
-    }
-    // The Town Hall's portrait at its stage.
-    if (this._last.hallStage !== hall.stage) {
-      this._last.hallStage = hall.stage;
-      this.el.hallPortrait.src = this._stageIcon('townHall', hall.stage);
-    }
-
-    let phase = '';
-    let progress = 0;
-    if (w.phase === 'build') {
-      phase = w.realm ? `Day ${w.waves.wave + 1} · night falls in ${Math.ceil(w.phaseTimer)}s` : `Next wave in ${Math.ceil(w.phaseTimer)}s`;
-      const total = w.realm ? (w.waves.wave === 0 ? REALM.firstDay : REALM.day) : w.waves.wave === 0 ? TIMING.firstBuildPhase : TIMING.buildPhase;
-      progress = 1 - w.phaseTimer / total;
-    } else if (w.phase === 'wave') {
-      const remaining = w.enemies.length + w.waves.queue.length;
-      phase = `${remaining} enemies left`;
-      const total = w.waves.current?.entries.length || 1;
-      progress = 1 - remaining / total;
-    } else {
-      phase = 'Fallen';
-    }
-    if (this.game.paused) phase = `Paused · ${phase}`;
-    const confirming = w.phase === 'build' && performance.now() < this._waveConfirmUntil;
-    if (confirming) phase = `Tap again to send wave ${w.waves.wave + 1} now`;
-    this._set('phase', phase);
-    // In a Realm the dial is a sun by day and a moon by night, and counts days.
-    const dial = confirming ? 'Send?' : !w.realm ? 'Wave' : w.phase === 'wave' ? 'Night' : 'Day';
-    if (this._last.confirming !== confirming || this._last.dial !== dial) {
-      this._last.confirming = confirming;
-      this._last.dial = dial;
-      this.el.waveDial.classList.toggle('confirm', confirming);
-      this.el.startWave.classList.toggle('confirm', confirming);
-      this.el.waveDial.classList.toggle('sun', dial === 'Day');
-      this.el.waveDial.classList.toggle('moon', dial === 'Night');
-      $('dial-label').textContent = dial;
-    }
     // Realm: at dusk, the herald cries where the night's army is gathering.
     if (w.realm && w.phase === 'build' && w.phaseTimer <= REALM.dusk && !this._dusk) {
       this._dusk = true;
@@ -381,40 +195,13 @@ export class HUD {
     } else if (w.phase !== 'build') {
       this._dusk = false;
     }
-    const pct = `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%`;
-    if (this._last.progress !== pct) {
-      this._last.progress = pct;
-      this.el.waveProgress.style.width = pct;
-      this.el.waveDial.style.setProperty('--p', parseFloat(pct) / 100);
-      this.el.waveDial.classList.toggle('fighting', w.phase === 'wave');
-    }
-
-    this.el.startWave.hidden = w.phase !== 'build';
-    if (w.mode === 'conquest') {
-      const men = summarizeSquad(squadFor(w.waves.wave + 1));
-      const foe = w.enemyHall;
-      const flags = w.flags.filter((f) => f.owner === 'red').length;
-      this._set('nextWave', w.phase === 'build' ? `Wave ${w.waves.wave + 1}: ${men} from each Barracks · Flags ${flags}/${w.flags.length} · Enemy Town Hall ${Math.ceil(foe.hp)}/${foe.maxHp}` : '');
-    } else if (w.phase === 'build') {
-      const next = w.waves.next;
-      const units = summarizeWave(next).map((u) => `${u.count} ${u.name}`).join(', ');
-      this._set('nextWave', `Wave ${next.wave}: ${units} — from the ${joinSides(next.sides)}`);
-    } else {
-      this._set('nextWave', '');
-    }
-
-    for (const [type, btn] of this.buttons) {
-      const def = BUILDINGS[type];
-      btn.classList.toggle('active', this.game.build.mode === type);
-      btn.classList.toggle('unaffordable', type === 'bounty' ? !w.economy.canAfford(REALM.bounty.base) : !!def && !w.economy.canAfford(def.cost));
-    }
-
     this._updateInfo();
     this._updateHero();
     this.realm.update();
-    this.realm.updateRail();
+    this.realm.updatePings();
+    this.realmHud.update();
     this.minimap.update();
-    this._updateConfirm();
+    this.realmHud.updateConfirm();
     this._updateBuildTag();
     if (!this.el.fps.hidden) {
       this._set('fps', `${this.game.fps} FPS · ${Math.round(this.game.renderer.effectiveScale * 100)}%`);
@@ -432,26 +219,18 @@ export class HUD {
     el.style.transform = `translate(${tag.x + 16}px, ${tag.y + 14}px)`;
   }
 
-  setFpsVisible(visible) {
-    this.el.fps.hidden = !visible;
+  /** Look at map point (x, z), in the middle of the map's clear part (see RealmHud.lookAt). */
+  lookAt(x, z) {
+    this.realmHud.lookAt(x, z);
   }
 
-  // ✓/✕ buttons floating above a pending touch placement.
-  _updateConfirm() {
-    const build = this.game.build;
-    const info = build.pendingInfo();
-    const pos = info && !build.draggingPending ? this.game.renderer.toScreen(info.cx, info.height + 0.8, info.cz) : null;
-    const el = this.el.confirm;
-    el.hidden = !pos;
-    if (!pos) return;
-    const half = el.offsetWidth / 2 || 60;
-    const x = Math.min(window.innerWidth - half - 6, Math.max(half + 6, pos.x));
-    const y = Math.max(130, pos.y - 30);
-    el.style.transform = `translate(${x - half}px, ${y - el.offsetHeight}px)`;
-    this.el.confirmYes.classList.toggle('invalid', !info.ok);
-    this.el.confirmLabel.textContent = info.ok ? info.label : info.reason;
-    this.el.confirmLabel.classList.toggle('bad', !info.ok);
-    this.el.confirmYes.title = info.ok ? 'Place' : info.reason;
+  /** Where the map can be seen between the HUD's top and bottom (for scrolling a placement dragged to an edge). */
+  playArea() {
+    return this.realmHud.playArea();
+  }
+
+  setFpsVisible(visible) {
+    this.el.fps.hidden = !visible;
   }
 
   _set(key, value) {
@@ -501,6 +280,7 @@ export class HUD {
     const rate = (c) => `${(1 / c).toFixed(1)}/s`;
     this.el.info.hidden = false;
     this.el.info.innerHTML = `
+      <span class="sheet-handle" aria-hidden="true"></span>
       <button id="info-close" class="info-close" type="button" aria-label="Close">×</button>
       <div class="codex-body">
         ${icon ? `<img class="codex-art" src="${icon}" alt="" />` : ''}
@@ -528,7 +308,7 @@ export class HUD {
               ? '<span class="maxed">Fully upgraded</span>'
               : ''
         }
-        ${b.hp < b.maxHp ? `<button id="repair-selected" ${fix.ok ? '' : 'disabled'} title="${fix.ok ? 'Repair to full health' : fix.reason}">Repair <i class="coin"></i>${fix.cost}</button>` : ''}
+        ${b.hp < b.maxHp ? `<button id="repair-selected" ${fix.ok ? '' : 'disabled'} title="${fix.ok ? 'Repair to full health' : fix.reason}"><i class="act-icon heal" aria-hidden="true"></i>Repair <i class="coin"></i>${fix.cost}</button>` : ''}
         ${!sellable ? '' : `<button id="sell-selected">Sell <i class="coin"></i>${w.sellValue(b)}</button>`}
       </div>
       ${line.length > 1 ? `<button id="upgrade-line" class="line-btn" ${up.ok ? '' : 'disabled'}>Upgrade the whole line: ${line.length} walls, <i class="coin"></i>${line.length * up.cost}</button>` : ''}
@@ -554,7 +334,7 @@ export class HUD {
     this._last.info = card.key;
     document.body.classList.add('has-selection');
     this.el.info.hidden = false;
-    this.el.info.innerHTML = `<button id="info-close" class="info-close" type="button" aria-label="Close">×</button>${card.html}`;
+    this.el.info.innerHTML = `<span class="sheet-handle" aria-hidden="true"></span><button id="info-close" class="info-close" type="button" aria-label="Close">×</button>${card.html}`;
     onPress($('info-close'), () => this.game.build.pick(null));
     card.bind();
   }
@@ -583,10 +363,8 @@ export class HUD {
   /** Conquest: the hero cog (portrait, level, health, or when they're back) and their two abilities' rest. */
   _updateHero() {
     const w = this.world;
+    if (w.mode !== 'conquest') return;
     const heroBtn = $('hero-btn');
-    const show = w.mode === 'conquest';
-    heroBtn.hidden = $('ability-0').hidden = $('ability-1').hidden = !show;
-    if (!show) return;
     const h = w.heroes.red;
     const kind = w.heroKinds.red;
     if (this._heroKind !== kind) {
@@ -639,6 +417,7 @@ export class HUD {
 
   onModeChanged() {
     this._last.info = null;
+    this.realmHud.sync();
   }
 
   onSelectionChanged() {
@@ -646,25 +425,17 @@ export class HUD {
   }
 
   /**
-   * Report an event: a short toast (shown on small screens) and an entry in the Battle Chronicle. `kind` is its
-   * severity ('good', 'info', 'warn' or 'danger': a gold, grey, amber or red seal); `at` ({ x, z }), where it happened
-   * (a tap on its chronicle entry looks there). In a Realm on a small screen, the herald ribbon shows it instead.
+   * Report an event: an entry in the Battle Chronicle, cried by the herald. `kind` is its severity ('good', 'info',
+   * 'warn' or 'danger': a gold, grey, amber or red seal); `at` ({ x, z }), where it happened (a tap on its chronicle
+   * entry looks there).
    */
   toast(message, kind = 'info', at = null) {
     this.chronicle(message, kind, at);
-    if (this.world?.realm) return; // (the herald ribbon has it; see chronicle)
-    const el = document.createElement('div');
-    el.className = `toast ${kind}`;
-    el.textContent = message;
-    this.el.toasts.appendChild(el);
-    while (this.el.toasts.children.length > 4) this.el.toasts.firstChild.remove();
-    setTimeout(() => el.classList.add('fade'), 2600);
-    setTimeout(() => el.remove(), 3200);
   }
 
   /**
-   * An entry in the Battle Chronicle only (no toast), sealed by `kind` (see toast). The same news twice running is
-   * one entry with a count ("×3"). In a Realm it's also cried by the herald ribbon (small screens).
+   * An entry in the Battle Chronicle, sealed by `kind` (see toast). The same news twice running is
+   * one entry with a count ("×3"). The herald cries it.
    */
   chronicle(message, kind = 'info', at = null) {
     const list = this.el.chronicle;
@@ -686,10 +457,10 @@ export class HUD {
       list.prepend(li);
       while (list.children.length > CHRONICLE_LENGTH) list.lastChild.remove();
     }
-    if (this.world?.realm) this._cry(list.firstElementChild);
+    this._cry(list.firstElementChild);
   }
 
-  /** The herald ribbon (a Realm, small screens): the latest news, sealed; a tap unrolls the chronicle. */
+  /** The herald: the latest news, sealed; a tap unrolls the chronicle. Over an open tray only what's urgent is cried. */
   _cry(li) {
     const herald = this.el.herald;
     herald.className = `herald ${['good', 'info', 'warn', 'danger'].find((k) => li.classList.contains(k)) ?? 'info'}`;
@@ -698,6 +469,8 @@ export class HUD {
     herald.classList.remove('cried');
     void herald.offsetWidth; // (restart the flourish)
     herald.classList.add('cried');
+    clearTimeout(this._cryTimer);
+    this._cryTimer = setTimeout(() => herald.classList.remove('cried'), 3500);
   }
 
   /** Unroll (or roll up) the chronicle as a sheet over the bottom of the screen (small screens). */
@@ -706,13 +479,11 @@ export class HUD {
   }
 
   setSpeed(speed) {
-    this.el.speedIcon.textContent = `${speed}×`;
+    this.realmHud.setSpeed(speed);
   }
 
   setPaused(paused) {
-    this.el.pauseIcon.textContent = paused ? '▶' : '❚❚';
-    this.el.pauseLabel.textContent = paused ? 'Resume' : 'Pause';
-    this.el.pause.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+    this.realmHud.setPaused(paused);
   }
 
   toggleHelp(force) {

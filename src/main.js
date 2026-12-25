@@ -1,4 +1,5 @@
 import './style.css';
+import './storybook.css';
 import { createWorld, Game, readMapOptions } from './game/Game.js';
 import { LoadingScreen, painted } from './ui/LoadingScreen.js';
 import { showEarlyMenu } from './ui/MainMenu.js';

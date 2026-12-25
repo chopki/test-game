@@ -2,6 +2,7 @@ import { BUILDINGS, REALM } from '../sim/config.js';
 import { lairMen } from '../sim/realm/lairs.js';
 import { seenAt } from '../sim/realm/fog.js';
 import { heroesOf, intentOf, recruitCheck } from '../sim/realm/heroes.js';
+import { GOAL_ICONS, heroPortrait } from './gameArt.js';
 import { forgeCheck } from '../sim/realm/index.js';
 import { frameToDataURL } from '../render/spriteBaker.js';
 import { spriteKeys } from '../render/spriteCatalog.js';
@@ -43,13 +44,7 @@ export class RealmPanel {
     document.getElementById('hud').prepend(this.tags);
     this._tagEls = new Map();
     this._portraits = {};
-    // The hero rail: a portrait for each hero (health ring, level), down the left; a tap looks at them and opens
-    // their card.
-    this.rail = document.createElement('nav');
-    this.rail.className = 'hero-rail';
-    this.rail.setAttribute('aria-label', 'Your heroes');
-    document.getElementById('hud').appendChild(this.rail);
-    this._railKey = '';
+    this.trouble = []; // trouble out of sight, worst first (RealmHud's bell counts it)
     // Arrows at the edge of the screen towards trouble out of sight (raiders, a hero in flight); a tap looks there.
     this.pings = document.createElement('div');
     this.pings.className = 'realm-pings';
@@ -67,10 +62,9 @@ export class RealmPanel {
     this.world = world;
     this.tags.replaceChildren();
     this._tagEls.clear();
-    this.tags.hidden = this.rail.hidden = this.pings.hidden = !world.realm;
-    this.rail.replaceChildren();
+    this.tags.hidden = this.pings.hidden = !world.realm;
     this.pings.replaceChildren();
-    this._railKey = '';
+    this.trouble = [];
     this.dawn.hidden = true;
     document.body.classList.remove('realm-night');
     if (!world.realm) return;
@@ -137,7 +131,7 @@ export class RealmPanel {
       show(`f${f.id}`, f.kind === 'explore' ? 'flag explore' : 'flag', tag.x, tag.y, tag.z, (el) => {
         if (el.dataset.key === key) return;
         el.dataset.key = key;
-        el.innerHTML = `${f.gold}<span class="pips">${pips.map((h) => `<i style="background:${GUILD_COLOURS[h.cls]}"></i>`).join('')}</span>`;
+        el.innerHTML = `<b>${f.gold}</b><span class="pips">${pips.map((h) => `<i style="background:${GUILD_COLOURS[h.cls]}"></i>`).join('')}</span>`;
       });
     }
     const speaking = w.realm.heroes
@@ -205,7 +199,8 @@ export class RealmPanel {
         show(`g${h.id}`, 'glyph', h.x, h.def.height * 1.3 + 0.35, h.z, (el) => {
           if (el.dataset.kind === kind) return;
           el.dataset.kind = kind;
-          el.textContent = GLYPHS[kind];
+          if (GOAL_ICONS[kind]) el.innerHTML = `<img src="${GOAL_ICONS[kind]}" alt="" draggable="false" />`;
+          else el.textContent = GLYPHS[kind];
           el.style.setProperty('--guild', GUILD_COLOURS[h.cls]);
         });
       }
@@ -218,6 +213,11 @@ export class RealmPanel {
   }
 
   // ---------------------------------------------------------------- cards
+
+  /** A hero's painted portrait (see gameArt.js), or its sprite where its class has none yet. */
+  _heroPortrait(h) {
+    return heroPortrait(h) ?? this._portrait(h.type);
+  }
 
   _portrait(type) {
     return (this._portraits[type] ??= frameToDataURL(this.game.renderer.atlas, spriteKeys.enemy(type, Math.PI / 4, true, 'walk', 0, 'red')));
@@ -245,7 +245,7 @@ export class RealmPanel {
     const html = `
       <div class="realm-doc commission" style="--guild:${cls.colour}">
         <div class="codex-body">
-          <img class="doc-portrait" src="${this._portrait(h.type)}" alt="" />
+          <img class="doc-portrait${heroPortrait(h) ? ' painted' : ''}" src="${this._heroPortrait(h)}" alt="" />
           <div>
             <h3>${esc(h.name)}</h3>
             <p class="realm-sub">Level ${h.level} ${cls.name}</p>
@@ -263,8 +263,8 @@ export class RealmPanel {
         <dt>Tax paid</dt><dd><i class="coin"></i>${h.taxPaid}</dd>
         <dt>Next level</dt><dd>${next === undefined ? 'Highest' : `${Math.floor(h.xp)} / ${next} XP`}</dd>
       </dl>
-      <div class="codex-actions"><button id="realm-follow">Look</button></div>`;
-    return { key, html, bind: () => onPress(document.getElementById('realm-follow'), () => this.game.renderer.focusOn(h.x, h.z)) };
+      <div class="codex-actions"><button id="realm-follow"><i class="act-icon look" aria-hidden="true"></i>Look</button></div>`;
+    return { key, html, bind: () => onPress(document.getElementById('realm-follow'), () => this.hud.lookAt(h.x, h.z)) };
   }
 
   _lairCard(lair) {
@@ -325,7 +325,7 @@ export class RealmPanel {
     // The notice itself, under its seal.
     const html = `
       <div class="realm-doc notice ${f.kind}">
-        <span class="doc-seal">${f.gold}</span>
+        <span class="doc-seal"><b>${f.gold}</b></span>
         <div class="codex-body">
           <div>
             <h3>${what}</h3>
@@ -398,54 +398,27 @@ export class RealmPanel {
       night.fallen.length ? `<span class="lost">Fell in the dark: ${esc(names(night.fallen))}</span>` : 'Not one hero fell',
       razed ? `Outlaw camps burnt: ${razed}` : null,
     ].filter(Boolean);
-    this.dawn.innerHTML = `<h3>Dawn of day ${wave + 1}</h3><ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul><small>Tap to put away</small>`;
+    this.dawn.innerHTML = `<span class="dawn-banner" aria-hidden="true"></span><h3>Dawn of day ${wave + 1}</h3><ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul><small>Tap to put away</small>`;
     this.dawn.hidden = false;
     clearTimeout(this._dawnTimer);
     this._dawnTimer = setTimeout(() => (this.dawn.hidden = true), 9000);
   }
 
-  // ---------------------------------------------------------------- the hero rail and edge pings
+  // ---------------------------------------------------------------- edge pings
 
-  /** Each frame (from HUD.update): the hero rail and the edge arrows. */
-  updateRail() {
+  /**
+   * Each frame (from HUD.update): arrows at the edge of the map's clear middle (between the top bar and the bottom
+   * band) towards trouble out of sight; `trouble` keeps the list, worst first, for the bell.
+   */
+  updatePings() {
     const w = this.world;
     if (!w?.realm) return;
-    const heroes = w.realm.heroes.filter((h) => h.alive);
-    const key = heroes.map((h) => `${h.id}:${h.level}`).join(',');
-    if (key !== this._railKey) {
-      this._railKey = key;
-      this.rail.replaceChildren(
-        ...heroes.map((h) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'rail-hero';
-          b.dataset.id = h.id;
-          b.style.setProperty('--guild', GUILD_COLOURS[h.cls]);
-          b.setAttribute('aria-label', `${h.name}, level ${h.level} ${REALM.classes[h.cls].name}`);
-          b.innerHTML = `<img src="${this._portrait(h.type)}" alt="" draggable="false" /><span class="rail-level">${h.level}</span>`;
-          onPress(b, () => {
-            this.game.renderer.focusOn(h.x, h.z);
-            this.game.build.pick({ kind: 'hero', unit: h });
-          });
-          return b;
-        }),
-      );
-    }
-    const picked = this.game.build.picked?.unit;
-    for (const b of this.rail.children) {
-      const h = heroes.find((x) => x.id === Number(b.dataset.id));
-      if (!h) continue;
-      b.style.setProperty('--hp', (h.hp / h.maxHp).toFixed(2));
-      b.classList.toggle('inside', h.inside > 0);
-      b.classList.toggle('fleeing', h.goal?.kind === 'flee');
-      b.classList.toggle('active', picked === h);
-    }
-    this._updatePings(w);
-  }
-
-  _updatePings(w) {
     const r = this.game.renderer;
-    const rect = r.canvas.getBoundingClientRect();
+    const canvas = r.canvas.getBoundingClientRect();
+    const area = this.hud.playArea();
+    const rect = { left: canvas.left, right: canvas.right, top: Math.max(canvas.top, area.top), bottom: Math.min(canvas.bottom, area.bottom) };
+    rect.width = rect.right - rect.left;
+    rect.height = Math.max(80, rect.bottom - rect.top);
     const margin = 30;
     const trouble = [];
     for (const t of w.troops) {
@@ -466,6 +439,7 @@ export class RealmPanel {
       shown.push({ ...p, sx: cx + dx * k, sy: cy + dy * k, angle: Math.atan2(dy, dx), d: Math.hypot(dx, dy) });
     }
     shown.sort((a, b) => (a.kind === 'danger' ? 0 : 1) - (b.kind === 'danger' ? 0 : 1) || a.d - b.d);
+    this.trouble = shown;
     // Close arrows merge into one.
     const kept = [];
     for (const p of shown) if (kept.length < PINGS && !kept.some((q) => Math.hypot(q.sx - p.sx, q.sy - p.sy) < 56)) kept.push(p);
@@ -474,7 +448,7 @@ export class RealmPanel {
       b.type = 'button';
       b.className = 'realm-ping';
       b.innerHTML = '<span class="ping-arrow"></span>';
-      onPress(b, () => this.game.renderer.focusOn(Number(b.dataset.x), Number(b.dataset.z)));
+      onPress(b, () => this.hud.lookAt(Number(b.dataset.x), Number(b.dataset.z)));
       this.pings.appendChild(b);
     }
     [...this.pings.children].forEach((b, i) => {
