@@ -1,6 +1,6 @@
 import { BUILDINGS, REALM } from '../sim/config.js';
 import { intentOf } from '../sim/realm/heroes.js';
-import { GOAL_ICONS, HUD_ART, ICONS, SPELL_ART, cardArt, heroPortrait } from './gameArt.js';
+import { GOAL_ICONS, HUD_ART, ICONS, SPELL_ART, heroPortrait } from './gameArt.js';
 import { onPress } from './press.js';
 
 /**
@@ -200,7 +200,7 @@ export class RealmHud {
     if (!on) return;
     // Fetch the trays' pictures now, so a tray opened for the first time isn't drawn without them.
     if (!this._preloaded) {
-      this._preloaded = Object.values(HUD_ART).map((url) => Object.assign(new Image(), { src: url }));
+      this._preloaded = [HUD_ART, ICONS, SPELL_ART].flatMap(Object.values).map((url) => Object.assign(new Image(), { src: url }));
     }
     world.events.on('goldChanged', ({ delta, reason }) => {
       if (delta > 0 && reason !== 'refund') this._income.push({ t: world.time, gold: delta });
@@ -464,7 +464,7 @@ export class RealmHud {
     const key = [m, this.group, groups.map((g) => g.key).join(','), group.types.map((t) => BUILDINGS[t].cost <= gold).join(''), hint].join('|');
     const card = (type) => {
       const d = BUILDINGS[type];
-      const art = cardArt(type) ?? this.hud._stageIcon(type, 1);
+      const art = this.hud._stageIcon(type, 1); // (its baked portrait, so a card shows the building as it stands)
       const cat = CATEGORY[type];
       return `<button type="button" class="tray-card${m === type ? ' active' : ''}${d.cost > gold ? ' poor' : ''}" data-act="build" data-type="${type}" aria-pressed="${m === type}" aria-label="${esc(d.name)}, ${d.cost} gold" title="${esc(d.name)}: ${esc(d.description)}">
         ${cat ? `<img class="card-cat" src="${HUD_ART[`ui-cat-${cat}`]}" alt="" draggable="false" />` : ''}

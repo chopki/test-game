@@ -387,8 +387,10 @@ Stages 1–3 of that plan are on the roadmap.
 A Realm's interface follows Gemini's mobile redesign ("Option 2", in the Drive folder Game → Mobile UI Redesign –
 Assets & Plan): read at the top (a parchment bar with the Hall's crest, the sun-and-moon day dial and the treasury),
 a clear map in the middle, act at the bottom (the herald line, a tray, and a dock of Build, Bounty, Spells, Heroes and
-Realm). Its frames, medallions and badges are Gemini's, painted to the house palette: ink #2A1F15, parchment
-#E6CDA9, bronze #9A7440, gold #E2B461, madder red #9E3A2E, guild green #4F7A3A, arcanist violet #4B3F63. Body text is
+Realm). Its frames, medallions, badges and icons, and those of every other
+mode, are drawn in code (`scripts/ui-art/`) in the models' storybook style: thick brown ink outlines, light from the
+top left and a hatched darker edge, in the models' own woods, brass, parchment and enamel colours, with each shape bold
+enough to read at 34 pixels. Build cards show the building's baked sprite. Body text is
 at least 13 points and buttons at least 44, so it plays with one thumb.
 
 ![Art style reference](reference/art-style.jpg)

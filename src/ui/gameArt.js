@@ -1,6 +1,7 @@
 /**
- * The painted 2D art made in Gemini from the prompt pack in art/gemini/ and imported by scripts/import-gemini-art.py
- * into src/assets/ui/: hero portraits and interface icons, looked up by their entry ID (`hp-ranger-2`, `in-fight`).
+ * The painted 2D art in src/assets/ui/, looked up by entry ID (`hp-ranger-2`, `in-fight`). The icons, spells and
+ * interface pieces are drawn in code, in the models' own style and colours (scripts/ui-art/, `npm run ui-art`); the
+ * hero portraits, crest and landscapes came from the prompt pack in art/gemini/ (scripts/import-gemini-art.py).
  * Vite bundles only the files something here (or the CSS) actually uses.
  */
 const byId = (files) => Object.fromEntries(Object.entries(files).map(([path, url]) => [path.split('/').pop().replace(/\.\w+$/, ''), url]));
@@ -14,11 +15,6 @@ export const ICONS = byId(import.meta.glob('../assets/ui/icons/*.webp', { eager:
 export const HUD_ART = byId(import.meta.glob('../assets/ui/hud/*.webp', { eager: true, query: '?url', import: 'default' }));
 /** Spell icons by ID (sp-*). */
 export const SPELL_ART = byId(import.meta.glob('../assets/ui/spells/*.webp', { eager: true, query: '?url', import: 'default' }));
-/** The build tray's painted pictures by ID (ui-card-*). */
-const CARD_ART = byId(import.meta.glob('../assets/ui/cards/*.webp', { eager: true, query: '?url', import: 'default' }));
-/** A building type's painted build-tray picture (ui-card-…), or undefined if it has none. */
-export const cardArt = (type) => CARD_ART[`ui-card-${type.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`];
-
 /** Each Realm class's portraits (REALM.classes key → the ID's class part). */
 const CLASS_ART = { manAtArms: 'man-at-arms', ranger: 'ranger', rogue: 'rogue' };
 /** The portraits of women, and the names in REALM.names that are women's, so a hero's face fits their name. */

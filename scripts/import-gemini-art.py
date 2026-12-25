@@ -23,6 +23,9 @@ says what it is and where it goes:
   ui-btn-{confirm-check,cancel-cross,pause,play,wax-primary,leather-secondary}
   ui-card-*                  build-tray pictures  src/assets/ui/cards/<id>.webp, 256 px, cut out and trimmed
 
+The icons, spells and HUD pieces now in the game are drawn in code instead (scripts/ui-art/): importing those IDs would
+overwrite them. The hero portraits, crest, landscapes and app icon are still the ones from here.
+
 Cut-outs: Gemini paints them on flat magenta (#FF00FF). The background is the magenta region joined to the image's
 edge (plus large, clean enclosed pockets, such as the gap under an arm); its edge pixels get partial alpha from how
 magenta they are, and the magenta is taken back out of their colour so no pink fringe is left.
