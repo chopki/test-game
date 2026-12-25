@@ -4,75 +4,78 @@
 
 [36mvite v5.4.21 [32mbuilding for production...[36m[39m
 transforming...
-[32m✓[39m 181 modules transformed.
+[32m✓[39m 185 modules transformed.
 rendering chunks...
 computing gzip size...
+[2mdist/[22m[2massets/[22m[32mui-cat-defence-si7w0DUb.webp            [39m[1m[2m    4.28 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-cat-stealth-BBvXBH9I.webp            [39m[1m[2m    4.32 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-top-wave-wedge-BmGLJuSB.webp         [39m[1m[2m    4.50 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-icon-eye-look-BpXO45dq.webp          [39m[1m[2m    4.79 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mbk-fear-DZUIOpgP.webp                   [39m[1m[2m    5.02 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-herald-scroll-end-Dxslaalt.webp      [39m[1m[2m    5.10 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mbk-attack-CLDbNH2W.webp                 [39m[1m[2m    5.12 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-spells-DWbuve3i.webp             [39m[1m[2m    5.13 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32min-flee-D8TPb7Ba.webp                   [39m[1m[2m    5.15 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mres-heart-lLSoCrXY.webp                 [39m[1m[2m    5.20 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-rail-wood-BFAJKZlG.webp              [39m[1m[2m    5.22 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32min-bounty-CX2COsmL.webp                 [39m[1m[2m    5.41 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32msp-lightning-DIwUPX50.webp              [39m[1m[2m    5.58 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mbk-defend-DXwybvld.webp                 [39m[1m[2m    5.67 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-icon-gear-4aIiAGti.webp              [39m[1m[2m    5.81 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-realm-BBuMw_Ef.webp              [39m[1m[2m    5.83 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-bounty-3y2ON0SN.webp             [39m[1m[2m    6.00 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32min-shop-BDaCI27n.webp                   [39m[1m[2m    6.04 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-dock-slot-frame-DnEMwBfS.webp        [39m[1m[2m    6.05 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mbk-explore-eCS9HHbP.webp                [39m[1m[2m    6.21 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-cat-economy-D-FiVHzD.webp            [39m[1m[2m    6.30 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-frame-panel-Dq17EahW.webp            [39m[1m[2m    6.30 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-tray-tab-idle-B_k0cOXA.webp          [39m[1m[2m    6.24 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mres-bell-IOADWoal.webp                  [39m[1m[2m    6.38 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32min-fight-CPDfAfHb.webp                  [39m[1m[2m    6.38 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-cat-stealth-C5uYJ4d4.webp            [39m[1m[2m    6.39 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32min-home-DUgYzYVn.webp                   [39m[1m[2m    6.39 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-tray-tab-pill-BmKw8b8A.webp          [39m[1m[2m    6.40 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mseal-neutral-DrG6fcsZ.webp              [39m[1m[2m    6.42 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-build-CkH-TeRA.webp              [39m[1m[2m    6.45 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-sheet-handle-DSEPCOq5.webp           [39m[1m[2m    6.47 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-cat-defence-hTnIZnJy.webp            [39m[1m[2m    6.60 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-heroes-DvmM8TCU.webp             [39m[1m[2m    6.50 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-cat-melee-BkLcVkQI.webp              [39m[1m[2m    6.51 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-build-DedhN9J0.webp              [39m[1m[2m    6.63 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-plaque-day-BSH1fsUx.webp             [39m[1m[2m    6.66 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mseal-threat-DDQAKZam.webp               [39m[1m[2m    6.68 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32msp-call-to-arms-BbtaMHPi.webp           [39m[1m[2m    6.73 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-dock-slot-frame-BdSkPxrq.webp        [39m[1m[2m    6.74 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-frame-panel-B0bcYIRe.webp            [39m[1m[2m    6.77 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-cat-economy-mrfjvXxL.webp            [39m[1m[2m    6.79 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-filter-all-8AROidAO.webp             [39m[1m[2m    6.80 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-leather-secondary-DdKmXY69.webp  [39m[1m[2m    6.86 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32msp-royal-decree-CeDRaYIx.webp           [39m[1m[2m    6.88 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-cat-melee-MgQlZ-OR.webp              [39m[1m[2m    6.91 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-filter-rogues-DsnXeSLk.webp          [39m[1m[2m    6.92 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-cat-ranged-JJKz5tdb.webp             [39m[1m[2m    6.94 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-filter-warriors-CfM4hFJK.webp        [39m[1m[2m    6.98 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mseal-bad-BiiBMzrW.webp                  [39m[1m[2m    6.99 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32min-greed-B7rapljC.webp                  [39m[1m[2m    7.28 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-top-crest-shield-Dn9q9FLG.webp       [39m[1m[2m    7.31 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-heroes-CXLo76Tw.webp             [39m[1m[2m    7.32 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mres-gold-6LOPrU7c.webp                  [39m[1m[2m    7.46 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-top-crest-shield-BzZQWWt4.webp       [39m[1m[2m    7.43 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-chip-gold-blank-D8vlhEGj.webp        [39m[1m[2m    7.50 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-tray-tab-pill-Z8mkazCt.webp          [39m[1m[2m    7.52 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32msp-rage-Bv2vlX33.webp                   [39m[1m[2m    7.53 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mseal-good-Bf_DpW2i.webp                 [39m[1m[2m    7.57 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-rail-wood-DQPl_rtT.webp              [39m[1m[2m    7.59 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-dock-slot-active-BudFhLA8.webp       [39m[1m[2m    7.61 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-filter-rangers-B6zj_grC.webp         [39m[1m[2m    7.66 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32msp-rain-of-arrows-CufLzbyA.webp         [39m[1m[2m    7.71 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-realm-B2m_GkRg.webp              [39m[1m[2m    7.91 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-bounty-BbgZFWz4.webp             [39m[1m[2m    7.99 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-cat-ranged-BAMN0TqB.webp             [39m[1m[2m    8.03 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32min-explore-C30Mpuz1.webp                [39m[1m[2m    8.20 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-medal-frame-CWudHRqe.webp            [39m[1m[2m    8.31 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-dock-slot-active-DxDOYUxp.webp       [39m[1m[2m    8.36 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-round-R_ZYMchw.webp              [39m[1m[2m    8.40 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mres-day-dial-DUZntSIY.webp              [39m[1m[2m    8.76 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-btn-cog-DPI7PHQh.webp                [39m[1m[2m    8.84 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-play-C8CYgIci.webp               [39m[1m[2m    8.87 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-btn-cog-red-DJBqM-Z9.webp            [39m[1m[2m    8.94 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-round-DShiUhcj.webp              [39m[1m[2m    9.03 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-pause-C0M1g4yA.webp              [39m[1m[2m    9.02 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mres-gold-B-ZXgSxv.webp                  [39m[1m[2m    9.14 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32msp-sanctuary-VelF3ps6.webp              [39m[1m[2m    9.14 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-badge-accept-CfvYs6Yz.webp           [39m[1m[2m    9.21 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-play-CmUfPVHo.webp               [39m[1m[2m    9.39 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-pause-GBrn8aTs.webp              [39m[1m[2m    9.51 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-badge-decline-OWblth_p.webp          [39m[1m[2m    9.69 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-confirm-check-Bc19wGVY.webp      [39m[1m[2m    9.72 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-cancel-cross-CiQTrY7v.webp       [39m[1m[2m   10.07 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-leather-secondary-DxnRx9UZ.webp  [39m[1m[2m   10.33 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-badge-accept-C-McnUR8.webp           [39m[1m[2m    9.15 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-badge-decline-Dqx5Z2PJ.webp          [39m[1m[2m    9.54 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-ring-iron-CM5IRcak.webp              [39m[1m[2m   10.48 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-paper-Bc2h9cbr.webp              [39m[1m[2m   11.10 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-btn-wax-primary-Bvdgo9Iv.webp        [39m[1m[2m   12.16 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-tray-card-frame-Clky655m.webp        [39m[1m[2m   12.95 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-wax-primary-cIISbB3h.webp        [39m[1m[2m   11.43 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-tray-card-active-CToVpTH6.webp       [39m[1m[2m   11.62 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-paper-CN0y5HKK.webp              [39m[1m[2m   11.73 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-plank-BYXXD_Vk.webp                  [39m[1m[2m   11.99 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-tray-card-frame-BSckoYjV.webp        [39m[1m[2m   13.02 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mhp-rogue-2-CxB1IZZy.webp                [39m[1m[2m   13.23 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-btn-spells-BE7YFwqQ.webp             [39m[1m[2m   13.28 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32msp-heal-B0peRKQ5.webp                   [39m[1m[2m   13.86 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32msp-resurrect-DbPTds2s.webp              [39m[1m[2m   13.99 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mhp-rogue-1-YfhrRII5.webp                [39m[1m[2m   14.20 kB[22m[1m[22m
@@ -92,19 +95,18 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[32mhp-ranger-1-Db-SFkY0.webp               [39m[1m[2m   17.92 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mhp-rogue-4-DyjOdcUe.webp                [39m[1m[2m   18.08 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mhp-barbarian-1-CrNFzvzw.webp            [39m[1m[2m   19.54 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mui-top-day-dial-DaUwvTYe.webp           [39m[1m[2m   19.64 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mhp-wizard-1-CytS-O5Y.webp               [39m[1m[2m   20.68 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-plank-D6F8c9RK.webp                  [39m[1m[2m   21.93 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mhp-druid-1-aJojTcbL.webp                [39m[1m[2m   22.50 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mui-top-day-dial-BXPoXKxh.webp           [39m[1m[2m   24.56 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mapp-icon-180-C4nlkBgU.png               [39m[1m[2m   42.29 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mapp-icon-192-DeF6BPxj.png               [39m[1m[2m   47.93 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mui-crest-DjVYblC5.webp                  [39m[1m[2m   77.77 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mart-dawn-banner-J2RRnCva.webp           [39m[1m[2m  119.31 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[35mindex-Oej-OAlG.css                      [39m[1m[2m   86.51 kB[22m[1m[22m[2m │ gzip:  31.41 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-DFD1H2dE.js                       [39m[1m[33m1,075.62 kB[39m[22m[2m │ gzip: 329.32 kB[22m
+[2mdist/[22m[2massets/[22m[35mindex-YGxe0IKu.css                      [39m[1m[2m   95.75 kB[22m[1m[22m[2m │ gzip:  35.52 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-C0xoAA6r.js                       [39m[1m[33m1,074.03 kB[39m[22m[2m │ gzip: 328.09 kB[22m
 [33m
 (!) Some chunks are larger than 800 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
-[32m✓ built in 2.30s[39m
+[32m✓ built in 2.96s[39m
