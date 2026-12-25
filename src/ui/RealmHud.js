@@ -393,7 +393,7 @@ export class RealmHud {
     this._set('rb-gold', String(Math.floor(w.economy.gold)));
     // What came into the treasury in the last minute (taxes, the crown's reward at dawn, sales).
     while (this._income.length && this._income[0].t < w.time - 60) this._income.shift();
-    const income = this._income.reduce((s, x) => s + x.gold, 0);
+    const income = Math.round(this._income.reduce((s, x) => s + x.gold, 0)); // (Conquest's gold trickles in by fractions)
     this._set('rb-income', income > 0 ? `(+${income}/min)` : '');
 
     // The dial, half a disc: by day the hand sweeps the sun's side (the left, up to the top); by night, the moon's.

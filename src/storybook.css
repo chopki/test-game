@@ -20,6 +20,15 @@
   --dock-h: calc(80px + env(safe-area-inset-bottom, 0px));
 }
 
+/* (Alegreya's figures hang below the line unless told otherwise.) */
+body {
+  font-variant-numeric: lining-nums;
+}
+
+#hud button {
+  font-variant-numeric: inherit;
+}
+
 /* ------------------------------------------------------------------ panels, dialogs and cards: parchment in a carved frame */
 
 .panel.dialog,
@@ -1276,4 +1285,10 @@ body.bands.tray-open .champion {
 
 .news-list .seal {
   flex: none;
+}
+
+.realm-bar *,
+.realm-bottom *,
+.codex * {
+  font-variant-numeric: lining-nums;
 }
