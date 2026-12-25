@@ -243,6 +243,36 @@ describe('bounties', () => {
     expect(world.realm.bounties).toEqual([]);
   });
 
+  it('a preview says who would take a flag on before it is placed, and why the others would not, without changing anything', () => {
+    const world = realm(1);
+    const { heroes: party } = heroes(world, 2);
+    for (const x of party) x.mods.range = 1; // (no homebody to find the camp too far)
+    world.realm.fog.seen.fill(1);
+    for (const l of world.realm.lairs) l.discovered = true;
+    const h = world.townHall;
+    const gold = world.economy.gold;
+    // Somewhere near, for a fat purse: both would go.
+    const near = world.previewBounty({ kind: 'explore', x: h.cx + 4.5, z: h.cz + 0.5 }, 200);
+    expect(near.takers.map((x) => x.id).sort()).toEqual(party.map((x) => x.id).sort());
+    expect(near.refusals).toEqual([]);
+    // A strong camp for a few coins: too dangerous for them all, each with their reason.
+    const lair = world.realm.lairs[0];
+    lair.level = REALM.lairs.maxLevel;
+    for (const m of lairMen(world, lair)) m.hp = m.maxHp = 2000;
+    const camp = world.previewBounty({ kind: 'attack', lair: lair.index }, REALM.bounty.base);
+    expect(camp.takers).toEqual([]);
+    expect(camp.refusals.map((r) => r.why)).toEqual(['too dangerous', 'too dangerous']);
+    // Nothing was placed or paid for.
+    expect(world.realm.bounties).toEqual([]);
+    expect(world.economy.gold).toBe(gold);
+  });
+
+  it('the stakes a new flag can be put up with start at the base bounty and rise', () => {
+    const { stakes, base } = REALM.bounty;
+    expect(stakes[0]).toBe(base);
+    for (let i = 1; i < stakes.length; i++) expect(stakes[i]).toBeGreaterThan(stakes[i - 1]);
+  });
+
   it("can't be put on a lair no one has found", () => {
     const world = realm(1);
     const lair = world.realm.lairs.find((l) => !l.discovered);

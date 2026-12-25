@@ -277,16 +277,28 @@ test('conquest on a phone: giving the hero orders, a drag still pans and the min
 });
 
 
-test('Realm on a phone: a guild placed with ✓, and one tap on Hire hires one hero', async ({ page }) => {
+/** Realm on a phone: look at tile (x, z) (the middle of the screen is clear of the top bar and the bottom band). */
+async function lookAt(page, x, z) {
+  await page.evaluate(([x, z]) => window.game.renderer.focusOn(x + 0.5, z + 0.5), [x, z]);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return tileToScreen(page, x, z);
+}
+
+test('Realm on a phone: a guild placed from the Build tray with its ✓, and one tap on Hire hires one hero', async ({ page }) => {
   const errors = await openGame(page, { query: 'mode=realm' });
   const touch = await touchInput(page);
-  await (await buildButton(page, /Rogues' Den/)).tap();
-  await touch.tap(await tileToScreen(page, 14, 15));
+  await page.getByRole('button', { name: 'Build', exact: true }).tap();
+  await page.getByRole('button', { name: /Rogues' Den/ }).tap();
+  // The ✓ / ✕ wait in the tray, ✓ greyed until the map is tapped.
   await expect(page.locator('#confirm')).toBeVisible();
+  await expect(page.locator('#confirm-yes')).toBeDisabled();
+  await touch.tap(await lookAt(page, 14, 15));
+  await expect(page.locator('#confirm-yes')).toBeEnabled();
+  await expect(page.locator('#confirm-label')).toHaveText('60g');
   await page.locator('#confirm-yes').tap();
   await expect.poll(() => buildingAt(page, 14, 15)).toBe('roguesDen');
 
-  await touch.tap(await tileToScreen(page, 14, 15));
+  await touch.tap(await lookAt(page, 14, 15));
   const hire = page.getByRole('button', { name: /Hire a Rogue/ });
   await expect(hire).toBeVisible();
   await hire.tap();
@@ -316,5 +328,58 @@ test('Realm on a phone: the herald ribbon cries the news, and a tap unrolls the 
   await page.locator('#chronicle-list li.jump').first().tap();
   await expect(page.locator('#chronicle')).toBeHidden();
   await expect.poll(camera).not.toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test('Realm on a phone: a bounty is marked with a tap, the tray says who would go, and ✓ puts it up', async ({ page }) => {
+  const errors = await openGame(page, { query: 'mode=realm' });
+  const touch = await touchInput(page);
+  const spot = await page.evaluate(() => {
+    const w = window.game.world;
+    w.economy.earn(500);
+    const h = w.townHall;
+    let guild = null;
+    for (let r = 4; r < 9 && !guild; r++) for (let dx = -r; dx <= r && !guild; dx++) for (let dz = -r; dz <= r && !guild; dz++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) === r && w.canPlace('rangersLodge', h.x + dx, h.z + dz).ok) {
+        w.place('rangersLodge', h.x + dx, h.z + dz);
+        guild = w.buildingAt(h.x + dx, h.z + dz);
+      }
+    }
+    w.recruit(guild.id);
+    return { x: h.x - 5, z: h.z + 1 };
+  });
+  const start = await gold(page);
+  await page.getByRole('button', { name: 'Bounty', exact: true }).tap();
+  await page.getByRole('button', { name: 'Put up 50 gold' }).tap();
+  await touch.tap(await lookAt(page, spot.x, spot.z));
+  // Marked, not yet up: the tray says who would go, and waits for ✓.
+  await expect(page.locator('.bounty-preview .tally.yes')).toContainText('1 would go');
+  expect(await page.evaluate(() => window.game.world.realm.bounties.length)).toBe(0);
+  await page.locator('#confirm-yes').tap();
+  await expect.poll(() => page.evaluate(() => window.game.world.realm.bounties[0]?.gold)).toBe(50);
+  expect(await gold(page)).toBe(start - 50);
+  await expect(page.locator('#info h3')).toHaveText('Explore flag');
+  expect(errors).toEqual([]);
+});
+
+test("Realm on a phone: a card is a sheet over the dock; drag its handle up for more, down to put it away", async ({ page }) => {
+  const errors = await openGame(page, { query: 'mode=realm' });
+  const touch = await touchInput(page);
+  await page.evaluate(() => window.game.build.select(window.game.world.townHall.id));
+  const sheet = page.locator('#info');
+  await expect(sheet).toBeVisible();
+  await expect(page.locator('.realm-dock')).toBeVisible(); // (the dock stays)
+  const handle = async () => {
+    const box = await page.locator('#info .sheet-handle').boundingBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  let h = await handle();
+  await touch.drag(h, { x: h.x, y: h.y - 140 });
+  await touch.end();
+  await expect(sheet).toHaveClass(/expanded/);
+  h = await handle();
+  await touch.drag(h, { x: h.x, y: h.y + 160 });
+  await touch.end();
+  await expect(sheet).toBeHidden();
   expect(errors).toEqual([]);
 });

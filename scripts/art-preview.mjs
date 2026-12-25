@@ -3,7 +3,8 @@
 //
 // Shots: every upgrade stage of the Town Hall, towers and walls lined up close; the e2e showcase (a walled base
 // with every enemy) on desktop and phone, plus a close-up of the enemies; and a close-up of woods and rocks.
-// The HUD is hidden so only the battlefield shows. Errors are logged rather than fatal, so one bad view still
+// The HUD is hidden so only the battlefield shows, except in the UI shots (ui-*): the main menu and a Realm with
+// heroes, flags and news, for the painted 2D art (art/gemini). Errors are logged rather than fatal, so one bad view still
 // leaves the others.
 import { mkdirSync } from 'node:fs';
 import { preview } from 'vite';
@@ -16,14 +17,14 @@ const base = 'http://localhost:4174/';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const problems = [];
 
-async function open(context, query) {
+async function open(context, query, { hud = false } = {}) {
   const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
-  await page.goto(`${base}?menu=0&${query}`);
+  await page.goto(`${base}?${/(^|&)menu=/.test(query) ? '' : 'menu=0&'}${query}`);
   await page.waitForFunction(() => window.game?.world && window.game.renderer.renderer.info.render.frame > 2, null, { timeout: 180_000 });
   await page.evaluate(() => window.game.togglePause());
-  await page.addStyleTag({ content: '#hud, .toast, #toasts { display: none !important; }' });
+  if (!hud) await page.addStyleTag({ content: '#hud, .toast, #toasts { display: none !important; }' });
   return page;
 }
 
@@ -56,6 +57,74 @@ async function scene(name, fn) {
   }
   console.log(`${name}: ${((Date.now() - t) / 1000).toFixed(0)} s`);
 }
+
+// The painted 2D art (art/gemini) in place: the main menu's crest, and a Realm with heroes in the rail and their
+// signs over their heads, bounty pennants, a hero's card and the chronicle's seals.
+async function realmUi(page, name) {
+  await page.evaluate(() => {
+    const w = window.game.world;
+    w.economy.earn(2000);
+    const h = w.townHall;
+    const guilds = [];
+    for (const type of ['warriorsHall', 'rangersLodge', 'roguesDen']) {
+      let done = false;
+      for (let r = 4; r < 10 && !done; r++) for (let dx = -r; dx <= r && !done; dx++) for (let dz = -r; dz <= r && !done; dz++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) === r && w.canPlace(type, h.x + dx, h.z + dz).ok) {
+          w.place(type, h.x + dx, h.z + dz);
+          guilds.push(w.buildingAt(h.x + dx, h.z + dz));
+          done = true;
+        }
+      }
+    }
+    for (const g of guilds) for (let i = 0; i < 3; i++) w.recruit(g.id);
+    w.placeBounty({ kind: 'explore', x: h.cx + 6.5, z: h.cz + 0.5 }, 60);
+    w.placeBounty({ kind: 'explore', x: h.cx - 5.5, z: h.cz + 3.5 }, 25);
+    for (let t = 0; t < 4; t += 1 / 30) w.update(1 / 30);
+    const hud = window.game.hud;
+    hud.chronicle('A good day: the treasury fills', 'good');
+    hud.chronicle('A rumour of outlaws in the hills', 'info');
+    hud.chronicle('A guard tower has been damaged', 'warn');
+    hud.chronicle('Night falls: the blue army comes from the north', 'danger');
+    window.game.renderer.focusOn(h.cx + 2, h.cz + 1);
+  });
+  await page.waitForTimeout(1500);
+  await shot(page, `ui-${name}-realm`);
+  const pickHero = () =>
+    page.evaluate(() => {
+      const w = window.game.world;
+      const hero = w.realm.heroes.find((x) => x.alive);
+      window.game.build.pick({ kind: 'hero', unit: hero });
+    });
+  await pickHero();
+  await page.waitForTimeout(800);
+  await shot(page, `ui-${name}-hero-card`);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const f = window.game.world.realm.bounties[0];
+    if (f) window.game.build.pick({ kind: 'flag', flag: f });
+  });
+  await page.waitForTimeout(800);
+  await shot(page, `ui-${name}-flag-card`);
+}
+
+await scene('ui menu', async () => {
+  for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 800 } }], ['phone', { ...devices['Pixel 7'] }]]) {
+    const context = await browser.newContext(opts);
+    const page = await open(context, 'seed=8&menu=1&size=small&sea=0&hills=0', { hud: true });
+    await page.waitForTimeout(1500);
+    await shot(page, `ui-${name}-menu`);
+    await context.close();
+  }
+});
+
+await scene('ui realm', async () => {
+  for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 800 } }], ['phone', { ...devices['Pixel 7'] }]]) {
+    const context = await browser.newContext(opts);
+    const page = await open(context, 'seed=8&map=open&fort=0&size=small&sea=0&hills=0&mode=realm', { hud: true });
+    await realmUi(page, name);
+    await context.close();
+  }
+});
 
 // Every stage of everything, on the open map (the hall goes up first: nothing may stand two stages above it).
 await scene('stages', async () => {
