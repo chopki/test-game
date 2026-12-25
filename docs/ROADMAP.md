@@ -280,6 +280,8 @@ in `src/sim/realm/` so it can be spun out into a game of its own.
 - [x] Storybook interface art, drawn in code to match the models (`scripts/ui-art/`, `src/storybook.css`): every icon,
       button, frame, badge and dial redrawn; carved frames that fit any panel; build cards from the baked sprites; used
       in every mode, the menu, dialogs and loading screen (Conquest's buttons on a phone now clear the hammer)
+- [x] The Realm's bands joined up after the user's mockup (`docs/reference/ui-realm-phone.jpg`): oak top bar with a
+      half-disc dial, framed tray with tabs on its edge, dock plates across the full width
 - [ ] The same bands for Endless Mode and Conquest (the build tray already groups walls and towers; Conquest's hero
       and abilities need a place in it)
 - [ ] Spells (the dock's Spells tray shows them greyed until then)

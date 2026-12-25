@@ -33,7 +33,7 @@
   (`art-preview/`, from `scripts/art-preview.mjs`) back to the branch. Pull them, look, iterate; then open the PR from
   a branch without `art-preview/`.
 - Art style target: `docs/reference/art-style.jpg`; UI style targets: `docs/reference/ui-style.jpg`, `ui-menu.jpg`
-  (menu, loading screen) and `ui-hud-phone.jpg` (see the "Art direction" section in `docs/GAME_DESIGN.md`).
+  (menu, loading screen), `ui-realm-phone.jpg` (**the layout to match in play**: joined-up oak bands) and `ui-hud-phone.jpg` (see the "Art direction" section in `docs/GAME_DESIGN.md`).
 - Interface art (icons, spells, buttons, frames, badges, the day dial) is drawn in code in `scripts/ui-art/`, in the
   models' style and palette, and styled in `src/storybook.css` (loaded after `style.css`). After changing a drawing run
   `npm run ui-art` (or `npm run ui-art -- in-fight` for some) and commit `src/assets/ui/`. Frames are `border-image`

@@ -27,7 +27,7 @@ export const mark = {
 export const coin = (r = 40, face = mark.crown) =>
   solid(circle(4, 5, r), ['#c98f2c', '#a9691a', '#6f430f'], { s: 3, r: 0, w: 5 }) + solid(circle(0, 0, r), 'gold', { s: r * 0.14, r: r * 0.08, w: 5 }) +
   line(circle(0, 0, r * 0.76), r * 0.055, '#a9691a') + (face ? g(`scale(${r / 58})`, fade(0.9, face('#a5651a'))) : '');
-const flatCoin = (x, y, r = 21) => solid(`M${x - r} ${y}v9a${r} ${r * 0.46} 0 0 0 ${2 * r} 0v-9Z`, 'gold', { s: 6, r: 0, w: 4.5, hatch: false }) +
+const flatCoin = (x, y, r) => solid(`M${x - r} ${y}v13a${r} ${r * 0.46} 0 0 0 ${2 * r} 0v-13Z`, 'gold', { s: 6, r: 0, w: 4.5, hatch: false }) +
   solid(circle(x, y, r, r * 0.46), ['#fff3bd', '#f7cd58', '#cf9328'], { s: 2.5, r: 2, w: 4.5, hatch: false });
 const pole = (x = 34, top = 10, end = 118) => solid(box(x - 4, top, 8, end - top, 3), 'wood', { s: 3, r: 1.5, w: 4.5 }) + solid(circle(x, top - 1, 7), 'gold', { s: 3, r: 2, w: 4.5 });
 const PENNANT = 'M38 20Q62 8 84 20T122 16L108 38L120 60Q100 68 82 58T38 66Z';
@@ -111,7 +111,7 @@ const sack = () =>
 
 const heart = () => solid('M64 114C22 82 10 62 12 42C14 20 46 10 64 36C82 10 114 20 116 42C118 62 106 82 64 114Z', 'red', { s: 11, r: 5 }) + line('M28 48Q28 32 42 31', 7, '#ffd3c0', 0.95);
 
-const goldPile = () => flatCoin(38, 100) + flatCoin(38, 88) + flatCoin(88, 102) + flatCoin(88, 90) + flatCoin(88, 78) + flatCoin(38, 76) + g('translate(62 46) scale(.86)', coin(40));
+const goldPile = () => [104, 86, 68].map((y) => flatCoin(86, y - 6, 34)).join('') + [106, 88, 70, 52, 34].map((y) => flatCoin(44, y - 4, 36)).join('') + line('M26 26Q38 18 54 20', 4, '#fffbe0', 0.9);
 
 const dayDial = () => solid(circle(64, 64, 54), 'gold', { s: 7 }) + clip(circle(64, 64, 41), flat(box(0, 0, 64, 128), '#8cc4ee'), flat(box(64, 0, 64, 128), '#2a3b70'), sunFace(64, 64, 36), flat('M64 0H128V128H64Z', '#2a3b70')) +
   clip('M64 0H128V128H64Z', solid('M66 34A30 30 0 1 1 66 94A38 38 0 0 0 66 34Z', 'white', { s: 5, r: 0, w: 4 })) + line(circle(64, 64, 41), 4.5) + line('M64 23V105', 4);
@@ -128,6 +128,24 @@ const candle = () => {
     solid('M50 58H78V104H50Z', 'white', { s: 7 }) + line('M64 58V48', 4) + solid('M64 14Q80 34 64 50Q48 34 64 14Z', 'flame', { s: 4, r: 3 }) + solid(box(42, 100, 44, 12, 5), 'gold', { s: 4, r: 2.5 });
 };
 const eye = () => star(64, 64, 8, 60, 34);
+
+// The dock's five: cream and bronze, to read on dark oak.
+const tools = () =>
+  g('translate(64 66) rotate(43)', solid(box(-7, -30, 14, 84, 5), 'leather', { s: 5, w: 4.5 }), solid('M-32 -52H20Q34 -50 36 -34L22 -28H-32Z', 'steel', { s: 7, w: 4.5 }), solid(box(-38, -55, 14, 30, 4), 'steel', { s: 5, w: 4.5 })) +
+  g('translate(64 66) rotate(-43)', solid(box(-7, 18, 14, 40, 6), 'leather', { s: 5, w: 4.5 }), line('M0 20V4', 11), line('M0 20V4', 5, '#bcc7d3'), solid('M0 -62L24 -8Q0 8 -24 -8Z', 'steel', { s: 7, w: 4.5 }), line('M0 -48V-10', 2.4, INK, 0.4));
+const creamFlag = () =>
+  g('rotate(-14 40 70)', solid(box(27, 8, 9, 112, 4), 'cream', { s: 4, r: 2, w: 4.5 }), solid(circle(31.5, 8, 8), 'brass', { s: 3, r: 2, w: 4.5 }), solid('M37 18Q60 6 82 20T124 18L108 41L124 64Q102 72 82 62T37 66Z', 'cream', { s: 9, w: 4.5 }), line('M64 17Q58 40 66 62M92 23Q88 42 94 64', 2.6, INK, 0.32));
+const spellScroll = () =>
+  g('rotate(9 64 64)', solid('M36 26H92Q88 60 96 100H40Q32 60 36 26Z', 'cream', { s: 8, w: 4.5 }), line('M50 44H80M50 57H82M52 70H82M53 83H74', 4.2, '#7a5628'), solid(box(26, 12, 76, 18, 9), 'cream', { s: 6, w: 4.5 }), solid(box(32, 94, 76, 18, 9), 'cream', { s: 6, w: 4.5 })) +
+  sparkle(17, 50, 15) + sparkle(112, 38, 13) + sparkle(110, 84, 10) + sparkle(20, 92, 9);
+const heroShield = () => {
+  const d = 'M64 8Q86 20 112 18Q120 84 64 122Q8 84 16 18Q42 20 64 8Z';
+  return solid(d, 'brass', { s: 8, w: 5 }) + g('translate(64 63) scale(.78) translate(-64 -63)', solid(d, 'dark', { s: 8, r: 0, w: 5 })) +
+    clip('M64 24Q82 33 101 32Q106 78 64 107Q22 78 27 32Q46 33 64 24Z', solid('M26 112Q28 74 64 74Q100 74 102 112Z', 'cream', { s: 7, w: 4.5 })) + solid(circle(64, 54, 17, 19), 'cream', { s: 6, w: 4.5 });
+};
+const keep = () =>
+  solid('M16 18H30V28H38V18H50V54H78V18H90V28H98V18H112V50H106V114H22V50H16Z', 'cream', { s: 8, w: 5 }) + solid('M50 114V84Q64 66 78 84V114Z', 'dark', { s: 4, r: 0, w: 4.5 }) + solid('M46 46H53V54H60V46H68V54H75V46H82V62H46Z', 'cream', { s: 4, r: 2, w: 4 }) +
+  line('M31 44V60M97 44V60', 6) + line('M24 78H38M30 94H44M90 86H104M84 100H98', 3, INK, 0.4) + line('M57 92V114M64 88V114M71 92V114', 2.6, '#8c6a3c');
 
 export const icons = {
   'bk-attack': pennant('red', g('translate(74 39) rotate(38) scale(.78)', mark.sword('#fff1d2'))),
@@ -149,11 +167,11 @@ export const icons = {
   'seal-good': wax(['#fff0a8', '#ecb53a', '#96600f'], (c) => flat(star(0, 0, 10, 30, 17), c)),
   'seal-neutral': wax(['#e3ddd2', '#a79a88', '#5f5344'], (c) => flat('M-20 26Q-18 -8 20 -28Q24 4 -8 14L-14 28Z', c)),
   'seal-threat': wax(['#ff9d80', '#cb3526', '#6f1511'], (c) => mark.swords(c)),
-  'ui-btn-bounty': bountyScroll(),
-  'ui-btn-build': hammer(),
-  'ui-btn-heroes': helmet(),
-  'ui-btn-realm': crown(),
-  'ui-btn-spells': book(),
+  'ui-btn-bounty': creamFlag(),
+  'ui-btn-build': tools(),
+  'ui-btn-heroes': heroShield(),
+  'ui-btn-realm': keep(),
+  'ui-btn-spells': spellScroll(),
 };
 
 export const spells = {

@@ -384,10 +384,12 @@ their guild's colours (Men-at-arms red, Rangers green, Rogues violet), and the c
 severity (gold good news, grey neutral, amber bad, red a threat), with a herald line over the dock crying the latest.
 Stages 1–3 of that plan are on the roadmap.
 
-A Realm's interface follows Gemini's mobile redesign ("Option 2", in the Drive folder Game → Mobile UI Redesign –
-Assets & Plan): read at the top (a parchment bar with the Hall's crest, the sun-and-moon day dial and the treasury),
-a clear map in the middle, act at the bottom (the herald line, a tray, and a dock of Build, Bounty, Spells, Heroes and
-Realm). Its frames, medallions, badges and icons, and those of every other
+A Realm's interface follows the user's mockup (`docs/reference/ui-realm-phone.jpg`): one piece of joinery with no gaps.
+A dark oak bar runs across the top with everything let into it (the Hall's crest and health, a half-disc day dial with
+the day and "Wave from South" hung under it, the treasury and its income); the map is clear in the middle; the tray is
+parchment in an oak frame, its tabs across its top edge, standing straight on the dock, whose five oak plates (Build,
+Bounty, Spells, Heroes, Realm; the open one lit amber) fill the width. The herald lies on the dock and makes way for an
+open tray. Its frames, medallions, badges and icons, and those of every other
 mode, are drawn in code (`scripts/ui-art/`) in the models' storybook style: thick brown ink outlines, light from the
 top left and a hatched darker edge, in the models' own woods, brass, parchment and enamel colours, with each shape bold
 enough to read at 34 pixels. Build cards show the building's baked sprite. Body text is

@@ -9,9 +9,9 @@ import { onPress } from './press.js';
  * build wheel, the cogs and the hero rail in a Realm (Endless Mode and Conquest keep them), on phones and desktops
  * alike (a desktop centres the bottom band and keeps the chronicle and minimap on screen).
  *
- *  - The top bar: the Town Hall's crest and health; the day dial, whose brass hand sweeps the sun by day and the moon
- *    by night, with a pill under it saying when night falls and a wedge pointing where the army comes from; the
- *    treasury and its income; pause and speed.
+ *  - The top bar, dark oak: the Town Hall's crest and health; the day dial, half a disc, whose hand sweeps the sun's side
+ *    by day and the moon's by night, with the time to nightfall under it and where the wave comes from under that; the
+ *    treasury and its income; speed and pause below its right end.
  *  - The herald line over the bottom band (the latest news; a tap unrolls the chronicle) and a bell counting trouble
  *    out of sight (a tap looks at it).
  *  - The dock: Build, Bounty, Spells, Heroes and Realm. Each opens a tray above it: build cards (with ✓ / ✕ for a
@@ -69,6 +69,7 @@ const URGENCY = { flee: 0, fight: 2, defend: 2, bounty: 3, raid: 3, explore: 4, 
 const SWAY = { 'too dangerous': 'raise the gold', 'not worth it': 'raise the gold', 'too far': 'flag nearer their guild' };
 const COARSE = window.matchMedia?.('(pointer: coarse)');
 const PREVIEW_EVERY = 300; // ms between bounty previews while the target stays the same
+const DIAL_SWEEP = 64; // degrees the day dial's hand leans either side of upright
 const SWIPE = 56; // px a sheet's handle is dragged to put it away (down) or open it out (up)
 
 export class RealmHud {
@@ -89,28 +90,27 @@ export class RealmHud {
     this.bar.className = 'realm-bar';
     this.bar.hidden = true;
     this.bar.innerHTML = `
-      <i class="rivet tl"></i><i class="rivet tr"></i><i class="rivet bl"></i><i class="rivet br"></i>
+      <span class="rb-planks" aria-hidden="true"></span>
       <div class="rb-hall" id="rb-hall" role="img" aria-label="Town Hall health">
         <img class="rb-crest" src="${HUD_ART['ui-top-crest-shield']}" alt="" draggable="false" />
-        <span class="rb-hall-meta">
-          <span class="rb-hp"><span id="rb-hp-fill"></span></span>
-          <span id="rb-hp-text" class="rb-num"></span>
-        </span>
+        <span class="rb-plate"><img class="rb-heart" src="${ICONS['res-heart']}" alt="" draggable="false" /><span id="rb-hp-text" class="rb-num"></span></span>
       </div>
       <button class="rb-dial" id="rb-dial" type="button" title="Bring on the night early (tap twice)" aria-label="Bring on the night early">
         <img class="rb-dial-face" src="${HUD_ART['ui-top-day-dial']}" alt="" draggable="false" />
         <img class="rb-dial-hand" id="rb-dial-hand" src="${HUD_ART['ui-top-dial-hand']}" alt="" draggable="false" />
       </button>
       <div class="rb-wave" id="rb-wave" role="status">
-        <img class="rb-wedge" id="rb-wedge" src="${HUD_ART['ui-top-wave-wedge']}" alt="" draggable="false" />
-        <span id="rb-phase"></span><span id="rb-from" class="rb-from"></span>
+        <span id="rb-phase" class="rb-day"></span>
+        <span class="rb-source"><img class="rb-wedge" id="rb-wedge" src="${HUD_ART['ui-top-wave-wedge']}" alt="" draggable="false" /><span id="rb-from"></span></span>
       </div>
-      <div class="rb-gold" title="Treasury: gold, and what came in over the last minute">
+      <div class="rb-gold rb-plate" title="Treasury: gold, and what came in over the last minute">
         <img class="rb-coin" src="${ICONS['res-gold']}" alt="" draggable="false" />
-        <span class="rb-gold-meta"><b id="rb-gold" class="rb-num">0</b><small id="rb-income"></small></span>
+        <b class="rb-num"><span id="rb-gold">0</span>g</b><small id="rb-income"></small>
       </div>
-      <button class="rb-pause" id="rb-pause" type="button" title="Pause (P)" aria-label="Pause"><img id="rb-pause-img" src="${HUD_ART['ui-btn-pause']}" alt="" draggable="false" /></button>
-      <button class="rb-speed" id="rb-speed" type="button" title="Game speed (F)" aria-label="Game speed">1×</button>`;
+      <div class="rb-time">
+        <button class="rb-speed" id="rb-speed" type="button" title="Game speed (F)" aria-label="Game speed">1×</button>
+        <button class="rb-pause" id="rb-pause" type="button" title="Pause (P)" aria-label="Pause"><img id="rb-pause-img" src="${HUD_ART['ui-btn-pause']}" alt="" draggable="false" /></button>
+      </div>`;
     root.appendChild(this.bar);
     onPress($('rb-dial'), () => hud.requestEarlyWave());
     onPress($('rb-pause'), () => game.togglePause());
@@ -126,7 +126,6 @@ export class RealmHud {
       </div>
       <section class="realm-tray" id="realm-tray" hidden aria-live="polite">
         <span class="tray-handle" aria-hidden="true"></span>
-        <i class="rivet tl"></i><i class="rivet tr"></i>
         <div class="tray-layout">
           <div class="tray-aside" id="tray-aside"></div>
           <div class="tray-body" id="tray-body"></div>
@@ -340,18 +339,17 @@ export class RealmHud {
     const ratio = Math.max(0, hall.hp / hall.maxHp);
     if (this._last.hp !== ratio) {
       this._last.hp = ratio;
-      $('rb-hp-fill').style.width = `${ratio * 100}%`;
       $('rb-hall').classList.toggle('low', ratio < 0.3);
       $('rb-hall').setAttribute('aria-label', `Town Hall health: ${Math.ceil(hall.hp)} of ${hall.maxHp}`);
     }
-    this._set('rb-hp-text', `${Math.ceil(hall.hp)}`);
+    this._set('rb-hp-text', `${Math.ceil(ratio * 100)}%`);
     this._set('rb-gold', String(Math.floor(w.economy.gold)));
     // What came into the treasury in the last minute (taxes, the crown's reward at dawn, sales).
     while (this._income.length && this._income[0].t < w.time - 60) this._income.shift();
     const income = this._income.reduce((s, x) => s + x.gold, 0);
-    this._set('rb-income', income > 0 ? `+${income}/min` : '');
+    this._set('rb-income', income > 0 ? `(+${income}/min)` : '');
 
-    // The dial: by day the hand sweeps the sun (bottom, round by the left, to the top); by night, the moon.
+    // The dial, half a disc: by day the hand sweeps the sun's side (the left, up to the top); by night, the moon's.
     let angle;
     let phase;
     let from = '';
@@ -359,22 +357,22 @@ export class RealmHud {
     const confirming = w.phase === 'build' && performance.now() < this.hud._waveConfirmUntil;
     if (w.phase === 'build') {
       const total = w.waves.wave === 0 ? REALM.firstDay : REALM.day;
-      angle = 180 + 180 * Math.min(1, Math.max(0, 1 - w.phaseTimer / total));
+      angle = -DIAL_SWEEP + DIAL_SWEEP * Math.min(1, Math.max(0, 1 - w.phaseTimer / total));
       sides = w.waves.next.sides;
-      phase = confirming ? 'Tap again: night falls now' : `Day ${w.waves.wave + 1} · night in ${clock(w.phaseTimer)}`;
-      from = `from the ${joinSides(sides)}`;
+      phase = confirming ? 'Tap again: night' : `Day ${w.waves.wave + 1} · ${clock(w.phaseTimer)}`;
+      from = confirming ? 'Call the night now?' : `Wave from ${joinSides(sides)}`;
     } else if (w.phase === 'wave') {
       const left = w.enemies.length + w.waves.queue.length;
       const total = w.waves.current?.entries.length || 1;
-      angle = 360 + 180 * Math.min(1, Math.max(0, 1 - left / total));
+      angle = DIAL_SWEEP * Math.min(1, Math.max(0, 1 - left / total));
       sides = w.waves.current?.sides ?? null;
-      phase = `Night ${w.waves.wave} · ${left} foe${left === 1 ? '' : 's'} left`;
-      if (sides) from = `from the ${joinSides(sides)}`;
+      phase = `Night ${w.waves.wave} · ${left} left`;
+      if (sides) from = `Wave from ${joinSides(sides)}`;
     } else {
       angle = 0;
       phase = 'The Hall has fallen';
     }
-    if (this.game.paused) phase = `Paused · ${phase}`;
+    if (this.game.paused) phase = 'Paused';
     const turn = `rotate(${angle.toFixed(1)}deg)`;
     if (this._last.turn !== turn) {
       this._last.turn = turn;
@@ -396,7 +394,6 @@ export class RealmHud {
       this._last.wedge = wedge;
       $('rb-wedge').hidden = !wedge;
       $('rb-wedge').style.transform = wedge;
-      $('rb-wave').setAttribute('aria-label', `${phase}${from ? `: the blue army comes ${from}` : ''}`);
     }
   }
 
@@ -471,7 +468,7 @@ export class RealmHud {
         ${d.hotkey ? `<span class="card-key">${d.hotkey}</span>` : ''}
         <img class="card-pic" src="${art}" alt="" draggable="false" />
         <span class="card-name">${esc(d.name)}</span>
-        <span class="card-cost"><i class="coin"></i>${d.cost}</span>
+        <span class="card-cost"><i class="coin"></i>${d.cost}g</span>
       </button>`;
     };
     const sell = `<button type="button" class="tray-card sell${m === 'sell' ? ' active' : ''}" data-act="build" data-type="sell" aria-pressed="${m === 'sell'}" aria-label="Sell" title="Sell a building for part of its cost">
@@ -483,7 +480,7 @@ export class RealmHud {
     const html = `
       <div class="tray-tabs" role="tablist">${groups.map((g) => `<button type="button" role="tab" class="tray-tab${g.key === this.group ? ' active' : ''}" data-act="group" data-group="${g.key}" aria-selected="${g.key === this.group}">${g.label}</button>`).join('')}</div>
       <div class="tray-cards">${group.types.map(card).join('')}${sell}</div>
-      <p class="tray-hint">${esc(hint)}</p>`;
+      <p class="tray-hint${!m || pending ? ' quiet' : ''}">${esc(hint)}</p>`;
     return { key, html };
   }
 
@@ -629,7 +626,7 @@ export class RealmHud {
     this.hud.el.confirmYes.classList.toggle('invalid', !state.ok);
     this.hud.el.confirmYes.disabled = Boolean(state.waiting);
     this.hud.el.confirmLabel.textContent = state.label;
-    this.hud.el.confirmLabel.classList.toggle('bad', !state.ok && !state.waiting);
+    this.hud.el.confirmLabel.classList.toggle('bad', !state.ok && !state.waiting); // (only this is shown: why it can't be)
   }
 
   /** The bell over the bottom band: how much trouble there is out of sight (RealmPanel's edge arrows). */
