@@ -1,17 +1,84 @@
 saved 01-loading-screen-phone.png
 saved 02-main-menu-phone.png
+saved 03-royal-codex-phone.png
+saved 04-options-phone.png
+saved 05-help-phone.png
+saved 06-conquest-choose-champion-phone.png
 saved 07-battle-briefing-phone.png
-phone menus: 192 s
+phone menus: 130 s
 saved 10-endless-start-phone.png
-saved 11-endless-build-wheel-phone.png
+saved 11-endless-build-tray-phone.png
+saved 11-endless-wave-tray-phone.png
+saved 11-endless-hall-tray-phone.png
 saved 12-endless-placing-a-tower-phone.png
 saved 13-endless-planning-a-wall-phone.png
 saved 14-endless-tower-card-phone.png
 saved 15-endless-wave-under-way-phone.png
+saved 16-endless-chronicle-phone.png
 saved 17-endless-game-over-phone.png
-phone survival: 210 s
+phone survival: 166 s
+saved 20-conquest-start-phone.png
 saved 21-conquest-ordering-the-hero-phone.png
 saved 22-conquest-wave-under-way-phone.png
-phone conquest: 116 s
+phone conquest: 64 s
 saved 30-realm-start-phone.png
+saved 31-realm-build-tray-phone.png
 saved 32-realm-placing-a-guild-phone.png
+saved 33-realm-town-with-heroes-phone.png
+saved 34-realm-hero-sheet-phone.png
+saved 35-realm-hero-sheet-pulled-up-phone.png
+saved 36-realm-heroes-tray-phone.png
+saved 37-realm-bounty-tray-phone.png
+saved 38-realm-bounty-flag-card-phone.png
+saved 39-realm-guild-card-phone.png
+saved 40-realm-chronicle-phone.png
+saved 41-realm-ledger-phone.png
+saved 42-realm-spells-tray-phone.png
+saved 43-realm-outlaw-camp-card-phone.png
+saved 44-realm-raid-bell-and-arrows-phone.png
+saved 45-realm-dusk-warning-phone.png
+saved 46-realm-night-attack-phone.png
+saved 47-realm-dawn-report-phone.png
+phone realm: 279 s
+saved 01-loading-screen-desktop.png
+saved 02-main-menu-desktop.png
+saved 03-royal-codex-desktop.png
+saved 04-options-desktop.png
+saved 05-help-desktop.png
+saved 06-conquest-choose-champion-desktop.png
+saved 07-battle-briefing-desktop.png
+desktop menus: 75 s
+saved 10-endless-start-desktop.png
+saved 11-endless-build-tray-desktop.png
+saved 11-endless-wave-tray-desktop.png
+saved 11-endless-hall-tray-desktop.png
+saved 12-endless-placing-a-tower-desktop.png
+saved 13-endless-planning-a-wall-desktop.png
+saved 14-endless-tower-card-desktop.png
+saved 15-endless-wave-under-way-desktop.png
+saved 16-endless-chronicle-desktop.png
+saved 17-endless-game-over-desktop.png
+desktop survival: 97 s
+saved 20-conquest-start-desktop.png
+saved 21-conquest-ordering-the-hero-desktop.png
+saved 22-conquest-wave-under-way-desktop.png
+desktop conquest: 44 s
+saved 30-realm-start-desktop.png
+saved 31-realm-build-tray-desktop.png
+saved 32-realm-placing-a-guild-desktop.png
+saved 33-realm-town-with-heroes-desktop.png
+saved 34-realm-hero-sheet-desktop.png
+saved 36-realm-heroes-tray-desktop.png
+saved 37-realm-bounty-tray-desktop.png
+saved 38-realm-bounty-flag-card-desktop.png
+saved 39-realm-guild-card-desktop.png
+saved 40-realm-chronicle-desktop.png
+saved 41-realm-ledger-desktop.png
+saved 42-realm-spells-tray-desktop.png
+saved 43-realm-outlaw-camp-card-desktop.png
+saved 44-realm-raid-bell-and-arrows-desktop.png
+saved 45-realm-dusk-warning-desktop.png
+saved 46-realm-night-attack-desktop.png
+saved 47-realm-dawn-report-desktop.png
+desktop realm: 117 s
+no problems
