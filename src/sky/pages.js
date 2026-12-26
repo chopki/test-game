@@ -1,15 +1,16 @@
 import { SKY } from '../sim/config.js';
-import { errandGives, errandRoom, errandsOut, minutesLeft } from '../sim/sky/away.js';
+import { errandTime, errandGives, errandRoom, errandsOut, minutesLeft } from '../sim/sky/away.js';
 import { CAST, HERO_IDS } from '../sim/sky/cast.js';
 import { forecast } from '../sim/sky/expedition.js';
 import { friendsOf } from '../sim/sky/friends.js';
 import { bounty, captainOf, daysOff, planOf } from '../sim/sky/raids.js';
 import { SKILLS, canLearn, pointsLeft } from '../sim/sky/skills.js';
 import { gearTimes, armour, every, knowsTrick, might, trickWait } from '../sim/sky/stats.js';
-import { TREASURES } from '../sim/sky/tales.js';
-import { KEEPERS, PARTS, SHOPS, gearName, inTills, partCost, price, shortBy, spec, stockMost, tier, tillMost, wants } from '../sim/sky/town.js';
+import { TREASURES, VISITORS } from '../sim/sky/tales.js';
+import { KEEPERS, PARTS, SHOPS, gearName, inTills, partCost, callers, priceOf, shortBy, spec, stockMost, tier, tillMost, wants } from '../sim/sky/town.js';
+import { finds, stranger } from '../sim/sky/wayside.js';
 import { icon, paint } from './art.js';
-import { PAINTED, PAINTED_WON, COIN, COLOUR, bar, btn, cost, esc, face, gearColour, glyph, gold, head, img, mark, pct, pips, row, skulls, span, tabs, isleArt, thumb } from './bits.js';
+import { FIND, PAINTED, PAINTED_WON, COIN, badge, dish, pictureOf, COLOUR, bar, btn, cost, esc, face, gearColour, glyph, gold, head, img, mark, pct, pips, row, skulls, span, tabs, isleArt, thumb } from './bits.js';
 import { bottle, doing } from './sheets.js';
 
 /** The full-screen pages: the bar where it all begins, a shop opened up like a doll's house, a hero's page in the book, and the sky chart. */
@@ -52,7 +53,7 @@ export function shopPage(hud, w) {
   const tab = hud.page.tab ?? 'part';
   return `<div class="pg-shop">${top(esc(b.def.name), best ? `Speciality: ${esc(best.name.toLowerCase())}` : s.parts.works > 1 ? 'Growing nicely' : 'Just opened', { next: w.buildings.filter((q) => q.shop).length > 1 })}
     <div class="pg-house" id="pg-house"><canvas id="pg-canvas"></canvas>${SKY.shops.parts.map(label).join('')}</div>
-    <div class="pg-till"><button type="button" data-act="till" data-id="${b.id}" ${s.till >= 1 ? '' : 'disabled'}>${gold(24)}<span><b>Till ${Math.floor(s.till)} of ${tillMost(w, b)}</b>${bar(s.till / tillMost(w, b))}</span></button><span>${s.stock} of ${stockMost(b)} in stock<br /><b>${gold(15)} ${price(b).toFixed(0)} each</b></span></div>
+    <div class="pg-till"><button type="button" data-act="till" data-id="${b.id}" ${s.till >= 1 ? '' : 'disabled'}>${gold(24)}<span><b>Till ${Math.floor(s.till)} of ${tillMost(w, b)}</b>${bar(s.till / tillMost(w, b))}</span></button><span>${s.stock} of ${stockMost(b)} in stock<br /><b>${gold(15)} ${priceOf(w, b).toFixed(0)} each</b></span></div>
     <div class="pg-tray">${tabs([['part', 'Upgrade'], ['goods', { forge: 'Gear', kitchen: 'Meals', curio: 'Keepsakes', apothecary: 'Potions' }[b.type]], ['counter', 'Counter']], tab)}<div class="pg-scroll">${tab === 'goods' ? GOODS[b.type](hud, w, b) : tab === 'counter' ? counterTab(hud, w, b) : pieces + partTab(w, b, on)}</div></div></div>`;
 }
 function partTab(w, b, p) {
@@ -71,7 +72,7 @@ const GOODS = {
     const it = wants(w, h), lack = it ? shortBy(w, h) : 0;
     return row({ pic: face(h.id, 46), title: short(h), sub: !it ? 'Has the best there is' : `Wants a ${gearName(h.id, it.what, it.grade)}${it.can ? '' : '. Your forge isn’t up to it yet'}`, right: it?.can ? btn('chip', lack ? `Chip in ${COIN.gold}${lack}` : 'Tell them to', { id: h.id, cls: 'small', off: w.gold < lack || h.at !== 'home' }) : '', below: it ? bar(h.purse / it.cost) : '' });
   }).join('')}`,
-  kitchen: (hud, w, b) => `${w.meal ? `<p class="sk-note">On the table: <b>${esc(SKY.meals.list[w.meal.id].name)}</b>, for ${w.meal.trips} more ${w.meal.trips === 1 ? 'trip' : 'trips'}.</p>` : '<p class="sk-note">A meal does the whole party good for a few trips.</p>'}${Object.entries(SKY.meals.list).map(([k, m]) => (w.recipes.includes(k) ? row({ pic: glyph('meal', 34), title: esc(m.name), sub: esc(m.text), right: btn('cook', `Cook ${COIN.gold}${m.cost}`, { id: k, cls: 'small', off: w.gold < m.cost }) }) : row({ pic: glyph('meal', 34), title: 'Something new', sub: `Needs ${esc(m.from)}`, cls: 'dim' }))).join('')}${b.shop.parts.bench ? '' : ''}`,
+  kitchen: (hud, w, b) => `${w.meal ? `<p class="sk-note">On the table: <b>${esc(SKY.meals.list[w.meal.id].name)}</b>, for ${w.meal.trips} more ${w.meal.trips === 1 ? 'trip' : 'trips'}.</p>` : '<p class="sk-note">A meal does the whole party good for a few trips.</p>'}${Object.entries(SKY.meals.list).map(([k, m]) => (w.recipes.includes(k) ? row({ pic: dish(k), title: esc(m.name), sub: esc(m.text), right: btn('cook', `Cook ${COIN.gold}${m.cost}`, { id: k, cls: 'small', off: w.gold < m.cost }) }) : row({ pic: glyph('meal', 34), title: 'Something new', sub: `Needs ${esc(m.from)}`, cls: 'dim' }))).join('')}${b.shop.parts.bench ? '' : ''}`,
   curio: (hud, w) => {
     const all = [...w.keepsakes, ...w.heroes.map((h) => h.keepsake).filter(Boolean)];
     return `${w.curio.some((q) => !q.sold) ? `${head('In the window today')}${w.curio.map((q, i) => (q.sold ? '' : row({ pic: glyph('gem', 32), title: esc(SKY.keepsakes[q.k].name), sub: esc(SKY.keepsakes[q.k].text), right: btn('curio', `${COIN.gold}${q.cost}`, { id: i, cls: 'small', off: w.gold < q.cost }) }))).join('')}` : '<p class="sk-note">Nothing new in the window till tomorrow.</p>'}
@@ -121,9 +122,9 @@ export function drawShop(hud, w, t) {
   // Out in front: the sign on one side and the window on the other, and people coming to look.
   if (parts.sign) put(`part-${b.type}-sign`, -2.35, -0.25, 0.85 + 0.12 * parts.sign);
   if (parts.window) put(`part-${b.type}-window`, 2.3, -0.3, 0.82 + 0.12 * parts.window);
-  const kinds = tier(w).who, crowd = min(3, 1 + parts.window);
+  const kinds = callers(w), crowd = min(3, 1 + parts.window);
   for (let i = 0; i < crowd; i++) {
-    const p = ((t * 0.06 + i / crowd) % 1), look = { fisher: 'villager', traveller: 'porter' }[kinds[(day + i) % kinds.length]] ?? kinds[(day + i) % kinds.length];
+    const p = ((t * 0.06 + i / crowd) % 1), look = VISITORS[kinds[(day + i) % kinds.length]].looks;
     // In from the right, a look round, and out again.
     const stop = 0.75 + i * 0.55, x = p < 0.3 ? 3.9 - (p / 0.3) * (3.9 - stop) : p < 0.72 ? stop : stop + ((p - 0.72) / 0.28) * (3.9 - stop), going = p >= 0.3 && p < 0.72;
     put(`${look}-${going ? 'back' : 'front'}`, x, -0.52 + (going ? 0 : 0.05 * Math.abs(sin(t * 9 + i))), 1, p < 0.3);
@@ -163,7 +164,7 @@ function storyTab(hud, w, h, c, T) {
   const home = h.at === 'home' && w.scene === 'home' && w.phase === 'day' && w.ship.state === 'berth';
   if (hud.page.errands) {
     const full = errandsOut(w).length >= errandRoom(w);
-    return `${head(`Send ${short(h)} on an errand`, btn('noerrand', 'Back', { cls: 'small' }))}<p class="sk-note">${full ? 'Everyone who can be spared is out already.' : 'Errands run on the real clock, whether the game’s open or not.'}</p>${Object.entries(SKY.errands).map(([k, d]) => { const g = errandGives(w, h, k); return row({ pic: `<b class="sk-time">${span(d.minutes)}</b>`, title: `${esc(d.name)}${g.loved ? ` ${glyph('heart', 16)}` : ''}`, sub: `${g.gold} gold, ${g.xp} xp${g.timber ? `, ${g.timber} timber` : ''}${g.crystal ? `, ${g.crystal} crystal` : ''}${g.keepsake ? g.keepsake >= 1 ? ', and a keepsake' : `, ${pct(g.keepsake)} chance of a keepsake` : ''}${g.loved ? '. A favourite: half as much again' : ''}`, act: 'errand', id: k, off: full, cls: 'card' }); }).join('')}`;
+    return `${head(`Send ${short(h)} on an errand`, btn('noerrand', 'Back', { cls: 'small' }))}<p class="sk-note">${full ? 'Everyone who can be spared is out already.' : 'Errands run on the real clock, whether the game’s open or not.'}</p>${Object.entries(SKY.errands).map(([k, d]) => { const g = errandGives(w, h, k); return row({ pic: `<b class="sk-time">${span(errandTime(w, k))}</b>`, title: `${esc(d.name)}${g.loved ? ` ${glyph('heart', 16)}` : ''}`, sub: `${g.gold} gold, ${g.xp} xp${g.timber ? `, ${g.timber} timber` : ''}${g.crystal ? `, ${g.crystal} crystal` : ''}${g.keepsake ? g.keepsake >= 1 ? ', and a keepsake' : `, ${pct(g.keepsake)} chance of a keepsake` : ''}${g.loved ? '. A favourite: half as much again' : ''}`, act: 'errand', id: k, off: full, cls: 'card' }); }).join('')}`;
   }
   return `<p class="sk-bio">${esc(c.bio)}</p>
     ${line(art('trait'), c.trait[0], c.trait[1])}
@@ -180,7 +181,7 @@ function skillsTab(hud, w, h, pts) {
 }
 function gearTab(hud, w, h) {
   const it = wants(w, h), lack = it ? shortBy(w, h) : 0, G = SKY.gear, t = gearTimes(w, h), home = w.scene === 'home';
-  const has = (what) => { const n = h.gear[what]; return row({ pic: glyph(what === 'weapon' ? 'blade' : 'cloak', 32), title: `<span style="color:${gearColour[n]}">${gearName(h.id, what, n).replace(/^./, (q) => q.toUpperCase())}</span>`, sub: n ? (what === 'weapon' ? `+${pct(G.weapon[n] * t)} might` : `${pct(G.armour[n] * t)} less harm, +${pct(G.health[n] * t)} health`) : 'What they came with', right: pips(n) }); };
+  const has = (what) => { const n = h.gear[what]; return row({ pic: glyph(what === 'weapon' ? 'blade' : 'arms', 34), title: `<span style="color:${gearColour[n]}">${gearName(h.id, what, n).replace(/^./, (q) => q.toUpperCase())}</span>`, sub: n ? (what === 'weapon' ? `+${pct(G.weapon[n] * t)} might` : `${pct(G.armour[n] * t)} less harm, +${pct(G.health[n] * t)} health`) : 'What they came with', right: pips(n) }); };
   const k = h.keepsake, spare = w.keepsakes;
   return `${has('weapon')}${has('armour')}
     ${it ? row({ pic: gold(30), title: `Saving for a ${gearName(h.id, it.what, it.grade)}`, below: bar(h.purse / it.cost), sub: it.can ? `${Math.floor(h.purse)} of ${it.cost}` : `${it.cost} gold, once your Smithy can make one`, right: it.can ? btn('chip', lack ? `Chip in ${COIN.gold}${lack}` : 'Tell them to', { id: h.id, cls: 'small', off: w.gold < lack || h.at !== 'home' }) : '', cls: 'card' }) : w.level('forge') ? '' : '<p class="sk-note">With a Smithy in town they’ll buy better, out of their wages.</p>'}
@@ -210,8 +211,9 @@ export function chartPage(hud, w) {
   else if (isle.state === 'home') about = `<div class="sk-top3">${isleArt(hud, isle.id, 74, true)}<div><h3>${esc(isle.def.mark.name)}</h3><p>${esc(isle.def.mark.what)}. It’s ours.</p></div></div>${btn('mark', 'Go and see', { id: isle.id, cls: 'wide' })}`;
   else {
     const near = Boolean(w.sight(isle.id)), f = SKY.weather[forecast(w, isle)], see = w.level('watch'), d = isle.def, haul = Object.entries(d.haul ?? {}).map(([k, n]) => `${COIN[k]}${n}`).join(' ');
-    about = near ? `<div class="sk-top3">${isleArt(hud, isle.today ? 'today' : isle.drift ? 'drift' : isle.id, 74)}<div><h3>${esc(d.name)} <span class="sk-hard">${skulls(d.skulls)}</span></h3><p>${isle.today ? `The same for everybody, today only. Best score: ${w.today.best || 'none yet'}${w.today.won ? '' : `. First win: ${COIN.gold}${SKY.today.prize.gold} ${COIN.timber}${SKY.today.prize.timber} ${COIN.crystal}${SKY.today.prize.crystal}`}` : d.fair ? 'Nobody fights at a fair. There’s a prize in the big tent.' : isle.drift ? 'Somewhere new every time.' : esc(w.goal?.id === isle.id ? w.goal.why : `Win it, and it’s ours: ${d.mark.what.toLowerCase()}.`)}</p></div></div>
-      <p class="sk-note">${see ? `<b>${f.name}.</b> ${f.text} ` : ''}${see && !d.fair ? `Its lord: ${esc(SKY.foes[d.lord[0]].name)}. ` : ''}${see > 1 && !d.fair ? `On the way: ${d.path.length} camps, ${d.sides.map((q) => ({ hero: 'someone lost', chest: 'a chest', shrine: 'a spring', choice: 'something odd', book: 'a book' })[q]).join(', ')}.` : ''} ${haul ? `Good for ${haul}` : ''}</p>
+    about = near ? `<div class="sk-top3">${isleArt(hud, pictureOf(isle), 74)}<div><h3>${esc(d.name)} <span class="sk-hard">${skulls(d.skulls)}</span></h3><p>${isle.way ? esc(d.text) : isle.today ? `The same for everybody, today only. Best score: ${w.today.best || 'none yet'}${w.today.won ? '' : `. First win: ${COIN.gold}${SKY.today.prize.gold} ${COIN.timber}${SKY.today.prize.timber} ${COIN.crystal}${SKY.today.prize.crystal}`}` : d.fair ? 'Nobody fights at a fair. There’s a prize in the big tent.' : isle.drift ? 'Somewhere new every time.' : esc(w.goal?.id === isle.id ? w.goal.why : `Win it, and it’s ours: ${d.mark.what.toLowerCase()}.`)}</p></div></div>
+      ${isle.way ? `<p class="sk-finds">${finds(isle.way).map(([k, n]) => `<span>${badge(FIND[k][0], 36)}${n > 1 ? `×${n}` : ''}</span>`).join('')}<small>${stranger(w, isle.way) ? 'Somebody lives there you haven’t met.' : 'An old friend lives there.'} Gone tomorrow.</small></p>` : ''}
+      <p class="sk-note" ${isle.way ? 'hidden' : ''}>${see && !isle.way ? `<b>${f.name}.</b> ${f.text} ` : ''}${see && !d.fair && !isle.way ? `Its lord: ${esc(SKY.foes[d.lord[0]].name)}. ` : ''}${see > 1 && !d.fair && !isle.way ? `On the way: ${d.path.length} camps, ${d.sides.map((q) => ({ hero: 'someone lost', chest: 'a chest', shrine: 'a spring', choice: 'something odd', book: 'a book' })[q]).join(', ')}.` : ''} ${haul ? `Good for ${haul}` : ''}</p>
       ${btn('course', w.ship.dest === isle.id ? 'Get the ship ready' : 'Set course', { id: isle.id, cls: 'wax wide big' })}` : `<h3>Beyond the mist</h3><p class="sk-note">You can just make out the shape of something. Not yet.</p>`;
   }
   return `<div class="pg-chart"><div class="pg-sky" id="pg-sky"><canvas id="pg-map"></canvas><button type="button" class="sk-round" data-act="closepage" aria-label="Back"><i class="ic back"></i></button><p class="pg-ribbon"><b>The Sky Chart</b><small>Drag to look about</small></p></div><div class="pg-tray" data-kind="${id}">${about}</div></div>`;
@@ -236,6 +238,8 @@ export function drawChart(hud, w, t) {
   const spots = [];
   for (const i of w.isles) spots.push({ id: i.id, at: i.def.at, pic: i.id, near: Boolean(w.sight(i.id)), won: i.state === 'home', name: i.state === 'home' ? i.def.mark.name : i.def.name });
   if (w.open('drift')) spots.push({ id: 'drift', at: [2.7 + 0.25 * sin(t * 0.3), -0.35 + 0.12 * cos(t * 0.4)], pic: 'drift', near: true, name: w.drift().def.name });
+  const quiet = w.sight('way');
+  if (quiet) spots.push({ id: 'way', at: [-2.75 + 0.12 * cos(t * 0.35), -3.35 + 0.1 * sin(t * 0.45)], pic: `way-${quiet.way}`, near: true, name: quiet.def.name });
   if (w.open('today')) spots.push({ id: 'today', at: [-2.8, -0.1 + 0.08 * sin(t * 0.5)], pic: 'today', near: true, name: 'Today’s Isle' });
   // the way there: a dotted line to each isle that's ours, and a bold one, with the ship on it, to the one you've picked
   const way = (s) => [[X(0), Y(0.2)], [X(s.at[0] * 0.15), Y(s.at[1] * 0.62)], [X(s.at[0]), Y(s.at[1] + 0.1)]], on = ([a, b, c2], q) => [0, 1].map((i) => a[i] * (1 - q) ** 2 + 2 * b[i] * q * (1 - q) + c2[i] * q * q);
@@ -277,10 +281,10 @@ export function drawChart(hud, w, t) {
   draw(painting('chart-home'), X(0), Y(0.85 + 0.03 * sin(t * 0.7)), u * 2.0);
   name('Home', 0, 1.85);
   for (const s of spots.sort((a, b) => a.at[1] - b.at[1])) {
-    const [x, y0] = s.at, y = y0 + 0.04 * sin(t * 0.8 + x * 3), size = s.id === 'drift' || s.id === 'today' ? 1.35 : 1.75;
+    const [x, y0] = s.at, y = y0 + 0.04 * sin(t * 0.8 + x * 3), size = ['drift', 'today', 'way'].includes(s.id) ? 1.35 : 1.75;
     if (s.near || s.won) {
       if (p.id === s.id) halo(X(x), Y(y), u * size * 0.60);
-      if (PAINTED.includes(s.pic)) draw(painting(`chart-${s.won && PAINTED_WON.includes(s.pic) ? 'won-' : ''}${s.pic}`), X(x), Y(y), u * size); else pic(`tow-${s.pic}`, x, y, size);
+      if (PAINTED.includes(s.pic) || s.id === 'way') draw(painting(`chart-${s.won && PAINTED_WON.includes(s.pic) ? 'won-' : ''}${s.pic}`), X(x), Y(y), u * size); else pic(`tow-${s.pic}`, x, y, size);
       name(s.name, x, y0 + size * 0.60, p.id === s.id || s.won);
       p.spots.push([s.id, X(x), Y(y), u * size * 0.66]);
     } else for (const [a, b, z, i] of [[0, 0, 2.1, 1], [-0.3, 0.3, 1.5, 2], [0.4, 0.26, 1.6, 1]]) draw(painting(`cloud-${i}`), X(x + a + 0.05 * sin(t * 0.3 + x)), Y(y0 + b), u * z, { alpha: 0.95 });

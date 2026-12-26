@@ -9,7 +9,7 @@ import { canChoose } from '../sim/sky/stats.js';
 import { TREASURES, VISITORS } from '../sim/sky/tales.js';
 import { BOX, SHOPS, backRoom, canFill, findOf, inTills, merchantFriend, minding, partCost, stockMost, tier, tillMost, upgradable, rivalSold } from '../sim/sky/town.js';
 import { paint, portrait } from './art.js';
-import { COIN, bar, btn, cost, esc, face, glyph, gold, head, img, isleArt, mark, pips, prize, row, skulls, span, tabs, purse, sign, steps, thumb } from './bits.js';
+import { COIN, bar, btn, cost, dish, esc, face, glyph, gold, head, img, isleArt, mark, pictureOf, pips, prize, purse, row, sign, skulls, span, steps, tabs, thumb } from './bits.js';
 import { icon } from './art.js';
 
 /**
@@ -69,7 +69,7 @@ export const SHEETS = {
       const t = tier(w), T = SKY.renown.tiers;
       return `${top}<div class="sk-card"><h4>${glyph('star', 22)} ${esc(t.name)}</h4>${bar(t.part)}<small>${t.next ? `${t.n} of ${t.next.at} renown to be ${t.next.name.toLowerCase()}` : `${t.n} renown. Everybody’s heard of you`}</small></div>
         <p class="sk-note">Isles, villains beaten, orders filled and shop signs all add to it. The better known you are, the more people come, and the better the orders.</p>
-        ${T.map((q, i) => row({ title: esc(q.name), sub: q.who.map((k) => VISITORS[k].name.replace(/^(A|The) /, '').replace(/^./, (c) => c.toUpperCase())).join(', '), cls: i === t.i ? 'card' : 'dim', right: `${q.at}` })).join('')}`;
+        ${T.map((q, i) => row({ title: esc(q.name), sub: q.who.map((k) => VISITORS[k].name.replace(/^(A|The) /, '').replace(/^./, (c) => c.toUpperCase())).join(', '), cls: i === t.i ? 'card' : 'dim', right: `${q.at}` })).join('')}${w.regulars.length ? `${head('Friends from the quiet isles')}${w.regulars.map((k) => row({ pic: thumb(hud.art, `${VISITORS[k].looks}-front`, 48), title: esc(VISITORS[k].name), sub: 'Calls at your shops now' })).join('')}` : ''}`;
     }
     if (!w.open('orders')) return `${top}<p class="sk-note">Word’s getting round. Orders will come in once you’re a bit further on.</p>`;
     const rival = w.rival ? row({ pic: thumb(hud.art, 'trader-front', 50), title: 'Outsell Mr Grimble', sub: `He’s opposite till morning. Sold so far: ${Math.min(rivalSold(w), w.rival.need)} of ${w.rival.need}`, below: bar(rivalSold(w) / w.rival.need), cls: 'card' }) : '';
@@ -88,8 +88,8 @@ export const SHEETS = {
     return `${head(`Party ${s.crew.length}/${w.partySize}`, `<small>${w.tripsLeft} ${w.tripsLeft === 1 ? 'trip' : 'trips'} left today</small>`)}
       <div class="sk-chips">${w.heroes.map((h) => { const on = s.crew.includes(h.id); return `<button type="button" class="sk-chip ${on ? 'on' : ''}" data-act="crew" data-id="${h.id}" aria-pressed="${on}" ${h.errand ? 'disabled' : ''}>${face(h.id, 52)}<b>${h.errand ? span(minutesLeft(w, h)) : esc(h.name.replace('Ser ', ''))}</b><small>${h.level}</small></button>`; }).join('')}</div>
       <p class="sk-note">${short ? 'Tap a face to bring them along.' : 'Whoever stays at home learns too, and can mind a shop.'}</p>
-      ${row({ pic: isleArt(hud, isle ? (isle.today ? 'today' : isle.drift ? 'drift' : isle.id) : 'goblin', 58), title: isle ? `${esc(isle.def.name)} ${skulls(isle.def.skulls)}` : 'Where to?', sub: isle ? weather(w, isle) : 'Look at the chart', act: 'chart', cls: 'card' })}
-      ${w.level('kitchen') ? row({ pic: glyph('meal', 34), title: w.meal ? esc(SKY.meals.list[w.meal.id].name) : 'Nobody’s eaten', sub: w.meal ? `${esc(SKY.meals.list[w.meal.id].text)}. ${w.meal.trips} ${w.meal.trips === 1 ? 'trip' : 'trips'} left` : 'Cook something first?', act: 'shop', id: 'kitchen' }) : ''}
+      ${row({ pic: isleArt(hud, isle ? pictureOf(isle) : 'goblin', 58), title: isle ? `${esc(isle.def.name)} ${skulls(isle.def.skulls)}` : 'Where to?', sub: isle ? weather(w, isle) : 'Look at the chart', act: 'chart', cls: 'card' })}
+      ${w.level('kitchen') ? row({ pic: w.meal ? dish(w.meal.id) : glyph('meal', 34), title: w.meal ? esc(SKY.meals.list[w.meal.id].name) : 'Nobody’s eaten', sub: w.meal ? `${esc(SKY.meals.list[w.meal.id].text)}. ${w.meal.trips} ${w.meal.trips === 1 ? 'trip' : 'trips'} left` : 'Cook something first?', act: 'shop', id: 'kitchen' }) : ''}
       ${w.stats.trips > 3 ? `<button type="button" class="sk-check" data-act="helm" aria-pressed="${hud.helm}"><i>${hud.helm ? '✓' : ''}</i> Take the helm yourself: a smooth flight gives the party a better start</button>` : ''}
       ${btn('sail', `${glyph('sail', 30)} Set sail`, { cls: 'wax wide big', off: Boolean(w.stuck) })}
       ${w.step >= 2 ? btn('day', `${glyph('moon', 18)} Call it a day`, { cls: 'plain wide' }) : ''}`;
@@ -99,7 +99,7 @@ export const SHEETS = {
   evening(hud, w) {
     const E = w.evening;
     return `${head('This evening', `<small>Day ${w.day}</small>`)}
-      ${E.games.map((g) => row({ pic: face(g.host, 50), title: esc(GAMES[g.id].name), sub: E.played.includes(g.id) ? 'Played' : esc(GAMES[g.id].gives), act: E.played.includes(g.id) ? '' : 'game', id: g.id, cls: E.played.includes(g.id) ? 'dim' : 'card' })).join('')}
+      ${E.games.map((g) => row({ pic: face(g.host, 50), title: esc(GAMES[g.id].name), sub: E.played.includes(g.id) ? 'Played' : esc(GAMES[g.id].gives), right: GAME_ART[g.id] ? img(paint(`game-${GAME_ART[g.id]}`), 44) : bottle('sneeze', 38), act: E.played.includes(g.id) ? '' : 'game', id: g.id, cls: E.played.includes(g.id) ? 'dim' : 'card' })).join('')}
       ${E.shopping.length ? `<p class="sk-note">${E.shopping.map((q) => esc(CAST[q.hero].name)).join(', ')} ${E.shopping.length > 1 ? 'are' : 'is'} off to the shops.</p>` : ''}
       ${btn('morning', `${glyph('sun', 22)} Good night`, { cls: 'wax wide big' })}`;
   },
@@ -134,9 +134,12 @@ export const SHEETS = {
       ${list.map(([k, d]) => `<button type="button" data-act="drink" data-id="${k}">${bottle(k)}<b>${esc(d.name)}</b><small>×${w.potions[k]}</small></button>`).join('')}</div>${list.length || w.canCast() ? '' : '<p class="sk-note">No spells and no potions. A Wizards’ Tower or an Apothecary would see to that.</p>'}`;
   },
 };
+/** What stands for each evening game. */
+const GAME_ART = { fishing: 'rod', cups: 'cups', targets: 'target', pot: 'pot', wrestle: 'table', rhyme: 'horn', storm: 'horn' };
 export const bottle = (k, size = 44) => glyph(k, size);
 
 const weather = (w, isle) => {
+  if (isle.way) return 'A quiet isle. Nobody to fight, and things to gather';
   if (!w.level('watch')) return isle.today ? 'The same isle for everyone, today only' : isle.drift ? 'Somewhere new every time' : 'Nobody knows what it’s like till you get there';
   const f = SKY.weather[forecast(w, isle)];
   return `${f.name}${f.text ? `. ${f.text}` : ''}`;
@@ -164,6 +167,8 @@ const EXTRA = {
   trophies(hud, w) {
     return Object.entries(SKY.trophies).map(([k, t]) => (w.trophies.includes(k) ? row({ pic: glyph('star', 30), title: esc(t.name), sub: esc(t.text) }) : '')).join('') + `<p class="sk-note">${w.trophies.length} of ${Object.keys(SKY.trophies).length} on the wall.</p>`;
   },
+  fishery: (hud, w) => `<p class="sk-note">${w.gain('fishery', 'net') >= 0.3 ? 'Nearly every third morning' : 'Some mornings'} there’s something in the nets.</p>`,
+  herbalist: (hud, w) => row({ pic: bottle('mend', 40), title: 'Rosehip tonic', sub: `You’ve ${w.potions.mend ?? 0} of ${w.potionsMost}. Use it in a fight, from Magic` }),
   watch(hud, w) {
     return w.open('drift') ? row({ pic: isleArt(hud, 'drift', 56), title: `${esc(w.drift().def.name)} ${skulls(w.drift().def.skulls)}`, sub: weather(w, w.drift()), right: btn('another', w.level('watch') >= 3 && w.calledDay !== w.day ? 'Another, free' : `Another ${COIN.gold}${SKY.drift.call}`, { cls: 'small' }) }) : '';
   },

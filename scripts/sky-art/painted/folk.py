@@ -11,7 +11,7 @@ import sys
 
 import cv2
 import numpy as np
-from renders import PAGES, REF, crop, dusk, matte, pack, repaint, shrink, sunlit
+from renders import PAGES, REF, crop, dusk, matte, pack, repaint, scraps, shrink, sunlit
 
 HEROES = os.path.join(os.path.dirname(REF.rstrip('/')), 'sky-heroes/')
 # How tall each hero is; where their legs begin (a part of their height; robes only show their feet); and whether there's a painted back.
@@ -20,7 +20,10 @@ CAST = {'gwen': (1.42, 0.24), 'osric': (1.28, 0.2), 'merrick': (1.5, 0.1), 'pip'
 BACKS = ('gwen', 'vexa')
 # Visitors: whose picture, how tall, and any colour to turn into another (hues 0-180: from, to, by how much).
 FOLK = {'villager': ('villager', 1.16, None), 'porter': ('traveller', 1.24, None), 'pedlar': ('porter', 1.5, None), 'scholar': ('scholar', 1.24, None),
-        'captain': ('captain', 1.3, None), 'trader': ('captain', 1.3, (92, 128, 74)), 'royal': ('steward', 1.34, None), 'noble': ('steward', 1.28, (150, 179, -62))}
+        'captain': ('captain', 1.3, None), 'trader': ('captain', 1.3, (92, 128, 74)), 'royal': ('steward', 1.34, None), 'noble': ('steward', 1.28, (150, 179, -62)),
+        'herbalist': ('herbalist', 1.28, None), 'smith': ('smith', 1.38, None), 'baker': ('baker', 1.34, None), 'guard': ('guard', 1.44, None), 'engineer': ('engineer', 1.26, None),
+        'viking': ('viking', 1.42, None), 'knight': ('knight', 1.52, None), 'lad': ('lad', 1.2, None), 'lamplighter': ('lamplighter', 1.4, None)}
+NEW = {'herbalist', 'smith', 'baker', 'guard', 'engineer', 'viking', 'knight', 'lad', 'lamplighter'}
 TURNED = {'captain'}  # painted with its back turned the other way
 # Several things on one picture: a box or an outline round each, how wide it is in the game, where its middle stands (a part of its width up from
 # the bottom), and the sheet it goes on (`lit` things are seen of an evening too).
@@ -36,9 +39,43 @@ SETS = {
               'ice': ((385, 620, 645, 885), 1.5, 0.12, 'day'), 'shrine': ((690, 570, 965, 895), 1.6, 0.2, 'day')},
     'traps': {'egg': ((50, 205, 330, 460), 0.72, 0.2, 'lit'), 'campfire': ((370, 185, 655, 465), 1.3, 0.2, 'lit'), 
               'trap-net': ((50, 590, 335, 830), 1.7, 0.2, 'day'), 'trap-butter': ((370, 608, 655, 820), 1.7, 0.2, 'day'), 'trap-itch': ((690, 590, 975, 820), 1.7, 0.12, 'day')},
+    'pets2': {'pet-griffin': ([(35, 140), (330, 140), (330, 360), (315, 392), (290, 412), (282, 422), (260, 427), (235, 431), (205, 432), (180, 427), (145, 426), (125, 410), (80, 392), (60, 345), (35, 320)], 0.72, 0.1, 'lit'), 'pet-squirrel': ([(380, 140), (670, 140), (670, 330), (595, 362), (568, 380), (541, 407), (518, 407), (514, 382), (475, 376), (430, 376), (425, 355), (440, 320), (380, 270)], 0.7, 0.08, 'lit'), 'pet-turtle': ([(705, 205), (985, 205), (985, 395), (960, 402), (910, 392), (906, 430), (870, 432), (835, 392), (790, 375), (758, 380), (732, 408), (708, 392)], 0.8, 0.08, 'lit'),
+              'pet-spirit': ([(70, 570), (248, 570), (300, 650), (300, 720), (260, 770), (220, 805), (150, 820), (105, 820), (105, 750), (70, 710)], 0.62, -0.1, 'lit'), 'pet-golem': ([(370, 560), (620, 560), (660, 770), (630, 830), (585, 852), (528, 855), (520, 836), (490, 836), (482, 852), (440, 852), (435, 820), (405, 822), (370, 770)], 0.66, 0.1, 'lit'), 'pet-whale': ([(688, 590), (990, 590), (990, 710), (905, 820), (870, 822), (835, 785), (790, 802), (745, 802), (725, 812), (710, 800), (720, 770), (688, 730)], 0.85, -0.2, 'lit')},
+    'animals': {'bear-front': ((95, 55, 435, 490), 1.25, 0.08, 'day'), 'bear-back': ((590, 55, 925, 490), 1.25, 0.08, 'day'), 'sheep': ((110, 560, 415, 975), 0.72, 0.08, 'day')},
+    'nodes': {'node-ore': ((40, 210, 350, 475), 1.15, 0.2, 'day'), 'node-crystal': ((370, 180, 652, 475), 1.05, 0.2, 'day'), 'node-herbs': ((680, 205, 985, 475), 1.1, 0.2, 'day'),
+              'node-timber': ((40, 595, 345, 850), 1.15, 0.2, 'day'), 'node-gold': ((355, 570, 670, 850), 1.15, 0.2, 'day'), 'node-mushrooms': ((685, 560, 980, 850), 1.1, 0.2, 'day')},
+    'flora': {'pine': ((60, 130, 318, 515), 1.25, 0.14, 'lit'), 'glowcaps': ((695, 185, 970, 510), 0.95, 0.18, 'lit'), 'berries': ((42, 620, 335, 888), 0.95, 0.18, 'lit')},
+    'garden': {'bench': ((58, 232, 355, 500), 1.25, 0.2, 'lit'), 'well': ((390, 160, 645, 500), 1.2, 0.2, 'lit'), 'keg': ((720, 212, 932, 497), 0.7, 0.2, 'lit'),
+               'daisies': ((58, 592, 355, 850), 0.8, 0.2, 'lit'), 'picnic': ((385, 580, 640, 842), 0.62, 0.2, 'lit'), 'hay': ((678, 608, 975, 845), 0.95, 0.2, 'lit')},
+    'pottery': {'amphora': ((75, 128, 302, 475), 0.5, 0.2, 'lit'), 'wheel': ((688, 535, 980, 908), 0.85, 0.2, 'lit')},
+    'lamps': {'lamp': ((105, 60, 278, 525), 0.62, 0.17, 'lit'), 'lantern': ((412, 90, 628, 522), 0.8, 0.1, 'lit'), 'brazier': ((728, 145, 932, 525), 0.8, 0.2, 'lit'),
+              'signpost': ((70, 568, 312, 955), 0.95, 0.06, 'lit'), 'noticeboard': ((368, 582, 658, 955), 1.3, 0.09, 'lit'), 'bollard': ((675, 698, 985, 958), 0.9, 0.25, 'lit')},
+    'bridges': {'post': ([(309, 226), (322, 222), (338, 227), (338, 346), (322, 350), (309, 346)], 0.19, 0.3, 'lit')},
+    'food': {'apples': ((680, 205, 970, 452), 0.6, 0.2, 'lit'), 'pumpkins': ((680, 570, 980, 842), 0.8, 0.2, 'lit')},
+    'crafting': {'loom': ((28, 160, 354, 488), 1.05, 0.15, 'lit'), 'woodbench': ((352, 230, 678, 488), 1.15, 0.2, 'lit'), 'hearth': ((28, 600, 352, 880), 1.05, 0.2, 'lit'),
+                 'grindstone': ((355, 590, 678, 880), 1.05, 0.2, 'lit'), 'dryrack': ((680, 558, 1000, 880), 1.0, 0.15, 'lit')},
 }
+# The boats: picture, box, how wide, whether to turn it round (they all face right in the game), and where it's held: a dot of the picture.
+BOATS = {'ship': ('ship-ours', (70, 90, 975, 955), 6.9, True, (500, 749)), 'raft': ('set-boats', (50, 45, 492, 486), 3.1, False, (232, 372)),
+         'merchant': ('set-boats', (632, 22, 904, 492), 2.5, False, (764, 452)), 'guest': ('set-boats', (45, 592, 495, 952), 6.4, False, (260, 850)), 'barge': ('set-boats', (532, 604, 1000, 944), 6.6, True, (770, 850))}
+SOLID = {'guest': ((448, 780, 495, 850),)}  # (its figurehead is white itself)
+# Our own ship's near side, from the rail down: drawn again over the crew, so that they stand on her deck.
+SIDE = [(60, 640), (228, 655), (262, 678), (300, 686), (350, 693), (422, 702), (434, 712), (446, 742), (500, 750), (560, 750), (630, 745), (648, 727), (672, 724), (688, 692), (720, 652), (862, 588), (1000, 560), (1000, 980), (60, 980)]
+# Small signs for the interface: which picture, and the box it's in.
+ICONS = {'pot-mend': ('potions', (68, 88, 338, 482)), 'pot-bang': ('potions', (390, 74, 630, 482)), 'pot-leaf': ('potions', (705, 72, 940, 484)), 'pot-zest': ('potions', (108, 586, 296, 958)),
+         'pot-sneeze': ('potions', (382, 552, 642, 958)), 'pot-pearl': ('potions', (727, 524, 918, 958)),
+         'arm-sword': ('gear', [(300, 168), (340, 168), (340, 220), (225, 400), (215, 408), (190, 372), (170, 420), (130, 475), (68, 475), (68, 350)]), 'arm-shield': ('gear', (382, 192, 646, 466)), 'arm-bow': ('gear', (694, 153, 960, 478)), 'arm-wand': ('gear', (74, 546, 344, 870)),
+         'arm-boots': ('gear', (362, 612, 650, 870)), 'arm-helmet': ('gear', (720, 554, 946, 876)),
+         'game-rod': ('evening', (58, 178, 307, 476)), 'game-cups': ('evening', (356, 282, 668, 430)), 'game-target': ('evening', (722, 183, 970, 477)), 'game-pot': ('evening', (68, 564, 312, 852)),
+         'game-table': ('evening', (351, 584, 674, 852)), 'game-horn': ('evening', (692, 611, 984, 839)),
+         'food-cheese': ('food', (56, 228, 340, 458)), 'food-bread': ('food', (368, 240, 655, 445)), 'food-apples': ('food', (678, 204, 972, 454)), 'food-pie': ('food', (46, 606, 344, 822)), 'food-honey': ('food', (406, 566, 660, 856)),
+         'food-teapot': ('pottery', (331, 188, 692, 475))}
+BADGES2 = {'badges': ((122, 317.5, 512, 707, 903), (399, 629), ('logs', 'iron', 'gold', 'crystal', 'herbs', 'potion', 'bread', 'cog', 'leather', 'key')),
+           'badges2': ((114, 314, 516, 711, 910), (407, 619), ('hammer', 'flag', 'book', 'helm', 'compass', 'pouch', 'hourglass', 'bell', 'wheel', 'cup'))}
 ERASE = {'traps': [(528, 185, 590, 274)]}  # smoke (the game has its own)
-PALE = {'villager', 'scholar', 'steward', 'pet-puff', 'pet-owlet', 'egg'}  # partly white themselves
+GROUPS = {'painted-tavern': 'bar', 'painted-boats': 'town'}
+PALE = {'villager', 'scholar', 'steward', 'pet-puff', 'pet-owlet', 'egg', 'pet-spirit', 'sheep', 'baker', 'lamplighter', 'pot-pearl', 'daisies', 'arm-helmet', 'food-teapot', 'guard', 'knight'}
+GAPS = ('garden', 'crafting', 'pottery', 'lamps')  # these have legs and rungs to see through  # partly white themselves
 PARTS = {'works': (0, 0), 'counter': (1, 0), 'window': (2, 0), 'bench': (0, 1), 'store': (1, 1), 'sign': (2, 1)}
 # The insides of the shops: for each size a box round it and how wide it is in the game; then, in the picture's own dots, where the labels of
 # its parts go, and where somebody at work (host), whoever keeps it (keeper) and a customer stand.
@@ -117,6 +154,8 @@ def halves(name, turn=None, im=None):
         im = repaint(im, *turn, ((0, 0, 1024, 1024),))
     pale = name.split('-')[1] in PALE
     rgb, a, _ = matte(im, holes=not pale, pale=pale, low=(0.16, 196))
+    if name.split('-')[1] in NEW:
+        a = scraps(im, a, 172, 16, 0.12, 40)
     mid = 452 + int(np.argmin(a.sum(0)[452:572]))
     rgb = sunlit(rgb)
     return [crop(np.dstack([rgb[:, s], a[:, s] * 255]).astype(np.float32))[0] for s in (slice(0, mid), slice(mid, None))]
@@ -136,13 +175,13 @@ def outline(where, wide=1024):
     return m
 
 
-def alone(im, where, pale=False, low=(0.4, 190), solid=False):
-    """One thing off a picture of several, cut out. `solid`: it has no gaps and no hollows (ice, which is as pale as paper)."""
+def alone(im, where, pale=False, low=(0.4, 190), solid=0):
+    """One thing off a picture of several, cut out. `solid`: it has no gaps, nor hollows narrower than this (ice, which is as pale as paper)."""
     m = outline(where)
     one = np.where(m[..., None] > 0, im, 255).astype(np.uint8)
     rgb, a, _ = matte(one, holes=not pale and not solid, pale=pale or solid, low=(0, 0) if solid else low)
     if solid:
-        a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61)))
+        a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (solid, solid)))
         rgb = np.where(cv2.erode((a > 0.9).astype(np.uint8), np.ones((9, 9), np.uint8))[..., None] > 0, im, rgb)
     return np.dstack([sunlit(rgb), a * m]).astype(np.float32)
 
@@ -192,6 +231,62 @@ def badges():
         write(name, bare, a)
 
 
+def windows(im, px_a, light=(226, 243), chroma=13):
+    """Between ropes and rails, where paper shows through in gaps too small and too rough to be found otherwise."""
+    f = im.astype(np.float32)
+    white = np.clip((f.mean(-1) - light[0]) / (light[1] - light[0]), 0, 1) * np.clip((chroma + 5 - (f.max(-1) - f.min(-1))) / 5, 0, 1)
+    return px_a * (1 - cv2.GaussianBlur(cv2.dilate(white, np.ones((3, 3), np.uint8)), (0, 0), 0.6))
+
+
+def write_icon(name, px, size=144):
+    k = min(1, size / max(px.shape[:2]))
+    cv2.imwrite(f'{UI}{name}.webp', np.clip(shrink(px, k), 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])
+
+
+def icons():
+    """Things on their own, and the two sheets of round badges, as small signs."""
+    for name, (pic, box) in ICONS.items():
+        im = cv2.imread(f'{REF}set-{pic}.webp')
+        px = alone(im, box, name in PALE, low=(0, 0) if name in ('arm-helmet', 'arm-shield') else (0.4, 190))
+        if name.startswith('food') or name in ('arm-boots', 'arm-wand', 'game-table', 'game-cups', 'game-horn'):  # (no grey in these, so any there is, is shadow)
+            px[..., 3] = windows(im, px[..., 3], (160, 185) if name != 'arm-wand' else (215, 240), 22 if name != 'arm-wand' else 75)
+        write_icon(name, crop(px)[0])
+    for pic, (xs, ys, names) in BADGES2.items():
+        im = cv2.imread(f'{REF}set-{pic}.webp')
+        for i, name in enumerate(names):
+            r, cx, cy = 89, int(xs[i % 5]), ys[i // 5]
+            px = sunlit(im[cy - r:cy + r, cx - r:cx + r])
+            Y, X = np.mgrid[0:2 * r, 0:2 * r] - r + 0.5
+            write_icon(f'badge-{name}', np.dstack([px, np.clip(85 - np.hypot(X, Y), 0, 1) * 255]).astype(np.float32))
+
+
+def boats(sheets):
+    for i, (pic, box, wide, turn, at) in BOATS.items():
+        im = cv2.imread(f'{REF}{pic}.webp')
+        whole = alone(im, box, low=(0, 0))
+        see = windows(im, whole[..., 3])
+        for x0, y0, x1, y1 in SOLID.get(i, ()):
+            see[y0:y1, x0:x1] = whole[y0:y1, x0:x1, 3]
+        whole[..., 3] = see
+        px, x0, y0 = crop(whole)
+        ppu, sheet = px.shape[1] / wide, 'painted-ship' if i in ('ship', 'raft') else 'painted-boats'
+        ax, ay = at[0] - x0, at[1] - y0
+        full = px[:, ::-1] if turn else px
+        add(sheets, sheet, full.copy(), i, px.shape[1] - 1 - ax if turn else ax, ay, ppu)
+        if i == 'ship':
+            m = outline(SIDE)[y0:y0 + px.shape[0], x0:x0 + px.shape[1]].astype(np.float32) / 255
+            px = px.copy()
+            px[..., 3] *= m
+            add(sheets, sheet, px[:, ::-1].copy(), 'ship-side', px.shape[1] - 1 - ax, ay, ppu)
+
+
+def tavern(sheets):
+    im = cv2.imread(f'{REF}rooms-tavern.webp')
+    rgb, a, _ = matte(im, holes=False)
+    px, _, _ = crop(np.dstack([sunlit(rgb), a * 255]).astype(np.float32))
+    add(sheets, 'painted-tavern', px, 'bar-room', px.shape[1] / 2, px.shape[0], px.shape[1] / 9)
+
+
 def bow(_):
     """A bow and arrow in clay."""
     n = 1200
@@ -235,7 +330,10 @@ PROP = {'gwen': bow, 'nib': flag}
 
 
 def main():
-    for f in sys.argv[1:]:
+    global CAST, ROOMS
+    if '+quick' in sys.argv:  # only have a look at the rest: leaves out the heroes and the shops, and writes nothing down
+        CAST, ROOMS = {}, {}
+    for f in (a for a in sys.argv[1:] if a != '+quick'):
         cv2.imwrite(REF + os.path.splitext(os.path.basename(f))[0] + '.webp', cv2.imread(f), [cv2.IMWRITE_WEBP_QUALITY, 95])
     sheets = {}
     for who, (tall, hip) in CAST.items():
@@ -266,7 +364,10 @@ def main():
         for x0, y0, x1, y1 in ERASE.get(name, ()):
             im[y0:y1, x0:x1] = 255
         for i, (where, wide, up, light) in things.items():
-            px = crop(alone(im, where, i in PALE, solid=i == 'ice'))[0]
+            px = alone(im, where, i in PALE, low=(0, 0) if i in ('sheep', 'pet-spirit', 'pet-whale') else (0.4, 190), solid={'ice': 61, 'pet-spirit': 21}.get(i, 0))
+            if name in GAPS and i not in PALE:
+                px[..., 3] = windows(im, px[..., 3], (205, 228))
+            px = crop(px)[0]
             ppu = 170
             px = shrink(px, wide * ppu / px.shape[1])
             add(sheets, 'painted-folk' if light == 'lit' else 'painted-props', px, i, px.shape[1] / 2, px.shape[0] - up * px.shape[1], ppu)
@@ -293,20 +394,23 @@ def main():
             px = crop(alone(im, box, low=(0.3, 196)))[0]
             px = shrink(px, min(1, 250 / px.shape[1]))
             add(sheets, f'inside-{shop}', px, f'part-{shop}-{part}', px.shape[1] / 2, px.shape[0] * 0.94, px.shape[1] / 1.5)
+    boats(sheets)
+    tavern(sheets)
     badges()
+    icons()
     places = {}
     for sheet, items in sheets.items():
         w, h = pack(items, 2040)
-        only = sheet == 'painted-props' or sheet.startswith('inside')
+        only = sheet in ('painted-props', 'painted-tavern') or sheet.startswith('inside')
         for t in ('day',) if only else ('day', 'night'):
             page = np.zeros((h, w, 4), np.float32)
             for it in items:
                 x, y = it['at']
                 page[y:y + it['px'].shape[0], x:x + it['px'].shape[1]] = it['px'] if t == 'day' else dusk(it['px'])
             cv2.imwrite(f'{PAGES}{sheet}-{t}.webp', np.clip(page + 0.5, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
-        places[sheet] = {'group': sheet.replace('inside', 'shop') if sheet.startswith('inside') else 'core', 'dayOnly': only, 'sprites': {i: [*it['at'], it['px'].shape[1], it['px'].shape[0], round(float(it['ax']), 1), round(float(it['ay']), 1), it['ppu']] for it in items for i in it['ids']}}
+        places[sheet] = {'group': sheet.replace('inside', 'shop') if sheet.startswith('inside') else GROUPS.get(sheet, 'core'), 'dayOnly': only, 'sprites': {i: [*it['at'], it['px'].shape[1], it['px'].shape[0], round(float(it['ax']), 1), round(float(it['ay']), 1), it['ppu']] for it in items for i in it['ids']}}
         print(sheet, (w, h), os.path.getsize(f'{PAGES}{sheet}-day.webp') // 1024, 'KB', flush=True)
-    json.dump({'sheets': places, 'rooms': rooms}, open(PAGES + 'folk.json', 'w'), indent=1)
+    json.dump({'sheets': places, 'rooms': rooms}, open(PAGES + ('quick' if '+quick' in sys.argv else 'folk') + '.json', 'w'), indent=1)
 
 
 if __name__ == '__main__':

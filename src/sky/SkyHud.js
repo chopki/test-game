@@ -7,7 +7,7 @@ import { sceneReady, seeScene } from '../sim/sky/friends.js';
 import { GAMES, played } from '../sim/sky/games.js';
 import { captainOf, daysOff, planOf, post, raidersLeft, setTrap, takeTrap, nearTrap } from '../sim/sky/raids.js';
 import { canChoose, knowsTrick, trickWait } from '../sim/sky/stats.js';
-import { FRIENDS } from '../sim/sky/tales.js';
+import { FRIENDS, VISITORS } from '../sim/sky/tales.js';
 import { buyBox, buyCurio, buyFind, canFill, chipIn, collect, collectAll, fillOrder, improve, mind, specialise, swap, tier, tillReady, upgradable } from '../sim/sky/town.js';
 import { onPress } from '../ui/press.js';
 import { STOPS } from '../sim/sky/tour.js';
@@ -106,11 +106,12 @@ export class SkyHud {
     ev.on('markGrown', ({ isle }) => say(`${isle.def.mark.name}: ${isle.def.mark.says[isle.level - 1]}`, 'good'));
     ev.on('hallRaised', ({ name }) => say(`Your Hall is now a ${name}!`, 'good'));
     ev.on('sailed', () => this.game.view.look('ship'));
-    ev.on('arrived', ({ isle }) => { const f = SKY.weather[world.exp.weather]; say(isle.def.fair ? 'A fair! Nobody’s fighting anybody. Tap a sign to look round' : f.text ? `${f.name}. ${f.text}` : `${isle.def.name}. Tap a sign to choose the way`, 'info'); });
-    ev.on('scene', ({ scene }) => { this.closeSheet(); this.page = null; if (scene === 'isle') this.art.want(`land-${world.exp.land}`), this.art.want('far'); });
+    ev.on('arrived', ({ isle }) => { const f = SKY.weather[world.exp.weather]; say(isle.way ? `${isle.def.name}. Nobody to fight: tap what you’d like gathered first` : isle.def.fair ? 'A fair! Nobody’s fighting anybody. Tap a sign to look round' : f.text ? `${f.name}. ${f.text}` : `${isle.def.name}. Tap a sign to choose the way`, 'info'); });
+    ev.on('scene', ({ scene }) => { this.closeSheet(); this.page = null; if (scene === 'isle') this.art.want(world.exp.quiet ? `way-${world.exp.way}` : `land-${world.exp.land}`), this.art.want('far'); });
     ev.on('reached', ({ node: n }) => n.kind === 'lord' && this._lord() && say(`${this._lord().def.name}!`, 'danger'));
     ev.on('called', ({ foe }) => say(`${foe.def.name} calls for help`, 'danger'));
     ev.on('chest', ({ gold: g, keepsake, book, egg, timber, crystal }) => say([g ? `${g} gold` : '', keepsake ? `a keepsake: ${SKY.keepsakes[keepsake].name}` : '', book ? 'a book' : '', egg ? 'an egg!' : '', timber ? `${timber} timber` : '', crystal ? `${crystal} crystal` : ''].filter(Boolean).join(', and ').replace(/^./, (c) => c.toUpperCase()), 'good'));
+    ev.on('befriended', (b) => (b.first ? this.show('note', () => this._befriended(b)) : say(`A present from an old friend: +${b.gold} gold`, 'good')));
     ev.on('shrine', () => say('Cool water: everyone is well again', 'good'));
     ev.on('isleWon', ({ isle, lord }) => say(lord ? `${lord.def.name} is beaten! ${isle.def.name} is won` : 'First prize! Everyone’s had a lovely day', 'good'));
     ev.on('rival', (r) => this.show('note', () => this._rival(r)));
@@ -177,7 +178,8 @@ export class SkyHud {
   /** Everywhere the tour stops, and the way back. */
   _tour() {
     const pic = { summer: 'chart-home', winter: 'chart-won-frost', evening: 'chart-won-library', raid: 'chart-ship' };
-    $('tour-body').innerHTML = `<div class="tour-stops">${STOPS.map((s) => `<button type="button" class="tour-stop ${this.game.touring?.id === s.id ? 'on' : ''}" data-act="tour" data-id="${s.id}"><img src="${paint(pic[s.id] ?? `chart-${s.id}`)}" alt="" draggable="false" /><span><b>${esc(s.name)}</b>${s.where ? `<small>${esc(s.where)}</small>` : ''}</span></button>`).join('')}</div>${this.game.touring ? btn('endtour', 'Back to my own game', { cls: 'wide' }) : ''}`;
+    const stop = (s) => `<button type="button" class="tour-stop ${this.game.touring?.id === s.id ? 'on' : ''}" data-act="tour" data-id="${s.id}"><img src="${paint(pic[s.id] ?? `chart-${s.id}`)}" alt="" draggable="false" /><span><b>${esc(s.name)}</b>${s.where ? `<small>${esc(s.where)}</small>` : ''}</span></button>`;
+    $('tour-body').innerHTML = `<div class="tour-stops">${STOPS.filter((s) => s.kind !== 'way').map(stop).join('')}</div><h3 class="tour-more">The quiet isles</h3><div class="tour-stops">${STOPS.filter((s) => s.kind === 'way').map(stop).join('')}</div>${this.game.touring ? btn('endtour', 'Back to my own game', { cls: 'wide' }) : ''}`;
     this.open('tour');
   }
 
@@ -185,7 +187,8 @@ export class SkyHud {
   toured(stop) {
     this.art.want('far');
     this.art.want('isles');
-    if (stop.kind === 'lord') this.art.want(`land-${this.world.exp.land}`), this.news(`${stop.name}, on ${stop.where}. Tap a hero’s face to use their trick`, 'danger');
+    if (stop.kind === 'way') this.art.want(stop.id), this.news(`${stop.name}. Tap what you’d like gathered first`, 'info');
+    else if (stop.kind === 'lord') this.art.want(`land-${this.world.exp.land}`), this.news(`${stop.name}, on ${stop.where}. Tap a hero’s face to use their trick`, 'danger');
     else if (stop.kind === 'raid') (this.page = { kind: 'chart', id: 'raid' }), this.show('note', () => this._raidNote(this.world.raid, 'They’re here'));
     else this.news('Look round: tap anything. The Tour tab takes you somewhere else', 'info');
   }
@@ -233,17 +236,24 @@ export class SkyHud {
       <ul class="meet-list"><li><b>${esc(c.trait[0])}.</b> ${esc(c.trait[1])}</li><li><b>${esc(c.trick[0])}</b> (from level ${SKY.growth.ability}). ${esc(c.trick[1])}</li></ul>`;
   }
 
+  /** Somebody new, met on a quiet isle. */
+  _befriended({ way, pet, who }) {
+    const p = pet && SKY.pets[pet], h = pet && this.world.heroes.find((q) => q.pet === pet);
+    this._note(pet ? `<div class="sk-top3">${thumb(this.art, `pet-${pet}`, 92)}<div><h2>${esc(p.name)}</h2><p>${h ? `It’s decided it lives with ${esc(h.name)} now.` : 'It’s coming home with you.'}</p></div></div><p><b>${esc(p.text)}.</b></p><p class="sk-note">You can change who it lives with on a hero’s Gear page.</p>`
+      : `<div class="sk-top3">${thumb(this.art, `${VISITORS[who].looks}-front`, 92)}<div><h2>${esc(VISITORS[who].name)}</h2><p>“${esc(VISITORS[who].meet)}”</p></div></div><p>One more visitor for your shops, from now on, met on ${esc(SKY.wayside.list[way].name)}.</p>`);
+  }
+
   /** How a trip went. */
   _tale({ isle, won, tally, star, minutes, last, wages, extra, hatched, score, prize: got, second }) {
     const line = (a, b) => `<li><span>${a}</span><b>${b}</b></li>`;
     const did = star ? { osric: 'and says it was the soup', gwen: 'and has told everyone twice', pip: 'and denies everything', amity: 'to her own great surprise', merrick: 'mostly on purpose', bjorn: 'and hugged the losers', rowan: 'and barely looked up', caspian: 'and has added a verse', vexa: 'and would like that kept quiet', nib: 'and has asked if it’s real' }[star.id] : '';
     $('tale-body').innerHTML = `
-      <h2>${last ? 'The skies are yours!' : isle.def.fair ? 'A day at the fair' : won ? `${esc(isle.def.name)} won` : 'Home, in one piece'}</h2>
+      <h2>${last ? 'The skies are yours!' : isle.def.fair ? 'A day at the fair' : isle.way ? (won ? `A quiet day at ${esc(isle.def.name)}` : 'Home early') : won ? `${esc(isle.def.name)} won` : 'Home, in one piece'}</h2>
       ${star ? `<div class="tale-star">${face(star.id, 60)}<p><b>${esc(star.name)}</b> did the most, ${did}.</p></div>` : ''}
-      <ul class="tale-list">${line('Gold', `+${Math.round(tally.gold + (extra ?? 0))}`)}${wages ? line('Of which, wages', `−${wages}`) : ''}${tally.timber ? line('Timber', `+${tally.timber}`) : ''}${tally.crystal ? line('Crystal', `+${tally.crystal}`) : ''}${isle.def.fair ? '' : line('Foes beaten', tally.slain)}${line('Away for', span(minutes))}${tally.found.map((k) => line('Found', esc(k))).join('')}${score !== null ? line('Score', `${score}${score >= this.world.today.best ? ', your best' : ''}`) : ''}${got ? line('Prize', prize(got)) : ''}${hatched ? line('Hatched!', SKY.pets[hatched].name) : ''}</ul>
+      <ul class="tale-list">${line('Gold', `+${Math.round(tally.gold + (extra ?? 0))}`)}${wages ? line('Of which, wages', `−${wages}`) : ''}${tally.timber ? line('Timber', `+${tally.timber}`) : ''}${tally.crystal ? line('Crystal', `+${tally.crystal}`) : ''}${isle.def.fair || isle.way ? '' : line('Foes beaten', tally.slain)}${line('Away for', span(minutes))}${tally.found.map((k) => line('Found', esc(k))).join('')}${score !== null ? line('Score', `${score}${score >= this.world.today.best ? ', your best' : ''}`) : ''}${got ? line('Prize', prize(got)) : ''}${hatched ? line('Hatched!', SKY.pets[hatched].name) : ''}</ul>
       ${second ? `<div class="tale-star">${face(second.crew[0], 50)}<p>Meanwhile ${second.crew.map((id) => esc(CAST[id].name)).join(', ').replace(/, ([^,]*)$/, ' and $1')} took the little ship out: <b>+${second.gold} gold, ${second.timber} timber, ${second.crystal} crystal</b>.</p></div>` : ''}
-      ${won && !isle.drift && !isle.today ? `<p><b>${esc(isle.def.mark.name)}</b> is ours: ${esc(isle.def.mark.says[0].toLowerCase())}. There’s room on it for two more buildings.</p>` : ''}
-      <p>${last ? 'The Upside-Down Isle is the right way up, and its king says that he can see your point. Isles keep drifting by, each tougher than the last, and there’s a town to be getting on with.' : won ? (isle.drift ? 'It drifts on. Another will be along.' : isle.today ? 'There’ll be a different one tomorrow.' : '') : 'It was a near thing. Learn some skills, cook something, share out the keepsakes, and try again.'}</p>`;
+      ${won && !isle.drift && !isle.today && !isle.way ? `<p><b>${esc(isle.def.mark.name)}</b> is ours: ${esc(isle.def.mark.says[0].toLowerCase())}. There’s room on it for two more buildings.</p>` : ''}
+      <p>${last ? 'The Upside-Down Isle is the right way up, and its king says that he can see your point. Isles keep drifting by, each tougher than the last, and there’s a town to be getting on with.' : isle.way ? 'There’ll be another within reach tomorrow.' : won ? (isle.drift ? 'It drifts on. Another will be along.' : isle.today ? 'There’ll be a different one tomorrow.' : '') : 'It was a near thing. Learn some skills, cook something, share out the keepsakes, and try again.'}</p>`;
   }
 
   /** What happened while the game was closed. */
@@ -286,7 +296,8 @@ export class SkyHud {
 
   _morning(n) {
     this.closeSheet();
-    this.news(n.rent ? `Day ${n.day}. Rents: +${n.rent} gold${n.timber ? `, ${n.timber} timber` : ''}${n.crystal ? `, ${n.crystal} crystal` : ''}` : 'Morning', 'good');
+    this.news(n.rent ? `Day ${n.day}. Rents: +${n.rent} gold${n.timber ? `, ${n.timber} timber` : ''}${n.crystal ? `, ${n.crystal} crystal` : ''}${n.tonic ? `, ${n.tonic} tonic` : ''}` : 'Morning', 'good');
+    if (n.net || n.netted) this.news(n.net ? `In the nets this morning: ${SKY.keepsakes[n.net].name}` : `In the nets this morning: 3 ${n.netted}`, 'good');
   }
 
   news(text, mood = 'info') {
@@ -315,7 +326,7 @@ export class SkyHud {
 
   /** With no news to tell, it says what to aim for. */
   _goal(w) {
-    if (w.scene === 'isle') return w.exp.won ? 'Won! Sail home when you’re ready' : w.fighting ? 'Tap a foe to mark it. Tap a face to use their trick' : 'Tap a sign to lead the way';
+    if (w.scene === 'isle') return w.exp.quiet ? (w.exp.won ? 'That’s the lot. Sail home when you’re ready' : 'Tap what you’d like gathered next') : w.exp.won ? 'Won! Sail home when you’re ready' : w.fighting ? 'Tap a foe to mark it. Tap a face to use their trick' : 'Tap a sign to lead the way';
     if (w.phase === 'raid') return `${raidersLeft(w)} still to beat. Tap a foe to mark it`;
     if (w.phase === 'prep') return 'Everyone to their places';
     if (w.phase === 'evening') return w.evening.games.length > w.evening.played.length ? 'Tap a red dice for a game' : 'A quiet evening';
@@ -545,6 +556,8 @@ export class SkyHud {
     }
     const hit = v.pick(w, px, py);
     if (hit?.kind === 'foe') return void w.mark(hit.foe.id);
+    if (hit?.kind === 'spot') return void w.gather(hit.spot);
+    if (hit?.kind === 'board') return void this.toggle('orders');
     if (hit?.kind === 'node') return void (hit.node !== w.exp.goal && w.goTo(hit.node));
     if (hit?.kind === 'hero') {
       if (w.scene === 'isle' || w.phase === 'raid') return void w.trick(hit.hero.id);
@@ -609,7 +622,7 @@ export class SkyHud {
     w.famed = t.i;
     const res = (pic, n, name) => `<span class="res" title="${name}">${pic}<b>${n}</b></span>`;
     const e = w.exp, mats = w.mats.timber || w.mats.crystal || w.step > 1;
-    const right = isle ? `<span class="res ren"><b>${esc(e.isle.def.name)}</b><small>${{ arriving: 'Coming in to land', gather: 'Back to the ship', departing: 'Homeward' }[w.ship.state] ?? (e.won ? 'Won!' : `${e.nodes.filter((n) => n.done && n.kind !== 'landing').length}/${e.nodes.length - 1}`)}</small></span>`
+    const right = isle ? `<span class="res ren"><b>${esc(e.isle.def.name)}</b><small>${{ arriving: 'Coming in to land', gather: 'Back to the ship', departing: 'Homeward' }[w.ship.state] ?? (e.quiet ? `${e.spots.filter((s) => s.done).length}/${e.spots.length} gathered` : e.won ? 'Won!' : `${e.nodes.filter((n) => n.done && n.kind !== 'landing').length}/${e.nodes.length - 1}`)}</small></span>`
       : w.phase === 'raid' ? `<span class="res ren hp"><b>${SKY.hall[w.hall.level - 1].name}</b>${bar(w.hall.hp / w.hall.maxHp)}</span>`
       : `<span class="res ren ${/ /.test(t.name) ? '' : 'one'}">${glyph('star', 20)}<b>${t.name}</b>${bar(t.part)}</span>`;
     this._html('sk-top', 'top', `${res(gold(21), Math.floor(w.gold), 'Gold')}${mats && !fight ? res(COIN.timber, w.mats.timber, 'Timber') + res(COIN.crystal, w.mats.crystal, 'Crystal') : ''}${right}`);
@@ -672,7 +685,7 @@ export class SkyHud {
     }).join('');
     const tool = (act, id, pic, name, on = false, n = '') => `<button type="button" class="tl ${on ? 'on' : ''}" data-act="${act}" data-id="${id}">${n ? `<q>${n}</q>` : ''}<img src="${icon(pic)}" alt="" draggable="false" />${name}</button>`;
     const potions = Object.values(w.potions).reduce((n, q) => n + q, 0);
-    return `<div class="faces ${list.length > 5 ? 'many' : ''}">${faces}</div><div class="tools">${tool('dock', 'targets', 'targets', 'Targets', this.sheet === 'targets')}${w.canCast() || potions ? tool('dock', 'magic', 'magic', 'Magic', this.sheet === 'magic', potions || '') : ''}${isle && w.ship.state === 'landed' ? tool('auto', '', 'lead', w.exp.auto ? 'By themselves' : 'You lead', w.exp.auto) + tool('recall', '', 'home', w.exp.won ? 'Sail home' : 'Go home', w.exp.won) : ''}</div>`;
+    return `<div class="faces ${list.length > 5 ? 'many' : ''}">${faces}</div><div class="tools">${isle && w.exp.quiet ? '' : tool('dock', 'targets', 'targets', 'Targets', this.sheet === 'targets')}${w.canCast() || potions ? tool('dock', 'magic', 'magic', 'Magic', this.sheet === 'magic', potions || '') : ''}${isle && w.ship.state === 'landed' ? (w.exp.quiet ? '' : tool('auto', '', 'lead', w.exp.auto ? 'By themselves' : 'You lead', w.exp.auto)) + tool('recall', '', 'home', w.exp.won ? 'Sail home' : 'Go home', w.exp.won) : ''}</div>`;
   }
 
   _sheet(w) {

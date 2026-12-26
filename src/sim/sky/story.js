@@ -37,6 +37,7 @@ const OPENS = {
   errands: at('errand'), raids: at('errand'),
   warriors: at('yard'), hall2: at('keep'), treasures: at('keep'),
   crystal: at('crystal'), today: at('crystal'), wizards: at('crystal'), library: at('crystal'), rangers: at('grove'), bandstand: at('grove'), apothecary: at('apothecary'), watch: at('apothecary'),
+  wayside: at('order'), carpenter: at('crystal'), fishery: at('crystal'), mill: at('grove'), bakery: at('apothecary'), potter: at('apothecary'), herbalist: at('apothecary'), clock: at('frost'),
   shipyard: at('frost'), frost: at('frost'), hall3: at('citadel'), trophies: at('dragon'), nursery: at('dragon'), dragon: at('dragon'), library2: at('library'), wreck: at('wreck'), crown: at('crown'), table: at('library'),
 };
 /** (The isle and the building called Library open at different times.) */

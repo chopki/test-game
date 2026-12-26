@@ -36,11 +36,18 @@ export const thumb = (atlas, id, size = 50) => `<span class="sk-thumb" style="wi
 export const skulls = (n) => `<span class="sk-skulls" aria-label="${n} skulls">${n > 5 ? `☠×${n}` : '☠'.repeat(n)}</span>`;
 /** What a prize or a find comes to, in signs and numbers. */
 export const prize = (p) => ['gold', 'timber', 'crystal'].filter((k) => p[k]).map((k) => `<span class="sk-got">${COIN[k]}+${p[k]}</span>`).join('');
+/** A meal's own picture, where it has one. */
+export const dish = (id, size = 34) => { const p = { stew: 'game-pot', pie: 'food-pie', honey: 'food-honey', soup: 'food-teapot' }[id]; return p ? img(paint(p), Math.round(size * 1.15), 'gl') : glyph('meal', size); };
+/** What each thing to gather is shown as, and called. */
+export const FIND = { ore: ['iron', 'ore'], gold: ['gold', 'a seam of gold'], timber: ['logs', 'timber'], crystal: ['crystal', 'crystal'], herbs: ['herbs', 'herbs'], mushrooms: ['bread', 'mushrooms'] };
+export const badge = (id, size = 34) => img(paint(`badge-${id}`), size, 'gl');
 export const gearColour = ['#8a6a40', '#3d7a2c', '#2f64a0', '#a4431f'];
 export const giftText = (k) => SKY.keepsakes[k].text;
 /** The isles there are paintings of. */
 export const PAINTED = ['goblin', 'crystal', 'frost', 'dragon', 'library', 'wreck', 'crown', 'drift', 'today'];
 /** …and of these once they're won, too. */
 export const PAINTED_WON = ['goblin', 'frost', 'dragon', 'library', 'wreck', 'crown'];
+/** Which picture a place that can be sailed to has. */
+export const pictureOf = (isle) => (isle.way ? `way-${isle.way}` : isle.today ? 'today' : isle.drift ? 'drift' : isle.id);
 /** An isle's picture for a card: painted, or for the one that isn't, its model. */
-export const isleArt = (hud, id, size, won) => `<img class="sk-isle" src="${won && PAINTED_WON.includes(id) ? paint(`chart-won-${id}`) : PAINTED.includes(id) ? paint(`chart-${id}`) : hud.art.picture(`tow-${id}`, 160, 160)}" style="width:${size}px;height:${size}px" alt="" draggable="false" />`;
+export const isleArt = (hud, id, size, won) => `<img class="sk-isle" src="${won && PAINTED_WON.includes(id) ? paint(`chart-won-${id}`) : PAINTED.includes(id) || id.startsWith('way-') ? paint(`chart-${id}`) : hud.art.picture(`tow-${id}`, 160, 160)}" style="width:${size}px;height:${size}px" alt="" draggable="false" />`;

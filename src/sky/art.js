@@ -3,8 +3,10 @@
 export const paint = (id) => new URL(`../assets/ui/sky/${id}.webp`, import.meta.url).href;
 const softUrl = (id) => new URL(`../assets/ui/soft/${id}.webp`, import.meta.url).href;
 const PAINTED = new Set(['coin', 'timber', 'crystal', 'star', 'build', 'shops', 'heroes', 'orders', 'chart', 'sail', 'book', 'sack', 'medal']);
+/** …and these go by another name among the painted ones. */
+const PAINTED_AS = { mend: 'pot-mend', sneeze: 'pot-sneeze', bang: 'pot-bang', zest: 'pot-zest', blade: 'arm-sword', arms: 'arm-shield', boot: 'arm-boots', magic: 'arm-wand', targets: 'game-target' };
 /** An icon: painted where there is one, or else one of the clay ones sculpted in scripts/sky-art/traced/ui.js. */
-export const icon = (id) => (PAINTED.has(id) ? paint(id) : softUrl(`so-${id}`));
+export const icon = (id) => (PAINTED.has(id) ? paint(id) : PAINTED_AS[id] ? paint(PAINTED_AS[id]) : softUrl(`so-${id}`));
 export const spell = (id) => new URL(`../assets/ui/spells/${id}.webp`, import.meta.url).href;
 /** The badge of a hero's trick. */
 export const trick = (id) => paint(`trick-${id}`);

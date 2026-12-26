@@ -1,0 +1,167 @@
+{
+ "way-shrine": {
+  "group": "way-shrine",
+  "dayOnly": true,
+  "sprites": {
+   "way-shrine": [
+    2,
+    2,
+    685,
+    861,
+    563.2,
+    556.2,
+    71.35
+   ]
+  }
+ },
+ "way-dock": {
+  "group": "way-dock",
+  "dayOnly": true,
+  "sprites": {
+   "way-dock": [
+    2,
+    2,
+    873,
+    797,
+    220.4,
+    360.8,
+    79.36
+   ]
+  }
+ },
+ "way-outpost": {
+  "group": "way-outpost",
+  "dayOnly": true,
+  "sprites": {
+   "way-outpost": [
+    2,
+    2,
+    758,
+    880,
+    163.4,
+    494.0,
+    71.51
+   ]
+  }
+ },
+ "way-quarry": {
+  "group": "way-quarry",
+  "dayOnly": true,
+  "sprites": {
+   "way-quarry": [
+    2,
+    2,
+    824,
+    796,
+    469.0,
+    416.7,
+    77.74
+   ]
+  }
+ },
+ "way-beacon": {
+  "group": "way-beacon",
+  "dayOnly": true,
+  "sprites": {
+   "way-beacon": [
+    2,
+    2,
+    617,
+    885,
+    630.1,
+    594.9,
+    65.64
+   ]
+  }
+ },
+ "way-spire": {
+  "group": "way-spire",
+  "dayOnly": true,
+  "sprites": {
+   "way-spire": [
+    2,
+    2,
+    589,
+    878,
+    454.6,
+    542.6,
+    68.49
+   ]
+  }
+ },
+ "way-meadow": {
+  "group": "way-meadow",
+  "dayOnly": true,
+  "sprites": {
+   "way-meadow": [
+    2,
+    2,
+    848,
+    662,
+    311.7,
+    263.8,
+    78.52
+   ]
+  }
+ },
+ "way-lavender": {
+  "group": "way-lavender",
+  "dayOnly": true,
+  "sprites": {
+   "way-lavender": [
+    2,
+    2,
+    851,
+    801,
+    403.9,
+    377.4,
+    78.8
+   ]
+  }
+ },
+ "way-mushroom": {
+  "group": "way-mushroom",
+  "dayOnly": true,
+  "sprites": {
+   "way-mushroom": [
+    2,
+    2,
+    783,
+    824,
+    516.5,
+    449.2,
+    73.87
+   ]
+  }
+ },
+ "way-orchard": {
+  "group": "way-orchard",
+  "dayOnly": true,
+  "sprites": {
+   "way-orchard": [
+    2,
+    2,
+    860,
+    726,
+    384.4,
+    372.2,
+    78.18
+   ]
+  }
+ },
+ "way-starfall": {
+  "group": "way-starfall",
+  "dayOnly": true,
+  "sprites": {
+   "way-starfall": [
+    2,
+    2,
+    778,
+    772,
+    402.6,
+    399.4,
+    76.27
+   ]
+  }
+ }
+}

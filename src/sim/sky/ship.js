@@ -12,6 +12,9 @@ import { speed } from './stats.js';
 export const aboard = (w) => w.heroes.filter((h) => h.at === 'ship');
 /** Where she lies off the landing islet. */
 export const MOORING = [-2.3, SKY.spotRadius + 4.2];
+/** …and off a quiet isle: further out, not to stand in front of it. */
+const OFF = [-5.2, SKY.spotRadius + 6.4];
+const mooring = (w) => (w.exp?.quiet ? OFF : MOORING);
 const LANDING = [-0.9, SKY.spotRadius * 0.72];
 
 /** The ship's call on a hero: walk to her and hop aboard. True while it holds them. */
@@ -69,7 +72,8 @@ export function updateShip(w, dt) {
     to('arriving');
     w.events.emit('scene', { scene: 'isle' });
   } else if (s.state === 'arriving') {
-    glide(s, [MOORING[0] - ax, MOORING[1] + az * 1.4], MOORING, s.t / S.arrive);
+    const at = mooring(w);
+    glide(s, [at[0] - ax, at[1] + az * 1.4], at, s.t / S.arrive);
     if (s.t < S.arrive) return;
     to('landed');
     s.next = 0;
@@ -85,7 +89,8 @@ export function updateShip(w, dt) {
     for (const h of w.heroes) if (h.at === 'isle') h.at = 'ship'; // (the fallen are carried)
     to('departing');
   } else if (s.state === 'departing') {
-    glide(s, MOORING, [MOORING[0] + ax, MOORING[1] + az], (s.t / S.leave) ** 1.5);
+    const at = mooring(w);
+    glide(s, at, [at[0] + ax, at[1] + az], (s.t / S.leave) ** 1.5);
     if (s.t < S.leave) return;
     const e = w.exp;
     w.scene = 'home';
@@ -94,7 +99,7 @@ export function updateShip(w, dt) {
     w.shots = [];
     w.helpers = [];
     w.marks = [];
-    s.tow = e.won && !e.isle.drift && !e.isle.today ? e.isle.id : null;
+    s.tow = e.won && !e.isle.drift && !e.isle.today && !e.quiet ? e.isle.id : null;
     s.tale = e;
     to('homeward');
     w.events.emit('scene', { scene: 'home' });

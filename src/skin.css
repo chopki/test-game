@@ -1389,3 +1389,10 @@ body.page-chart .sk-top { visibility: visible; z-index: 7; }
   .s1, .s3 { top: 22px; }
   .s2, .s4 { top: 47%; }
 }
+
+/* ---- quiet isles: what there is to gather, on the chart; and their part of the tour */
+.sk-finds { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.sk-finds span { display: inline-flex; align-items: center; gap: 2px; font: 700 14px/1 var(--hud); }
+.sk-finds small { flex: 1; font: 500 13px/1.25 var(--hud); opacity: 0.85; }
+.tour-more { margin: 14px 0 0; font-size: 17px; }
+.res.ren b + small { margin-left: 7px; }

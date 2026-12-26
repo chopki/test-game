@@ -66,7 +66,7 @@ export function updateFoe(w, f, dt) {
   if (f.cooldown > 0 || (f.held > 0 && def.range < 2)) return;
   f.cooldown = def.every;
   f.swing = 0;
-  if (def.shot) w.shoot(def.shot, f, t, def.damage * f.force * (w.exp?.weather === 'wind' ? 0.8 : 1), { splash: def.splash, from: def.shot === 'fire' ? 1 : 0.8 });
+  if (def.shot) w.shoot(def.shot, f, t, def.damage * f.force * (w.exp?.weather === 'wind' ? 0.8 : 1), { splash: def.splash, from: def.from ?? (def.shot === 'fire' ? 1 : 0.8) });
   else {
     w.hurt(t, def.damage * f.force, f);
     if (def.splash) for (const h of w.heroes) if (h !== t && h.alive && together(h, f) && apart(h, t) < def.splash) w.hurt(h, def.damage * f.force * 0.5, f);

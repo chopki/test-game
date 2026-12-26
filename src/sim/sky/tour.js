@@ -2,6 +2,7 @@ import { SKY } from '../config.js';
 import { pointTo } from './expedition.js';
 import { SkyWorld } from './SkyWorld.js';
 import { STEPS } from './story.js';
+import { WAY_IDS } from './wayside.js';
 
 /**
  * The tour: worlds a long way into the game, to look round and play in without having got there. Nothing in them is kept. Each stop is a town
@@ -13,9 +14,10 @@ export const STOPS = [
   { id: 'evening', kind: 'evening', name: 'An evening by the fire' },
   { id: 'raid', kind: 'raid', name: 'A raid on the way' },
   ...SKY.isles.map((d) => ({ id: d.id, kind: 'lord', name: SKY.foes[d.lord[0]].name, where: d.name })),
+  ...WAY_IDS.map((way) => ({ id: `way-${way}`, kind: 'way', way, name: SKY.wayside.list[way].name })),
 ];
 const FRIENDS = ['osric', 'pip', 'amity', 'merrick', 'bjorn', 'rowan', 'nib', 'caspian'];
-const TOWN = ['forge', 'kitchen', 'market', 'curio', 'warriors', 'apothecary', 'bandstand', 'library', 'rangers', 'wizards', 'watch', 'nursery', 'shipyard', 'trophies'];
+const TOWN = ['forge', 'kitchen', 'market', 'curio', 'bakery', 'apothecary', 'clock', 'bandstand', 'mill', 'potter', 'carpenter', 'herbalist', 'fishery', 'warriors', 'shipyard', 'library', 'wizards', 'nursery', 'trophies', 'rangers', 'watch'];
 const STEP = 1 / 30;
 
 export function tourWorld(id, seed = 7) {
@@ -52,6 +54,7 @@ export function tourWorld(id, seed = 7) {
   if (stop.kind === 'evening') w.callItADay();
   if (stop.kind === 'raid') w.raid = { who: 'grub', stage: 1, n: 4, due: w.day, side: 'west', here: true };
   if (stop.kind === 'lord') toLord(w, id, run);
+  if (stop.kind === 'way') toWayside(w, stop.way, run);
   return { world: w, stop };
 }
 
@@ -69,5 +72,13 @@ function toLord(w, id, run) {
   w.party().forEach((h, i) => Object.assign(h, { node: from.i, crossing: null, x: from.x - 1.4 + (i % 3) * 1.4, z: from.z + 0.2 + Math.floor(i / 3) * 1.1, hp: h.maxHp }));
   e.goal = from.i;
   pointTo(w, lord.i);
+}
+/** Ashore on a quiet isle, everything still to do. */
+function toWayside(w, way, run) {
+  for (const q of WAY_IDS) if (q !== way) w.ways[q] = 1;
+  w.ship.crew = T_CREW.filter((h) => w.hero(h)).slice(0, w.partySize);
+  w.chooseIsle('way');
+  w.sail();
+  run(60, () => w.ship.state === 'landed');
 }
 const T_CREW = ['gwen', 'osric', 'merrick', 'amity', 'bjorn', 'caspian'];

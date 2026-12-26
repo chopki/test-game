@@ -3,7 +3,7 @@ then `node scripts/sky-art/traced/heroes.mjs` (or `npm run sky-art`, which also 
 
 Each is one picture on white, kept in docs/reference/sky-renders/ as building-<id>.webp or foe-<id>.webp (front and back, side by
 side). New ones given on the command line (any format, named that way) are filed there first. A building can have a grander picture,
-building-<id>-2.webp, that takes over from level 2. This cuts them out, gives
+building-<id>-2.webp, that takes over from level 2, and another, -3, from level 3. This cuts them out, gives
 buildings a dusk version with their windows lit, and packs them on sheets in ./pages/, with their places in renders.json."""
 import json
 import os
@@ -18,14 +18,15 @@ PAGES = os.path.join(HERE, 'pages/')
 E3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
 
 # How wide each building is in the game's units at levels 1, 2 and 3; how far the middle of its floor is above its lowest
-# point, as a part of its width; and smoke to paint out (the game has its own): the chimney's mouth, then a box round it.
+# point, as a part of its width; and smoke to paint out (the game has its own): the chimney's mouth, then boxes round it.
 BUILDINGS = {
     'hall': ((4.4, 5.2, 6.0), 0.13, ((768, 494), (738, 420, 800, 492))),
     'kitchen': ((3.7, 3.9, 4.1), 0.21, ((418, 210), (396, 80, 570, 203))),
     'warriors': ((4.1, 4.3, 4.5), 0.27, None),
     'rangers': ((3.7, 3.9, 4.1), 0.20, ((682, 288), (650, 195, 725, 283))),
     'library': ((2.5, 2.7, 2.9), 0.17, None),
-    'bandstand': ((3.3, 3.5, 3.7), 0.20, None),
+    'bandstand': ((3.3, 3.5), 0.20, None),
+    'bandstand-3': ((4.0,), 0.2, None),
     'nursery': ((3.8, 4.0, 4.2), 0.17, ((716, 245), (690, 182, 756, 241))),
     # with two pictures: the first for level 1, the other for 2 and 3
     'inn': ((3.7,), 0.175, ((755, 198), (738, 98, 832, 189))),
@@ -40,6 +41,18 @@ BUILDINGS = {
     'wizards-2': ((2.75, 2.95), 0.18, ((418, 240), (366, 178, 432, 236))),
     'apothecary': ((3.55,), 0.14, ((642, 126), (643, 76, 730, 140))),
     'apothecary-2': ((3.4, 3.65), 0.15, ((645, 150), (628, 55, 724, 146))),
+    # one picture each
+    'carpenter': ((3.6, 3.8, 4.0), 0.19, ((386, 160), (368, 82, 430, 157))),
+    'potter': ((3.6, 3.8, 4.0), 0.19, ((236, 314), (203, 145, 346, 306), (346, 145, 412, 215))),
+    'fishery': ((3.6, 3.8, 4.0), 0.19, ((586, 162), (572, 76, 630, 158))),
+    'bakery': ((3.5, 3.7, 3.9), 0.18, ((648, 172), (630, 74, 697, 167))),
+    'clock': ((2.3, 2.45, 2.6), 0.2, ((616, 252), (603, 183, 647, 248))),
+    # first a garden, then a cottage in it
+    'herbalist': ((3.7,), 0.22, None),
+    'herbalist-2': ((3.7, 3.95), 0.18, ((349, 162), (322, 70, 364, 160))),
+    # a windmill, and then a watermill
+    'mill': ((3.8,), 0.2, ((683, 215), (664, 132, 724, 211))),
+    'mill-2': ((4.0, 4.2), 0.2, ((632, 148), (616, 66, 670, 143))),
     'watch': ((2.4,), 0.17, None),
     'watch-2': ((2.75, 2.95), 0.165, ((718, 364), (710, 304, 775, 361))),
     'shipyard': ((3.9,), 0.25, ((207, 285), (148, 218, 224, 280))),
@@ -47,14 +60,17 @@ BUILDINGS = {
     'trophies': ((3.9,), 0.17, None),
     'trophies-2': ((4.0, 4.25), 0.15, None),
 }
+LATER = {'carpenter', 'potter', 'fishery', 'bakery', 'clock', 'herbalist', 'mill'}  # not seen till the town's grown a bit
 # A roof to paint over, so that a shop keeps its colour as it grows: hues (0-180) from and to, how far to turn them, and the boxes it's in.
 ROOFS = {'curio': (42, 100, 93, ((0, 0, 1024, 446), (222, 592, 362, 668))), 'apothecary': (134, 174, -106, ((0, 0, 1024, 482),))}
 # How tall each foe is, and which sheet it's on: `core` ones are always loaded, `far` ones when they're needed.
 FOES = {'goblin': (1.28, 'core'), 'slinger': (1.34, 'core'), 'ogre': (2.0, 'core'), 'imp': (1.2, 'core'), 'shaman': (1.34, 'core'), 'king': (2.75, 'far'),
         'thistle': (1.95, 'core'), 'golem': (2.85, 'far'), 'yeti': (2.9, 'far'), 'tome': (2.7, 'far'), 'hollow': (2.7, 'far'), 'topsy': (2.65, 'far'),
-        'dragon': (4.0, 'far'), 'book': (1.2, 'far'), 'suit': (1.6, 'far'), 'ghost': (1.25, 'far')}
+        'dragon': (4.0, 'far'), 'book': (1.2, 'far'), 'suit': (1.6, 'far'), 'ghost': (1.25, 'far'),
+        'hut': (2.75, 'core'), 'tower': (3.7, 'core')}
 PALE = {'king', 'yeti', 'tome', 'ghost', 'suit', 'golem'}   # white or grey themselves
-ALONE = {'dragon'}                                         # one picture, not front and back
+ALONE = {'dragon', 'hut', 'tower'}                                   # one picture, not front and back
+GROUND = {'dragon': 0.2, 'hut': 0.17, 'tower': 0.12}  # where they stand: this much of their height up from the bottom
 # How much of them is feet, and how light the ground there is (see matte), for those in white, or lying down, or standing on their heads.
 FEET = {'king': (0, 0), 'ghost': (0, 0), 'yeti': (0, 0), 'dragon': (0.36, 178), 'topsy': (0.075, 178), 'golem': (0.36, 186), 'suit': (0.2, 214)}
 TURN = {'ghost'}                                           # its back is drawn facing the other way from everyone else's
@@ -107,6 +123,19 @@ def matte(im, holes=True, pale=False, low=(0, 0)):
     core = (a > 0.97).astype(np.uint8)
     core = cv2.erode(core, E3)
     return cv2.inpaint(im, ((core == 0) & (cv2.dilate(core, E3, iterations=5) > 0)).astype(np.uint8), 3, cv2.INPAINT_TELEA), a, lum
+
+
+def scraps(im, a, light=176, chroma=17, high=0.45, far=70):
+    """Paper still clinging to the lower part of something: lit ground that wasn't smooth enough to be taken for paper. Nibbled away from outside."""
+    f = cv2.GaussianBlur(im, (0, 0), 0.8).astype(np.float32)
+    ys = np.where((a > 0.5).sum(1) > 4)[0]
+    paper = ((f.max(-1) - f.min(-1) < chroma) & (f.mean(-1) > light)).astype(np.uint8)
+    paper[:int(ys.max() - high * np.ptp(ys))] = 0
+    out = (a < 0.5).astype(np.uint8)
+    for _ in range(far):
+        out |= cv2.dilate(out, E3) & paper
+    keep = np.clip(cv2.GaussianBlur((cv2.dilate(out, E3) == 0).astype(np.float32), (0, 0), 0.9) * 1.6 - 0.3, 0, 1)
+    return np.minimum(a, np.where(cv2.dilate(((out > 0) & (a > 0.5)).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0, keep, 1)).astype(np.float32)
 
 
 def sunlit(im):
@@ -177,6 +206,10 @@ def pack(items, wide=1900, gap=4):
     return max(i['at'][0] + i['px'].shape[1] for i in items), y + shelf
 
 
+def plain_(name):
+    return name[:-2] if name[-2:] in ('-2', '-3') else name
+
+
 def main():
     os.makedirs(REF, exist_ok=True)
     for f in sys.argv[1:]:
@@ -192,24 +225,26 @@ def main():
             if name in ROOFS:
                 im = repaint(im, *ROOFS[name])
             if puff:
-                x0, y0, x1, y1 = puff[1]
-                im[y0:y1, x0:x1] = 255
+                for x0, y0, x1, y1 in puff[1:]:
+                    im[y0:y1, x0:x1] = 255
             rgb, a, lum = matte(im, holes=name != 'nursery')
+            if plain_(name) in LATER or name == 'bandstand-3':
+                a = scraps(im, a)
             ys, xs = np.where(a > 0.5)
             wide, low = np.ptp(xs) + 1, ys.max()
             base = xs[ys > low - 0.3 * np.ptp(ys)]
             cx, cy = (base.min() + base.max()) / 2, low - foot * wide
             px, x0, y0 = crop(shadowed(sunlit(rgb), a, lum))
             k = min(1, 150 * widths[-1] / wide)
-            plain, first = (name[:-2], 2) if name.endswith('-2') else (name, 1)
+            plain, first = plain_(name), int(name[-1]) if name[-2:] in ('-2', '-3') else 1
             ids = {f'{plain}-{n}' if name == 'hall' or n > 1 else name: wide * k / w for n, w in enumerate(widths, first)}
-            sheets.setdefault('core' if first == 1 else 'town', []).append({'px': shrink(px, k), 'ids': ids, 'ax': (cx - x0) * k, 'ay': (cy - y0) * k})
+            sheets.setdefault('core' if first == 1 and plain not in LATER else 'town', []).append({'px': shrink(px, k), 'ids': ids, 'ax': (cx - x0) * k, 'ay': (cy - y0) * k})
             if puff:
                 for look in ids:
                     smoke[look] = [round((puff[0][0] - cx) / wide, 3), round((cy - puff[0][1]) / wide, 3)]
         else:
             tall, group = FOES[name]
-            rgb, a, _ = matte(im, holes=name not in PALE, pale=name in PALE, low=FEET.get(name, (0.2, 182)))
+            rgb, a, _ = matte(im, holes=name not in PALE, pale=name in PALE, low=FEET.get(name, (0.0, 0) if name in ('hut', 'tower') else (0.2, 182)))
             mid = a.shape[1] if name in ALONE else a.shape[1] // 2 - 60 + int(np.argmin(a.sum(0)[a.shape[1] // 2 - 60:a.shape[1] // 2 + 60]))
             high = np.ptp(np.where(a[:, :mid] > 0.5)[0]) + 1
             k = min(1, 250 * tall / high, 560 / high)
@@ -221,7 +256,7 @@ def main():
                 ys, xs = np.where(part[..., 3] > 128)
                 feet = xs[ys > ys.max() - 0.12 * np.ptp(ys)]
                 px, x0, y0 = crop(part)
-                sheets.setdefault(f'{group}-day', []).append({'px': shrink(px, k), 'ids': {name if name in ALONE else f'{name}-{side}': high * k / tall}, 'ax': ((feet.min() + feet.max()) / 2 - x0) * k, 'ay': (ys.max() - (0.2 if name in ALONE else 0.045) * high - y0) * k})
+                sheets.setdefault(f'{group}-day', []).append({'px': shrink(px, k), 'ids': {name if name in ALONE else f'{name}-{side}': high * k / tall}, 'ax': ((feet.min() + feet.max()) / 2 - x0) * k, 'ay': (ys.max() - GROUND.get(name, 0.045) * high - y0) * k})
         print(f, flush=True)
     # (No sheet much taller than it's wide: some phones can't take them.)
     for sheet in list(sheets):

@@ -204,6 +204,16 @@ export const VISITORS = {
   trader: { name: 'A trader', looks: 'trader', hello: ['I’ll take the lot, if it’s good.', 'We’ve heard about you in the port.', 'Business is up. So are you, I see.'] },
   noble: { name: 'A baroness', looks: 'noble', hello: ['One simply had to see it.', 'Is it always this windy?', 'Wrap it. All of it.'] },
   scholar: { name: 'A scholar', looks: 'scholar', hello: ['Fascinating. FASCINATING.', 'Do you have it in a larger print?', 'I’ve come about the turnips.'] },
+  baker: { name: 'A baker', looks: 'baker', hello: ['I brought my own loaf. For comparison.', 'Who does your crusts?', 'Up since three. Lovely morning, three.'] },
+  smith: { name: 'A travelling smith', looks: 'smith', hello: ['Hm.', 'Good hinges, those.', 'I’ll just look. …I’ll take it.'] },
+  viking: { name: 'A viking on holiday', looks: 'viking', hello: ['I am PAYING this time.', 'Is there a gift shop?', 'My mother collects spoons.'] },
+  knight: { name: 'A knight errant', looks: 'knight', hello: ['Which way to the dragon?', 'I’m told there’s cake.', 'Somebody’s already done the dragon, haven’t they.'] },
+  // These live on the quiet isles; `meet` is what they say when you first call.
+  herbalist: { name: 'Granny Thyme', looks: 'herbalist', hello: ['You look peaky. Eat something.', 'I’ve brought you some lavender. You need it.', 'Is that a cough I hear?'], meet: 'Visitors! I’ll call on YOU next. Have the kettle on.' },
+  lad: { name: 'Fennel', looks: 'lad', hello: ['I’m not lost. I’m early.', 'Do you do half portions?', 'The mushrooms say hello.'], meet: 'You’ve got a SHIP? I’m coming to see your shops. I’ve got nearly four coins.' },
+  guard: { name: 'Sergeant Bootle', looks: 'guard', hello: ['Evening all. It’s morning? Morning all.', 'Just checking the locks.', 'Nothing to report. I’ll take two.'], meet: 'Papers? No? Good, I’ve run out of ink. I’ll drop by yours on my day off.' },
+  engineer: { name: 'Brunna Cogwright', looks: 'engineer', hello: ['Who built this? It’s nearly right.', 'I’ve a spanner for that.', 'Don’t mind the ticking.'], meet: 'It’s not a star. It’s MY LAMP. Went up lovely, came down faster. Got any shops?' },
+  lamplighter: { name: 'Wren, who lights the lamps', looks: 'lamplighter', hello: ['I’ll be here till dusk, then I’ll be busy.', 'Your lamps want trimming.', 'It’s a good evening for a morning.'], meet: 'You wished for company, didn’t you? It’s usually that or cake. I’ll visit.' },
   royal: { name: 'The Sky King’s own steward', looks: 'royal', hello: ['His Majesty would like some.', 'His Majesty asks what’s in the pie.', 'His Majesty is hiding in the barge. Don’t look.'] },
 };
 /** Who sends orders, by how well known you are. */

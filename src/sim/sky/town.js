@@ -37,10 +37,12 @@ export const KEEPERS = {
 export const newShop = () => ({ parts: { ...S.start }, spec: null, till: 0, stock: S.stock[0], keeper: null });
 export const shopOf = (w, type) => w.building(type)[0]?.shop ?? null;
 export const stockMost = (b) => S.stock[b.shop.parts.store];
-export const tillMost = (w, b) => Math.round(S.till[b.shop.parts.counter] * S.dearer[b.type]);
+export const tillMost = (w, b) => Math.round(S.till[b.shop.parts.counter] * S.dearer[b.type] * (1 + w.gain('potter', 'till')));
 export const spec = (b) => (b?.shop?.spec ? S.specs[b.type].find((q) => q.id === b.shop.spec) : null);
 export const price = (b) => S.price[b.shop.parts.works - 1] * S.dearer[b.type] * (1 + S.better * (b.shop.parts.counter - 1)) * (1 + (KEEPERS[b.shop.keeper]?.price ?? 0)) * (1 + S.bench * b.shop.parts.bench);
-export const draw = (w, b) => 1 + S.draw[b.shop.parts.window] + (KEEPERS[b.shop.keeper]?.draw ?? 0);
+/** …and with the Pottery's best on the shelves. */
+export const priceOf = (w, b) => price(b) * (1 + w.gain('potter', 'price'));
+export const draw = (w, b) => 1 + w.gain('clock', 'punctual') + S.draw[b.shop.parts.window] + (KEEPERS[b.shop.keeper]?.draw ?? 0);
 
 /** What the next level of a part would cost, or null if there isn't one. `need` is the Hall level it waits for. */
 export function partCost(b, part) {
@@ -120,6 +122,9 @@ export function tier(w) {
 
 // ---------------------------------------------------------------- visitors
 
+/** Who comes to call: whoever your name brings, and friends from the quiet isles. */
+export const callers = (w, t = tier(w)) => [...t.who, ...w.regulars];
+
 /** Where to stand to go in: before the door, or at the bridge to an isle a building's on. */
 export function door(b) {
   if (!b.isle) return [b.x * 0.84, b.z + 1.2];
@@ -135,7 +140,7 @@ function sell(w, b, kind) {
   const s = b.shop, spare = s.stock - keptBack(w, b);
   if (spare < 1) return 0;
   const n = Math.min(3, 1 + Math.floor(w.rng.next() * SKY.visitors[kind])), sold = Math.min(n, spare);
-  const gold = Math.round(sold * price(b) * (0.8 + 0.4 * w.rng.next()));
+  const gold = Math.round(sold * priceOf(w, b) * (0.8 + 0.4 * w.rng.next()));
   s.stock -= sold;
   if (KEEPERS[s.keeper]?.slips && w.rng.next() < KEEPERS[s.keeper].slips && s.stock > 0) s.stock--;
   s.till = Math.min(tillMost(w, b), s.till + gold);
@@ -149,7 +154,7 @@ export function tradeFor(w, seconds) {
   for (const b of shops) {
     b.shop.stock = Math.min(stockMost(b), b.shop.stock + S.make[b.shop.parts.works - 1]);
     const n = Math.min(6, ((seconds / t.every) * draw(w, b) * (1 + w.markGain('draw'))) / Math.max(1, shops.length));
-    for (let i = 0; i < n; i++) if (i + 1 <= n || w.rng.next() < n - i) sell(w, b, w.rng.pick(t.who));
+    for (let i = 0; i < n; i++) if (i + 1 <= n || w.rng.next() < n - i) sell(w, b, w.rng.pick(callers(w, t)));
   }
 }
 
@@ -159,7 +164,7 @@ export function updateVisitors(w, dt) {
   w.visitWait -= dt * (shops.reduce((n, b) => n + draw(w, b), 0) / Math.max(1, shops.length)) * (1 + w.markGain('draw'));
   if (open && w.visitWait <= 0 && w.visitors.length < 7) {
     w.visitWait = t.every * w.rng.range(0.7, 1.3);
-    const kind = w.rng.pick(t.who), total = shops.reduce((n, b) => n + draw(w, b), 0);
+    const kind = w.rng.pick(callers(w, t)), total = shops.reduce((n, b) => n + draw(w, b), 0);
     let roll = w.rng.next() * total;
     const b = shops.find((q) => (roll -= draw(w, q)) <= 0) ?? shops[0];
     const v = { id: w.nextId++, visitor: true, kind, looks: VISITORS[kind].looks, at: 'home', x: SKY.home.pier[0] + w.rng.range(-0.2, 0.2), z: SKY.home.pier[1] - 0.3, shop: b.id, state: 'in', t: 0, face: 1, away: true, moving: true, alive: true, bag: false, speech: null, def: {} };

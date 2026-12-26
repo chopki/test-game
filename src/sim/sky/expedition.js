@@ -3,12 +3,14 @@ import { createRng } from '../rng.js';
 import { pickChoice } from './events.js';
 import { walk } from './move.js';
 import { gives } from './stats.js';
+import { landOnWayside, updateWayside } from './wayside.js';
 
 /**
  * An expedition: an isle as a place of its own. Islets joined by bridges: the landing, camps along the way, finds off to the sides, and the
  * isle's lord on the last. The party goes where the player points (a tap on an islet it can see), and sees to whatever is there by itself.
  */
 export function layOut(w, isle) {
+  if (isle.way) return landOnWayside(w, isle);
   const rng = isle.seed ? createRng(isle.seed) : w.rng;
   const def = isle.def, lost = w.lostOn(isle);
   const nodes = [], edges = [];
@@ -62,7 +64,7 @@ export function layOut(w, isle) {
 /** What the weather's doing on an isle: always the same till you've been. (The first one's always fine.) */
 export function forecast(w, isle) {
   if (isle.def.fair) return 'sun';
-  if (isle.today) return 'clear';
+  if (isle.today || isle.way) return 'clear';
   if (isle.id === 'goblin' || w.stats.trips < 3) return 'clear';
   const rng = createRng(isle.id.length * 977 + isle.id.charCodeAt(0) * 31 + w.stats.trips * 613), list = Object.entries(SKY.weather);
   let roll = rng.next() * list.reduce((n, [, q]) => n + q.odds, 0);
@@ -156,6 +158,7 @@ export const choices = (e) => e.nodes.filter((n) => n.seen && !n.done && joined(
 export function updateExpedition(w, dt) {
   const e = w.exp;
   e.t += dt;
+  if (e.quiet) return updateWayside(w, dt);
   const party = w.party();
   if (e.asking !== undefined) return; // (they've stopped to think)
   if (party.length) e.pace = Math.min(...party.map((h) => h.def.speed)) * 1.3 * (e.weather === 'snow' ? 0.82 : 1);

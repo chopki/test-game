@@ -944,6 +944,14 @@ export const SKY = {
     bandstand: { name: 'Bandstand', cost: 140, hp: 300, hall: 2, blurb: 'Evenings go better, and friendships grow faster.', grow: { bond: [0.5, 1, 1.5], renown: [5, 12, 20] }, says: ['Friendships grow half as fast again', 'Twice as fast', 'Faster still, and the whole sky hums it'] },
     nursery: { name: 'Nursery', cost: 180, hp: 320, hall: 3, blurb: 'Eggs found on isles hatch here, into small creatures who follow a hero about.', grow: { hatch: [4, 3, 2] }, says: ['An egg hatches in four trips', 'In three', 'In two'] },
     trophies: { name: 'Trophy Hall', cost: 220, hp: 420, hall: 3, blurb: 'Every villain leaves something behind. Shown off here, each one helps a little.', grow: { shine: [1, 1.5, 2] }, says: ['Trophies help', 'They help half as much again', 'Twice as much'] },
+    // …and seven more, for when there's room: each a small steady help.
+    carpenter: { name: 'Carpenter’s', cost: 110, hp: 400, hall: 2, blurb: 'Sawn timber every morning. Mind the shavings.', grow: { timber: [2, 4, 7] }, says: ['Timber each morning', 'Twice as much', 'Nearly twice that again'] },
+    fishery: { name: 'Fishing Hut', cost: 120, hp: 380, hall: 2, blurb: 'Nets hung under the isle catch what falls off the others.', grow: { rent: [20, 40, 70], net: [0.12, 0.2, 0.3] }, says: ['Rent, and now and then something odd in the nets', 'More of both', 'Most of both'] },
+    mill: { name: 'Mill', cost: 150, hp: 440, hall: 2, blurb: 'Flour for the whole sky. A windmill first, and then a proper wheel.', grow: { rent: [35, 70, 120] }, says: ['Rent every day you sail', 'Twice as much', 'Most of all'] },
+    bakery: { name: 'Bakery', cost: 150, hp: 420, hall: 2, blurb: 'Fresh bread with everything the Kitchen cooks.', grow: { trips: [1, 1, 2], good: [0, 0.15, 0.3] }, says: ['Meals last a trip longer', 'And do a bit more', 'Two trips longer, and do more still'] },
+    potter: { name: 'Pottery', cost: 140, hp: 400, hall: 2, blurb: 'Bigger pots for the tills, and prettier ones for the shelves.', grow: { till: [0.25, 0.5, 0.9], price: [0.06, 0.12, 0.2] }, says: ['Tills hold a quarter more, goods fetch a bit more', 'Half as much again, and better prices', 'Nearly twice as much, and the best prices'] },
+    herbalist: { name: 'Herb Garden', cost: 130, hp: 320, hall: 2, blurb: 'A physic garden, and one day a cottage to go with it.', grow: { tonic: [1, 1, 2], strong: [0, 0.2, 0.4] }, says: ['A bottle of rosehip tonic each morning', 'And stronger tonic', 'Two bottles, stronger still'] },
+    clock: { name: 'Clocktower', cost: 190, hp: 480, hall: 2, blurb: 'Everyone’s on time, now that there’s a time to be on.', grow: { early: [0.1, 0.2, 0.35], punctual: [0.1, 0.2, 0.35] }, says: ['Errands a tenth shorter, a few more visitors', 'A fifth shorter, more visitors', 'A third shorter, and more still'] },
   },
   /** What raising a building to level 2 and 3 costs, beside what it cost to build. */
   grow: { cost: [2.4, 6.5], timber: [5, 10], crystal: [3, 13] },
@@ -1015,13 +1023,14 @@ export const SKY = {
     tiers: [
       { at: 0, name: 'Unheard of', who: ['fisher'], every: 34, orders: 1 },
       { at: 30, name: 'Talked about', who: ['fisher', 'traveller', 'pedlar'], every: 24, orders: 1 },
-      { at: 90, name: 'Well known', who: ['traveller', 'pedlar', 'trader'], every: 18, orders: 2 },
-      { at: 190, name: 'Famous', who: ['traveller', 'trader', 'noble', 'scholar'], every: 13, orders: 3 },
-      { at: 340, name: 'Legendary', who: ['trader', 'noble', 'scholar', 'royal'], every: 9, orders: 3 },
+      { at: 90, name: 'Well known', who: ['traveller', 'pedlar', 'trader', 'baker', 'smith'], every: 18, orders: 2 },
+      { at: 190, name: 'Famous', who: ['traveller', 'trader', 'noble', 'scholar', 'smith', 'viking'], every: 13, orders: 3 },
+      { at: 340, name: 'Legendary', who: ['trader', 'noble', 'scholar', 'royal', 'knight'], every: 9, orders: 3 },
     ],
     isle: 14, drift: 2, hall: 12, trophy: 8, raid: 6, order: 2, deed: 3, mark: 6, building: 2,
   },
-  visitors: { fisher: 0.7, traveller: 1, pedlar: 1.2, trader: 1.6, noble: 2.4, scholar: 1.8, royal: 3.2 }, // how freely each spends
+  visitors: { fisher: 0.7, traveller: 1, pedlar: 1.2, trader: 1.6, noble: 2.4, scholar: 1.8, royal: 3.2, baker: 1.3, smith: 1.5, viking: 1.9,
+    herbalist: 1.6, guard: 1.5, knight: 2.2, lad: 1.1, engineer: 1.9, lamplighter: 1.4 }, // how freely each spends
   orders: { days: 3, pays: 2.1, goods: [2, 6] },
   /** Mr Grimble sets up across the way once you're famous (`tier`): sell more than he does by morning. */
   rival: { tier: 3, every: [3, 5], sales: 14, more: 3, most: 32, gold: 130, step: 45, fame: 3 },
@@ -1083,6 +1092,7 @@ export const SKY = {
     imp: { name: 'Imp', kind: 'flyer', hp: 66, damage: 11, every: 1.0, range: 0.9, speed: 2.1, xp: 9, gold: 2, fly: 1.5 },
     shaman: { name: 'Shaman', kind: 'healer', hp: 130, damage: 9, every: 1.6, range: 3.6, speed: 1.1, xp: 16, gold: 5, heals: { hp: 18, every: 1.4, range: 3.6 }, shot: 'curse' },
     hut: { name: 'War hut', kind: 'building', hp: 260, damage: 0, every: 1, range: 0, speed: 0, xp: 18, gold: 15, size: 2, spawns: { type: 'goblin', every: 14, max: 3 } },
+    tower: { name: 'Watchtower', kind: 'building', hp: 230, damage: 15, every: 1.8, range: 5.4, speed: 0, xp: 20, gold: 14, size: 2, shot: 'stone', from: 2.6 },
     book: { name: 'Overdue Book', kind: 'flyer', hp: 80, damage: 12, every: 0.9, range: 0.9, speed: 2.0, xp: 11, gold: 3, fly: 1.3 },
     suit: { name: 'Empty Suit', kind: 'foot', hp: 210, damage: 17, every: 1.4, range: 0.95, speed: 1.1, xp: 20, gold: 5, size: 1.15 },
     ghost: { name: 'Deckhand', kind: 'flyer', hp: 105, damage: 14, every: 1.2, range: 0.95, speed: 1.6, xp: 14, gold: 4, fly: 0.5 },
@@ -1111,7 +1121,7 @@ export const SKY = {
       mark: { name: 'Crystal Isle', what: 'Merrick’s workshop', grow: { crystal: [1, 2, 3], spells: [0.8, 0.65, 0.5] }, says: ['Crystal each day, and spells come back sooner', 'More of both', 'Most of both'] } },
     { id: 'frost', name: 'Frost Pass', land: 'frost', skulls: 3, tough: 3, loot: 130, haul: { timber: 8, crystal: 3 }, path: [['goblin', 'goblin', 'slinger', 'slinger'], ['ogre', 'ogre', 'shaman'], ['imp', 'imp', 'imp', 'shaman'], ['ogre', 'goblin', 'goblin', 'slinger']], sides: ['hero', 'shrine', 'chest', 'choice'], hero: 'bjorn', lord: ['yeti', 'imp', 'imp'], at: [-2.2, -3.6],
       mark: { name: 'Lodge Isle', what: 'A hunting lodge', grow: { errands: [0.25, 0.5, 0.9], eggs: [0, 0.08, 0.16] }, says: ['Errands bring home a quarter more', 'Half as much again, and now and then an egg', 'Nearly double'] } },
-    { id: 'dragon', name: 'Dragon Rock', land: 'dragon', skulls: 5, tough: 4.9, loot: 400, haul: { timber: 8, crystal: 10 }, path: [['ogre', 'goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp', 'shaman'], ['ogre', 'ogre', 'shaman', 'slinger'], ['hut', 'goblin', 'goblin', 'slinger', 'slinger']], sides: ['shrine', 'chest', 'chest', 'choice'], lord: ['dragon', 'shaman', 'shaman'], at: [0.4, -5.2],
+    { id: 'dragon', name: 'Dragon Rock', land: 'dragon', skulls: 5, tough: 4.9, loot: 400, haul: { timber: 8, crystal: 10 }, path: [['tower', 'ogre', 'goblin', 'slinger'], ['imp', 'imp', 'imp', 'shaman'], ['ogre', 'ogre', 'shaman', 'slinger'], ['hut', 'goblin', 'goblin', 'slinger', 'slinger']], sides: ['shrine', 'chest', 'chest', 'choice'], lord: ['dragon', 'shaman', 'shaman'], at: [0.4, -5.2],
       mark: { name: 'Gold Isle', what: 'The market square', grow: { rent: [60, 110, 190], draw: [0.2, 0.4, 0.7] }, says: ['Rent, and more visitors', 'More of both', 'Most of both'] } },
     { id: 'library', name: 'The Overdue Library', land: 'library', skulls: 6, tough: 7.2, loot: 380, haul: { timber: 14 }, path: [['book', 'book', 'book'], ['suit', 'suit', 'book'], ['book', 'book', 'shaman', 'suit'], ['suit', 'suit', 'suit', 'book']], sides: ['book', 'chest', 'shrine', 'choice'], lord: ['tome', 'book', 'book'], at: [3.0, -5.4],
       mark: { name: 'Reading Isle', what: 'The returned books', grow: { study: [0.1, 0.2, 0.35] }, says: ['Everyone learns 10% faster', '20% faster', '35% faster'] } },
@@ -1121,7 +1131,29 @@ export const SKY = {
       mark: { name: 'The Crown', what: 'Right way up, at last', grow: { rent: [100, 180, 300], renown: [20, 45, 80] }, says: ['Rent, and renown', 'More of both', 'The whole sky knows your name'] } },
   ],
   /** A drifting isle: somewhere new each time, as tough as you've grown. */
-  drift: { id: 'drift', name: 'Drifting Isle', skulls: 0, loot: 30, lootPer: 4, camps: [['goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp'], ['ogre', 'goblin'], ['shaman', 'goblin', 'goblin'], ['ogre', 'slinger', 'slinger'], ['imp', 'imp', 'shaman']], far: [['book', 'book', 'suit'], ['ghost', 'ghost', 'ghost'], ['suit', 'shaman', 'ghost']], lords: ['king', 'golem', 'yeti'], farLords: ['dragon', 'tome', 'hollow'], farFrom: 24, tough: [1, 0.23], lands: ['goblin', 'crystal', 'frost', 'dragon'], farLands: ['library', 'wreck'], haul: { goblin: { timber: 6 }, crystal: { timber: 2, crystal: 4 }, frost: { timber: 5, crystal: 1 }, dragon: { timber: 4, crystal: 3 }, library: { timber: 8 }, wreck: { timber: 6, crystal: 3 } }, call: 40 }, // `tough`: at first, and more for each one done; `call`: gold to call a different one closer
+  drift: { id: 'drift', name: 'Drifting Isle', skulls: 0, loot: 30, lootPer: 4, camps: [['goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp'], ['ogre', 'goblin'], ['tower', 'goblin', 'goblin'], ['shaman', 'goblin', 'goblin'], ['ogre', 'slinger', 'slinger'], ['imp', 'imp', 'shaman']], far: [['book', 'book', 'suit'], ['ghost', 'ghost', 'ghost'], ['suit', 'shaman', 'ghost']], lords: ['king', 'golem', 'yeti'], farLords: ['dragon', 'tome', 'hollow'], farFrom: 24, tough: [1, 0.23], lands: ['goblin', 'crystal', 'frost', 'dragon'], farLands: ['library', 'wreck'], haul: { goblin: { timber: 6 }, crystal: { timber: 2, crystal: 4 }, frost: { timber: 5, crystal: 1 }, dragon: { timber: 4, crystal: 3 }, library: { timber: 8 }, wreck: { timber: 6, crystal: 3 } }, call: 40 }, // `tough`: at first, and more for each one done; `call`: gold to call a different one closer
+  /**
+   * Quiet isles: one within reach each day, till you've been. Nobody fights; there are three things to gather (`has`, see `finds`) and somebody
+   * who lives there. Meet them once, and a creature comes along home (`pet`), or a new visitor calls at your shops from then on (`who`).
+   */
+  wayside: {
+    gather: 2.4, pause: 0.9, xp: [10, 2], gift: 25, room: 9, // seconds at each; between them; learnt each time, and more with each level; gold from a friend you've met before; how far one may walk
+    finds: { ore: { gold: 18 }, gold: { gold: 32 }, timber: { timber: 4 }, crystal: { crystal: 3 }, herbs: { tonic: 1 }, mushrooms: { stock: 0.5 } },
+    instead: 12, // gold, for herbs or mushrooms there's no use for
+    list: {
+      meadow: { name: 'Cloud Meadow', text: 'Long grass, and a bench with a view of nothing in particular.', has: ['herbs', 'timber', 'herbs'], pet: 'spirit' },
+      dock: { name: 'The Old Dock', text: 'Somebody’s left the crane running.', has: ['timber', 'timber', 'ore'], pet: 'turtle' },
+      lavender: { name: 'Lavender Terraces', text: 'You can smell it from two isles away.', has: ['herbs', 'herbs', 'timber'], who: 'herbalist' },
+      orchard: { name: 'Windfall Orchard', text: 'It’s always autumn here. Nobody’s complained.', has: ['timber', 'mushrooms', 'timber'], pet: 'squirrel' },
+      quarry: { name: 'The Quiet Quarry', text: 'It was noisy until everyone went for lunch, in 1412.', has: ['ore', 'gold', 'crystal'], pet: 'golem' },
+      mushroom: { name: 'Mushroom Grove', text: 'The big ones are for sitting under. The small ones talk.', has: ['mushrooms', 'mushrooms', 'herbs'], who: 'lad' },
+      outpost: { name: 'Halfway Outpost', text: 'Halfway to where, they’ve never said.', has: ['timber', 'gold', 'ore'], who: 'guard' },
+      beacon: { name: 'The Cloud Beacon', text: 'Its light goes round so the clouds know where to stop.', has: ['crystal', 'gold', 'crystal'], pet: 'whale' },
+      shrine: { name: 'The Wishing Tree', text: 'Wishes are granted in the order they’re received.', has: ['herbs', 'crystal', 'herbs'], who: 'lamplighter' },
+      spire: { name: 'Sunset Spire', text: 'The sun goes down here twice, for anyone who missed it.', has: ['herbs', 'gold', 'ore'], pet: 'griffin' },
+      starfall: { name: 'Starfall Isle', text: 'Something landed here, and it’s still warm.', has: ['crystal', 'crystal', 'gold'], who: 'engineer' },
+    },
+  },
   /** Every so often what drifts by is a fair: nobody fights, and there's always something to bring home. */
   fair: { every: 5, first: 4, gold: 70, more: 5 },
   /** Today's isle: the same for everyone, by the date, with a score to beat. */
@@ -1204,6 +1236,13 @@ export const SKY = {
     puff: { name: 'Cloud Lamb', gives: { hp: 0.12 }, text: '+12% health' },
     mole: { name: 'Star Mole', gives: { ability: 0.1 }, text: 'Their trick comes back a tenth sooner' },
     snapper: { name: 'Snapdragon', gives: { crit: 0.1 }, text: 'One blow in ten lands twice as hard' },
+    // These don't come out of eggs: each lives on a quiet isle (`wild`), and comes along if you call.
+    squirrel: { name: 'Flying Squirrel', wild: true, gives: { every: -0.07 }, text: 'Strikes 7% faster, mostly out of worry' },
+    turtle: { name: 'Winged Turtle', wild: true, gives: { armour: 0.07 }, text: 'Takes 7% less harm' },
+    spirit: { name: 'Small Cloud', wild: true, gives: { regen: 2 }, text: 'Slowly mends, even mid-fight' },
+    golem: { name: 'Pebble', wild: true, gives: { thorns: 0.2 }, text: 'Whoever hits them up close is hurt back' },
+    griffin: { name: 'Griffin Chick', wild: true, gives: { might: 0.08, speed: 0.08 }, text: '+8% might and speed' },
+    whale: { name: 'Sky Calf', wild: true, gives: { healFriends: 1.6 }, text: 'Hums. Friends nearby slowly mend' },
   },
   /** What each villain leaves behind; it helps once there's a Trophy Hall to hang it in. */
   trophies: {

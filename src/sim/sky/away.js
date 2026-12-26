@@ -10,12 +10,14 @@ import { SHOPS, stockMost, tillMost } from './town.js';
  */
 export const errandsOut = (w) => w.heroes.filter((h) => h.errand);
 export const errandRoom = (w) => SKY.errandsAtOnce + w.hall.level - 1 + w.gain('inn', 'errands') + (w.level('shipyard') >= 2 ? 1 : 0);
+/** How long an errand takes, in minutes: less with a Clocktower to be back by. */
+export const errandTime = (w, kind) => Math.round(SKY.errands[kind].minutes * (1 - w.gain('clock', 'early')));
 export const minutesLeft = (w, h) => Math.max(0, (h.errand.ends - w.clock()) / 60000);
 
 export function sendOnErrand(w, id, kind) {
   const h = w.hero(id), def = SKY.errands[kind];
   if (!h || !def || !open(w, 'errands') || h.at !== 'home' || !h.alive || h.errand || w.phase !== 'day' || w.ship.state !== 'berth' || errandsOut(w).length >= errandRoom(w)) return false;
-  h.errand = { kind, ends: w.clock() + def.minutes * 60000, letter: Math.floor(w.rng.next() * LETTERS[id].length) };
+  h.errand = { kind, ends: w.clock() + errandTime(w, kind) * 60000, takes: errandTime(w, kind), letter: Math.floor(w.rng.next() * LETTERS[id].length) };
   h.at = 'errand';
   h.target = null;
   w.ship.crew = w.ship.crew.filter((q) => q !== id);
@@ -54,8 +56,8 @@ export function errandsHome(w) {
 /** Letters from whoever's a good way through a long errand: something new to read. */
 export function letters(w) {
   return errandsOut(w).filter((h) => {
-    const def = SKY.errands[h.errand.kind], gone = def.minutes - minutesLeft(w, h);
-    return def.minutes >= 60 && gone > Math.min(30, def.minutes * 0.3) && !h.errand.read;
+    const all = h.errand.takes ?? SKY.errands[h.errand.kind].minutes, gone = all - minutesLeft(w, h);
+    return SKY.errands[h.errand.kind].minutes >= 60 && gone > Math.min(30, all * 0.3) && !h.errand.read;
   }).map((h) => ((h.errand.read = true), { hero: h, text: LETTERS[h.id][h.errand.letter ?? 0] }));
 }
 
@@ -88,7 +90,7 @@ export function comeBack(w, since) {
 export const canSave = (w) => ['day', 'evening'].includes(w.phase) && w.scene === 'home' && ['berth', 'unloading'].includes(w.ship.state) && w.heroes.length > 0;
 
 /** What's kept as it stands. */
-const PLAIN = ['first', 'step', 'day', 'tripsLeft', 'tripsToday', 'won', 'gold', 'mats', 'order', 'drifts', 'called', 'books', 'booksFound', 'eggs', 'egg', 'pets', 'recipes', 'meal', 'stock', 'potions', 'trophies', 'deeds', 'fame', 'verses', 'best', 'bonds', 'scenes', 'lately', 'orders', 'merchant', 'merchantDay', 'boxDay', 'curio', 'raid', 'nextRaid', 'captains', 'today', 'stats', 'keepsakes', 'polished', 'met', 'nextId', 'calledDay', 'benches', 'rival', 'rivalDay', 'rivalWins'];
+const PLAIN = ['first', 'step', 'day', 'tripsLeft', 'tripsToday', 'won', 'gold', 'mats', 'order', 'drifts', 'called', 'ways', 'wayDay', 'regulars', 'books', 'booksFound', 'eggs', 'egg', 'pets', 'recipes', 'meal', 'stock', 'potions', 'trophies', 'deeds', 'fame', 'verses', 'best', 'bonds', 'scenes', 'lately', 'orders', 'merchant', 'merchantDay', 'boxDay', 'curio', 'raid', 'nextRaid', 'captains', 'today', 'stats', 'keepsakes', 'polished', 'met', 'nextId', 'calledDay', 'benches', 'rival', 'rivalDay', 'rivalWins'];
 
 export function toSave(w) {
   const out = { v: 2, saved: w.clock(), evening: w.phase === 'evening' };

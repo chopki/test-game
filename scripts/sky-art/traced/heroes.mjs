@@ -24,7 +24,9 @@ const RENDERS = existsSync(`${PAINTED}renders.json`) ? JSON.parse(readFileSync(`
 const ISLES = existsSync(`${PAINTED}isles.json`) ? JSON.parse(readFileSync(`${PAINTED}isles.json`, 'utf8')) : {};
 // Everyone who walks about, what they find, and the insides of the shops: painted/folk.py.
 const FOLK = existsSync(`${PAINTED}folk.json`) ? JSON.parse(readFileSync(`${PAINTED}folk.json`, 'utf8')) : { sheets: {}, rooms: {} };
-Object.assign(ISLES, FOLK.sheets);
+// …and the quiet isles: painted/ways.py.
+const WAYS = existsSync(`${PAINTED}ways.json`) ? JSON.parse(readFileSync(`${PAINTED}ways.json`, 'utf8')) : {};
+Object.assign(ISLES, FOLK.sheets, WAYS);
 const rendered = new Set([...Object.values(RENDERS.sheets), ...Object.values(ISLES).map((s) => s.sprites)].flatMap((s) => Object.keys(s)));
 export const isRendered = (id) => rendered.has(id) || id.startsWith('in-') || id.includes('-fine-');
 function addRenders(atlas, out) {

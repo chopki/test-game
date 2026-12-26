@@ -83,7 +83,7 @@ class SkyGame {
     this.world = world;
     this._attach();
     this.view.zoom = 1;
-    this.view.look(stop.kind === 'lord' ? 'ship' : 'home');
+    this.view.look(['lord', 'way'].includes(stop.kind) ? 'ship' : 'home');
     this.paused = false;
     this.behind = 0;
     this.hud.toured(stop);

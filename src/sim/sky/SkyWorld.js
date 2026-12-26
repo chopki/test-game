@@ -17,6 +17,7 @@ import { canLearn } from './skills.js';
 import { armour, forget, gives, maxHp } from './stats.js';
 import { STEPS, open, updateStory } from './story.js';
 import { TREASURES } from './tales.js';
+import { waysideToday, gatherAt } from './wayside.js';
 import { finishShopping, merchantCalls, mind, minding, newShop, payWages, rivalCalls, rivalDone, spec, startEvening, stockCurio, stockMost, takeOrders, tradeFor, updateVisitors } from './town.js';
 
 /**
@@ -66,6 +67,9 @@ export class SkyWorld {
     this.eggs = 0;
     this.egg = null; // trips till the one in the Nursery hatches
     this.pets = [];
+    this.ways = {}; // quiet isles: how many times each has been called at
+    this.wayDay = 0; // and the day of the last
+    this.regulars = []; // visitors met out there, who call at the shops now
     this.recipes = ['stew'];
     this.meal = null; // { id, trips, times }
     this.stock = 0; // a good night at the big pot makes the next meal better
@@ -176,7 +180,7 @@ export class SkyWorld {
 
   /** What a full day's trips bring in by themselves: the Hall, the Market and the isles. */
   get rent() {
-    return Math.round(SKY.rent * this.hall.level + this.gain('market', 'rent') * (this.captains.grub >= 3 ? 1.5 : 1) + this.markGain('rent'));
+    return Math.round(SKY.rent * this.hall.level + this.gain('mill', 'rent') + this.gain('fishery', 'rent') + this.gain('market', 'rent') * (this.captains.grub >= 3 ? 1.5 : 1) + this.markGain('rent'));
   }
 
   get tripsMost() {
@@ -198,6 +202,8 @@ export class SkyWorld {
     const list = this.isles.filter((i) => i.state === 'wild' && this.open(`isle:${i.id}`));
     if (this.open('drift')) list.push(this.drift());
     if (this.open('today')) list.push(this.todays());
+    const way = waysideToday(this);
+    if (way) list.push(way);
     return list;
   }
 
@@ -506,7 +512,7 @@ export class SkyWorld {
   }
 
   petsLeft() {
-    return Object.keys(SKY.pets).filter((p) => !this.pets.includes(p)).slice(this.eggs + (this.egg === null ? 0 : 1));
+    return Object.keys(SKY.pets).filter((p) => !SKY.pets[p].wild && !this.pets.includes(p)).slice(this.eggs + (this.egg === null ? 0 : 1));
   }
 
   findEgg() {
@@ -535,7 +541,7 @@ export class SkyWorld {
     const m = SKY.meals.list[id], b = this.building('kitchen')[0];
     if (!m || !b || !this.recipes.includes(id) || this.scene !== 'home' || !this.pay({ gold: m.cost })) return false;
     const best = spec(b)?.id;
-    this.meal = { id, trips: SKY.meals.lasts + (best === 'hearty' ? 2 : 0) + (b.shop.parts.works > 1 ? 1 : 0), times: 1 + SKY.shops.bench * b.shop.parts.bench + (best === 'sweet' ? 0.5 : 0) + 0.4 * this.stock };
+    this.meal = { id, trips: SKY.meals.lasts + this.gain('bakery', 'trips') + (best === 'hearty' ? 2 : 0) + (b.shop.parts.works > 1 ? 1 : 0), times: 1 + SKY.shops.bench * b.shop.parts.bench + (best === 'sweet' ? 0.5 : 0) + this.gain('bakery', 'good') + 0.4 * this.stock };
     this.stock = 0;
     if (this.hero('osric')) this.did(this.hero('osric'), 'meals', 1);
     this.changed();
@@ -559,7 +565,7 @@ export class SkyWorld {
     const p = SKY.potions.list[k], here = this.heroes.filter((h) => h.alive && h.at === this.scene), lead = here[0];
     if (!p || !(this.potions[k] > 0) || !lead || (k !== 'mend' && !this.fighting)) return false;
     this.potions[k]--;
-    const b = this.building('apothecary')[0], up = 1 + (b ? SKY.shops.bench * b.shop.parts.bench + (spec(b)?.id === 'strong' ? 0.4 : 0) : 0);
+    const b = this.building('apothecary')[0], up = 1 + (b ? SKY.shops.bench * b.shop.parts.bench + (spec(b)?.id === 'strong' ? 0.4 : 0) : 0) + (k === 'mend' ? this.gain('herbalist', 'strong') : 0);
     if (p.heal) for (const h of here) this.mend(h, h.maxHp * p.heal * up);
     const foes = this.foes.filter((f) => f.alive && f.awake);
     if (p.hold) for (const f of foes) f.held = p.hold * up * (f.def.lord || f.def.captain ? 0.5 : 1);
@@ -639,6 +645,11 @@ export class SkyWorld {
   /** Point the party to an islet it can see. */
   goTo(node) {
     return pointTo(this, node);
+  }
+
+  /** On a quiet isle: what to gather next. */
+  gather(i) {
+    return gatherAt(this, i);
   }
 
   /** Answer something met on the way. */
@@ -761,7 +772,7 @@ export class SkyWorld {
     if (part > 0) {
       rivalDone(this);
       news.rent = Math.round(this.rent * part);
-      news.timber = this.markGain('timber');
+      news.timber = this.markGain('timber') + this.gain('carpenter', 'timber');
       news.crystal = this.markGain('crystal');
       this.earn(news.rent, this.hall);
       this.haul(news, null);
@@ -770,6 +781,10 @@ export class SkyWorld {
       this.tripsLeft = this.tripsMost;
       this.tripsToday = 0;
       if (this.isle('frost').state === 'home' && this.rng.next() < this.markGain('eggs')) news.egg = this.findEgg();
+      // A bottle or two from the herb garden, and whatever's in the nets.
+      const tonic = Math.min(this.gain('herbalist', 'tonic'), this.potionsMost - (this.potions.mend ?? 0));
+      if (tonic > 0) this.potions.mend = (this.potions.mend ?? 0) + (news.tonic = tonic);
+      if (this.rng.next() < this.gain('fishery', 'net')) this.rng.next() < 0.4 && this.keepsakesLeft().length ? (news.net = this.findKeepsake()) : this.haul({ [(news.netted = this.rng.pick(['timber', 'crystal']))]: 3 }, null);
       takeOrders(this);
       merchantCalls(this);
       rivalCalls(this);
@@ -1008,7 +1023,7 @@ export class SkyWorld {
     for (const h of crew) this.did(h, 'trips', 1);
     if (e.won && e.isle.def.fair) this.stats.fairs++;
     if (e.won && e.isle.drift) this.drifts++, crew.forEach((h) => this.did(h, 'drifts', 1));
-    if (this.isle(this.ship.dest)?.state === 'home' || e.isle.drift || e.isle.today) this.ship.dest = null;
+    if (this.isle(this.ship.dest)?.state === 'home' || e.isle.drift || e.isle.today || e.quiet) this.ship.dest = null;
     if (e.won && e.isle.def.last) this.won = true;
     // What the hold makes room for, what the isle was good for, and wages.
     const hold = this.gain('shipyard', 'hold') + this.markGain('hold'), extra = Math.round(e.tally.gold * hold);
@@ -1023,7 +1038,7 @@ export class SkyWorld {
     if (this.level('nursery')) {
       if (this.egg === null && this.eggs) this.eggs--, (this.egg = this.gain('nursery', 'hatch'));
       else if (this.egg !== null && --this.egg <= 0) {
-        hatched = this.rng.pick(Object.keys(SKY.pets).filter((p) => !this.pets.includes(p)));
+        hatched = this.rng.pick(Object.keys(SKY.pets).filter((p) => !SKY.pets[p].wild && !this.pets.includes(p)));
         this.egg = null;
         this.pets.push(hatched);
         const alone = this.heroes.find((h) => !h.pet);
@@ -1075,7 +1090,7 @@ export class SkyWorld {
   /** Nobody stands inside anybody else, inside a building, or over the edge. */
   _spread(dt) {
     const push = Math.min(1, dt * 6);
-    const units = [...this.heroes, ...this.foes].filter((u) => u.alive && u.at === this.scene && !u.def.spawns && (u.crossing ?? null) === null);
+    const units = [...this.heroes, ...this.foes].filter((u) => u.alive && u.at === this.scene && !u.def.spawns && u.def.speed !== 0 && (u.crossing ?? null) === null);
     for (let i = 0; i < units.length; i++) {
       const a = units[i], ra = 0.27 * (a.def.size ?? 1);
       for (let j = i + 1; j < units.length; j++) {
