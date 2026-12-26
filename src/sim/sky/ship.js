@@ -22,13 +22,13 @@ export function orders(w, h, dt) {
     h.target = null;
     const [px, pz] = SKY.home.pier;
     const lined = Math.abs(h.x - px) < 0.35 || h.z > SKY.home.r * 0.8; // along the path to the jetty first, then out along it
-    if (walk(h, px, lined ? pz : SKY.home.r * 0.72, speed(h) * 1.5, dt, 0.25) && lined && h.z > pz - 0.4) h.at = 'ship';
+    if (walk(h, px, lined ? pz : SKY.home.r * 0.72, speed(w, h) * 1.5, dt, 0.25) && lined && h.z > pz - 0.4) h.at = 'ship';
     return true;
   }
   if (h.at === 'isle' && s.state === 'gather') {
     h.goal = 'board';
     h.target = null;
-    if (step(w, h, { x: LANDING[0], z: LANDING[1], node: 0 }, speed(h) * 1.6, dt, true)) h.at = 'ship';
+    if (step(w, h, { x: LANDING[0], z: LANDING[1], node: 0 }, speed(w, h) * 1.6, dt, true)) h.at = 'ship';
     return true;
   }
   return false;
@@ -45,7 +45,7 @@ function glide(s, a, b, p) {
 
 export function updateShip(w, dt) {
   const s = w.ship, S = SKY.ship, berth = SKY.home.berth, [ax, az] = S.away;
-  s.t += dt;
+  s.t += dt * (['leaving', 'arriving', 'departing', 'homeward'].includes(s.state) ? w.gain('shipyard', 'fast') || 1 : 1);
   const to = (state) => ((s.state = state), (s.t = 0));
   if (s.state === 'boarding') {
     const crew = w.crewReady();
@@ -61,7 +61,11 @@ export function updateShip(w, dt) {
     w.marks = [];
     w.foes = [];
     w.shots = [];
+    w.helpers = [];
+    w.visitors = [];
     w.exp = layOut(w, s.isle);
+    s.landing = 0;
+    w.changed();
     to('arriving');
     w.events.emit('scene', { scene: 'isle' });
   } else if (s.state === 'arriving') {
@@ -88,8 +92,9 @@ export function updateShip(w, dt) {
     w.exp = null;
     w.foes = [];
     w.shots = [];
+    w.helpers = [];
     w.marks = [];
-    s.tow = e.won && !e.isle.drift ? e.isle.id : null;
+    s.tow = e.won && !e.isle.drift && !e.isle.today ? e.isle.id : null;
     s.tale = e;
     to('homeward');
     w.events.emit('scene', { scene: 'home' });
@@ -99,7 +104,7 @@ export function updateShip(w, dt) {
     const isle = s.tow && w.isle(s.tow);
     if (isle) {
       // The isle comes along behind, then drifts to its place on the chain.
-      if (isle.state !== 'home') Object.assign(isle, { state: 'home', slot: SKY.home.towSlots[w.isles.filter((i) => i.slot).length], x: s.x - 7, z: s.z - 1 });
+      if (isle.state !== 'home') Object.assign(isle, { state: 'home', slot: SKY.home.towSlots.find((q) => !w.isles.some((i) => i.slot === q)), x: s.x - 7, z: s.z - 1 });
       if (s.t < time * 0.6) (isle.x = s.x - 6.5), (isle.z = s.z - 1.5);
     }
     if (s.t < time) return;
@@ -125,5 +130,8 @@ export function settle(w, dt) {
     if (!i.slot || w.ship.tow === i.id) continue;
     i.x += (i.slot[0] - i.x) * Math.min(1, dt * 0.9);
     i.z += (i.slot[1] - i.z) * Math.min(1, dt * 0.9);
+    // (What's been built there goes with it.)
+    const { plots, isle } = SKY.home, first = plots.length + w.isles.indexOf(i) * isle.plots.length;
+    for (const b of w.buildings) if (b.isle === i.id) [b.x, b.z] = [i.x + isle.plots[b.plot - first][0], i.z + isle.plots[b.plot - first][1]];
   }
 }

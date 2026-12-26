@@ -892,14 +892,14 @@ export const WAVES = {
 /**
  * Sky Isles (src/sim/sky/, src/sky/): a floating home isle, a ship, and expeditions to other isles, each a place of its own. Distances are in
  * the mode's own units (a hero is about one unit tall); times are in seconds, but for errands and time away, which run on the real clock.
- * `x` runs right, `z` towards the viewer. Who the heroes are (their words, not their numbers) is in src/sim/sky/cast.js.
+ * `x` runs right, `z` towards the viewer. Who the heroes are (their words, not their numbers) is in src/sim/sky/cast.js; their skills are in
+ * src/sim/sky/skills.js.
  */
 export const SKY = {
   view: { tilt: 0.5 }, // the camera's tilt in radians: the pictures are baked for it (npm run sky-art after changing it)
-  startingGold: 90,
-  day: 90, // seconds of daylight before a night of raiders (the clock starts once nights have begun)
-  trip: 45, // of which a trip to an isle uses up this many
-  dusk: 16, // the last seconds of the day: the dial warns of the night, and it's too late to sail
+  startingGold: 60,
+  /** A day is so many trips, then an evening in town. The first days are shorter, so the first evening comes soon. */
+  trips: [1, 2, 3],
   raidRadius: 5.6, // the last islet, where an isle's lord waits
   spotRadius: 3.4, // the islets on the way there
   home: {
@@ -910,47 +910,147 @@ export const SKY = {
     plotHall: [1, 1, 1, 1, 2, 2, 2, 3],
     pier: [1.0, 7.6], // the jetty's end, where heroes board
     berth: [2.6, 11.0], // where the ship lies (her keel)
-    towSlots: [[-9.4, -3.2], [9.6, -3.6], [-9.2, 5.4], [10.0, 5.2]],
+    fire: [0.25, 2.95], // where everyone sits of an evening
+    // Where won isles are moored, and what stands on one: its landmark at the back, and two plots.
+    towSlots: [[-11.0, -2.8], [11.0, -3.0], [-10.8, 5.2], [11.2, 5.0], [-7.4, -10.2], [7.6, -10.4], [0.2, -13.4]],
+    isle: { r: 3.2, mark: [0, -1.15], plots: [[-1.6, 1.0], [1.6, 1.05]] },
   },
   hall: [
     { name: 'Hall', hp: 900, cost: 0, party: 3 },
-    { name: 'Keep', hp: 1500, cost: 420, party: 4 },
-    { name: 'Citadel', hp: 2400, cost: 1300, party: 5 },
+    { name: 'Keep', hp: 1500, cost: 600, timber: 14, party: 4 },
+    { name: 'Citadel', hp: 2400, cost: 2400, timber: 34, crystal: 26, party: 5 },
   ],
   hallAttack: { damage: 9, range: 5.5, every: 1.4 },
-  // One of each, but for a second Market once there's a Citadel (`second`: the Hall level for another).
+  /**
+   * One of each. A shop (`shop`) is built up part by part inside (SKY.shops); the others grow through three levels, `grow` saying what each
+   * level gives. `hall` is the Hall level it needs.
+   */
   buildings: {
-    inn: { name: 'Inn', cost: 70, hp: 420, heal: 8, blurb: 'Heroes mend twice as fast at home, and word gets round that you have beds.' },
-    market: { name: 'Market', cost: 90, hp: 320, income: 12, second: 3, blurb: 'Gold every minute, and more put by while you’re away.' },
-    forge: { name: 'Forge', cost: 130, hp: 460, damage: 0.12, armour: 0.05, blurb: 'Better blades and mail for every hero.' },
-    warriors: { name: 'Training Yard', cost: 110, hp: 520, train: 30, blurb: 'Heroes at home learn by the hour, even while you’re away.' },
-    watch: { name: 'Watchtower', cost: 110, hp: 480, attack: { damage: 13, range: 6.5, every: 0.95 }, blurb: 'Shoots at raiders by itself.' },
-    wizards: { name: 'Wizards’ Tower', cost: 160, hp: 380, hall: 2, blurb: 'Gives you two spells to cast yourself: Storm and Mend.' },
-    rangers: { name: 'Old Grove', cost: 170, hp: 400, hall: 2, blurb: 'A quiet, green corner. Something out there has been waiting for one.' },
+    inn: { name: 'Tavern', cost: 70, hp: 420, blurb: 'Beds, a fire, and word getting round. Heroes mend faster at home.', grow: { heal: [8, 14, 22], errands: [0, 1, 2] }, says: ['Heroes mend faster', 'One more errand at once', 'Two more errands at once'] },
+    forge: { name: 'Smithy', cost: 60, hp: 460, shop: true, blurb: 'Makes weapons and armour. Heroes buy their own, from their wages.' },
+    kitchen: { name: 'Kitchen', cost: 90, hp: 420, shop: true, blurb: 'A good meal sees the whole party through its next trips.' },
+    market: { name: 'Market', cost: 90, hp: 320, blurb: 'Rents every day you sail, and a mooring for the travelling merchant.', grow: { rent: [30, 60, 110], finds: [3, 4, 5] }, says: ['Rents, and a merchant who calls', 'More rent, and four things to choose from', 'Most rent, and five things to choose from'] },
+    warriors: { name: 'Training Yard', cost: 110, hp: 520, blurb: 'Heroes at home learn by the hour, even while you’re away.', grow: { train: [30, 55, 90], bench: [0, 0.15, 0.3] }, says: ['Heroes at home learn', 'They learn nearly twice as fast', 'Three times as fast'] },
+    curio: { name: 'Curio Shop', cost: 130, hp: 380, shop: true, blurb: 'Keepsakes bought, sold, and polished till they work better.' },
+    wizards: { name: 'Wizards’ Tower', cost: 160, hp: 380, hall: 2, blurb: 'Gives you two spells to cast yourself: Storm and Mend.', grow: { power: [1, 1.4, 1.9], wait: [1, 0.85, 0.7] }, says: ['Two spells', 'Stronger, and back sooner', 'Stronger still'] },
+    apothecary: { name: 'Apothecary', cost: 150, hp: 380, hall: 2, shop: true, blurb: 'Potions to throw into a fight yourself.' },
+    watch: { name: 'Observatory', cost: 120, hp: 480, hall: 2, blurb: 'See what’s on an isle before you go, and call a different one closer.', grow: { sight: [1, 2, 3] }, says: ['Shows an isle’s weather and lord', 'Shows everything on it', 'Calls a new drifting isle, free, once a day'], attack: { damage: 13, range: 6.5, every: 0.95 } },
+    rangers: { name: 'Old Grove', cost: 170, hp: 400, hall: 2, blurb: 'A quiet, green corner. Something out there has been waiting for one.', grow: { herbs: [0.1, 0.2, 0.3] }, says: ['Heroes set out with 10% more health', '20% more', '30% more'] },
+    library: { name: 'Library', cost: 180, hp: 380, hall: 2, blurb: 'Books found on isles are read here: each is worth a skill point.', grow: { study: [0.08, 0.16, 0.25] }, says: ['Read books. Everyone learns 8% faster', '16% faster', '25% faster'] },
+    shipyard: { name: 'Shipyard', cost: 200, hp: 460, hall: 2, blurb: 'A bigger, faster ship, with a figurehead you choose.', grow: { hold: [0.1, 0.2, 0.3], berths: [0, 0, 1], fast: [1.25, 1.5, 1.9] }, says: ['A faster ship, 10% more from each trip', '20% more, and a second boat for errands', '30% more, and room for one more hero'] },
+    bandstand: { name: 'Bandstand', cost: 140, hp: 300, hall: 2, blurb: 'Evenings go better, and friendships grow faster.', grow: { bond: [0.5, 1, 1.5], renown: [5, 12, 20] }, says: ['Friendships grow half as fast again', 'Twice as fast', 'Faster still, and the whole sky hums it'] },
+    nursery: { name: 'Nursery', cost: 180, hp: 320, hall: 3, blurb: 'Eggs found on isles hatch here, into small creatures who follow a hero about.', grow: { hatch: [4, 3, 2] }, says: ['An egg hatches in four trips', 'In three', 'In two'] },
+    trophies: { name: 'Trophy Hall', cost: 220, hp: 420, hall: 3, blurb: 'Every villain leaves something behind. Shown off here, each one helps a little.', grow: { shine: [1, 1.5, 2] }, says: ['Trophies help', 'They help half as much again', 'Twice as much'] },
   },
+  /** What raising a building to level 2 and 3 costs, beside what it cost to build. */
+  grow: { cost: [2.4, 6.5], timber: [5, 10], crystal: [3, 13] },
   sellBack: 0.5,
-  income: 18, // the Hall's own gold a minute
+  rent: 24, // what the Hall itself brings in each trip day
+  mendCost: 0,
+  // ---------------------------------------------------------------- shops
+  shops: {
+    /** Each part of a shop has three levels (0: not there yet). `works` and `counter` come with it. */
+    parts: ['works', 'counter', 'window', 'bench', 'store', 'sign'],
+    start: { works: 1, counter: 1, window: 0, bench: 0, store: 0, sign: 0 },
+    cost: { works: [0, 220, 850], counter: [0, 140, 520], window: [45, 180, 620], bench: [60, 220, 720], store: [50, 170, 560], sign: [40, 160, 540] },
+    timber: [2, 5, 9],
+    crystal: [0, 3, 12],
+    dearer: { forge: 1, kitchen: 0.9, curio: 1.1, apothecary: 1.1 },
+    bench: 0.08, // each level: this much better goods
+    stock: [4, 7, 11, 16], // how many spare goods it holds, by the store's level
+    make: [3, 5, 8], // how many it makes each trip, by the works' level
+    till: [60, 150, 320, 600], // how much it holds, by the counter's level
+    price: [6, 9, 14], // what a visitor pays for one, by the works' level
+    better: 0.12, // and more for each level of counter
+    draw: [0, 0.35, 0.75, 1.3], // more visitors, by the window's level
+    renown: [0, 5, 12, 24], // by the sign's level
+    hours: 8, // a till fills in this many while you're away
+    respec: 60, // gold, to change your mind about a speciality
+    specs: {
+      forge: [{ id: 'heavy', name: 'Heavy gear', text: 'Osric, Bjorn, Caspian and Nib get 40% more from their gear', to: ['osric', 'bjorn', 'caspian', 'nib'] }, { id: 'light', name: 'Light gear', text: 'Gwen, Pip, Vexa and the robes get 40% more from their gear', to: ['gwen', 'pip', 'vexa', 'amity', 'merrick', 'rowan'] }],
+      kitchen: [{ id: 'hearty', name: 'Big breakfasts', text: 'Meals last two trips longer' }, { id: 'sweet', name: 'Puddings', text: 'Meals do half as much again' }],
+      curio: [{ id: 'lucky', name: 'Lucky things', text: 'Keepsakes turn up twice as often in chests' }, { id: 'shiny', name: 'Fine polish', text: 'Polishing costs half as much' }],
+      apothecary: [{ id: 'strong', name: 'Strong brews', text: 'Potions do 40% more' }, { id: 'plenty', name: 'Big bottles', text: 'Carry two more of each potion' }],
+    },
+  },
+  /** Gear, by grade: none, plain, fine, masterwork. */
+  gear: {
+    names: ['', 'plain', 'fine', 'masterwork'],
+    cost: [0, 45, 170, 520],
+    weapon: [0, 0.12, 0.27, 0.46], // more might
+    armour: [0, 0.05, 0.1, 0.16], // less harm
+    health: [0, 0.06, 0.14, 0.24], // and more health, from armour
+    spec: 0.4,
+    wages: 0.2, // the heroes' own part of a trip's gold
+  },
+  /** Meals: each does something for the whole party for a few trips. A recipe is learnt by finding its one odd ingredient. */
+  meals: {
+    lasts: 2,
+    list: {
+      stew: { name: 'Turnip stew', cost: 12, gives: { hp: 0.12 }, text: '+12% health' },
+      pie: { name: 'Cloud-trout pie', cost: 20, gives: { might: 0.1 }, text: '+10% might', from: 'a cloud-trout', where: 'fishing' },
+      honey: { name: 'Honey cake', cost: 26, gives: { purse: 0.25 }, text: 'A quarter more gold from foes', from: 'a comb of sky honey', where: 'goblin' },
+      ice: { name: 'Frostberry ice', cost: 34, gives: { armour: 0.07 }, text: '7% less harm', from: 'a frostberry', where: 'frost' },
+      curry: { name: 'Dragon pepper curry', cost: 44, gives: { might: 0.2 }, text: '+20% might', from: 'a dragon pepper', where: 'dragon' },
+      jelly: { name: 'Crystal jelly', cost: 38, gives: { ability: 0.2 }, text: 'Tricks come back a fifth sooner', from: 'a spoonful of crystal dew', where: 'crystal' },
+      soup: { name: 'Alphabet soup', cost: 40, gives: { xp: 0.3 }, text: 'They learn 30% more', from: 'a loose alphabet', where: 'library' },
+      stew2: { name: 'Ghost chilli', cost: 52, gives: { hp: 0.2, might: 0.12 }, text: '+20% health, +12% might', from: 'a chilli that isn’t there', where: 'wreck' },
+    },
+  },
+  /** Potions, thrown or poured by the player in a fight. `works` is the Apothecary's level that each needs. */
+  potions: {
+    carry: 2, // of each, and one more with each level of store
+    list: {
+      mend: { name: 'Rosehip tonic', cost: 24, works: 1, heal: 0.4, text: 'The whole party gets 40% of its health back' },
+      sneeze: { name: 'Sneezing powder', cost: 28, works: 1, hold: 3.5, text: 'Every foe nearby stops to sneeze' },
+      bang: { name: 'Bottled bang', cost: 40, works: 2, damage: 110, text: 'A bang, for every foe nearby' },
+      zest: { name: 'Lemon zest', cost: 46, works: 3, text: 'Every trick is ready again at once' },
+    },
+  },
+  // ---------------------------------------------------------------- renown and visitors
+  renown: {
+    tiers: [
+      { at: 0, name: 'Unheard of', who: ['fisher'], every: 34, orders: 1 },
+      { at: 30, name: 'Talked about', who: ['fisher', 'traveller', 'pedlar'], every: 24, orders: 1 },
+      { at: 90, name: 'Well known', who: ['traveller', 'pedlar', 'trader'], every: 18, orders: 2 },
+      { at: 190, name: 'Famous', who: ['traveller', 'trader', 'noble', 'scholar'], every: 13, orders: 3 },
+      { at: 340, name: 'Legendary', who: ['trader', 'noble', 'scholar', 'royal'], every: 9, orders: 3 },
+    ],
+    isle: 14, drift: 2, hall: 12, trophy: 8, raid: 6, order: 2, deed: 3, mark: 6, building: 2,
+  },
+  visitors: { fisher: 0.7, traveller: 1, pedlar: 1.2, trader: 1.6, noble: 2.4, scholar: 1.8, royal: 3.2 }, // how freely each spends
+  orders: { days: 3, pays: 2.1, goods: [2, 6] },
+  merchant: { every: 3, sooner: 2, friend: 6 }, // days between his calls; and once he's a friend (so many things bought)
+  // ---------------------------------------------------------------- heroes
   heroes: {
     // The numbers of each hero. `might` is a blow's damage; `flee` the health they run at (0: never); `ability.kind` is in abilities.js.
     osric: { hp: 240, might: 13, every: 1.15, range: 0.95, speed: 1.7, armour: 0.28, flee: 0.18, ability: { kind: 'taunt', cooldown: 16, radius: 3.6, lasts: 5, guard: 0.35 } },
-    gwen: { hp: 115, might: 12.5, every: 0.85, range: 4.7, speed: 2.15, armour: 0, flee: 0.25, vs: { flyer: 1.6 }, streak: { per: 0.06, max: 5, lasts: 6 }, ability: { kind: 'volley', cooldown: 13, shots: 5, times: 1.5 } },
-    pip: { hp: 105, might: 15, every: 0.65, range: 0.9, speed: 2.5, armour: 0.05, flee: 0.4, purse: 0.4, ability: { kind: 'backstab', cooldown: 11, range: 6, times: 4.5, gold: 6 } },
+    gwen: { hp: 125, might: 13, every: 0.85, range: 4.7, speed: 2.15, armour: 0, flee: 0.25, vs: { flyer: 1.6 }, streak: { per: 0.06, max: 5, lasts: 6 }, ability: { kind: 'volley', cooldown: 13, shots: 5, times: 1.5 } },
+    pip: { hp: 105, might: 15, every: 0.65, range: 0.9, speed: 2.5, armour: 0.05, flee: 0.4, purse: 0.4, ability: { kind: 'backstab', cooldown: 11, range: 6, times: 4.5, gold: 3 } },
     amity: { hp: 120, might: 8, every: 1.3, range: 4.0, speed: 1.75, armour: 0.05, flee: 0.25, mends: { hp: 15, every: 1.7, range: 4.4 }, ability: { kind: 'prayer', cooldown: 18, radius: 4.6, heal: 60 } },
-    merrick: { hp: 95, might: 23, every: 1.75, range: 4.4, speed: 1.55, armour: 0, flee: 0.3, splash: 1.2, ability: { kind: 'boom', cooldown: 17, radius: 2.2, times: 3.2, oops: 0.25, sheep: 5 } },
+    merrick: { hp: 105, might: 23, every: 1.75, range: 4.4, speed: 1.55, armour: 0, flee: 0.3, splash: 1.2, ability: { kind: 'boom', cooldown: 17, radius: 2.2, times: 3.2, oops: 0.25, sheep: 5 } },
     bjorn: { hp: 230, might: 23, every: 1.25, range: 1.05, speed: 1.95, armour: 0.08, flee: 0, rage: 0.6, ability: { kind: 'whirl', cooldown: 12, radius: 2.0, times: 2.1 } },
     rowan: { hp: 130, might: 15, every: 1.5, range: 4.2, speed: 1.65, armour: 0.05, flee: 0.25, ability: { kind: 'roots', cooldown: 16, radius: 2.6, lasts: 4.5, times: 1.4 } },
     caspian: { hp: 215, might: 21, every: 1.1, range: 1.0, speed: 1.85, armour: 0.24, flee: 0.12, vs: { beast: 1.35 }, ability: { kind: 'charge', cooldown: 14, range: 7, times: 3, stun: 2.2 } },
+    vexa: { hp: 165, might: 19, every: 0.95, range: 1.0, speed: 2.2, armour: 0.12, flee: 0.2, vs: { flyer: 1.3 }, ability: { kind: 'broadside', cooldown: 18, shots: 4, times: 2.2, radius: 1.5 } },
+    nib: { hp: 180, might: 12, every: 0.9, range: 0.9, speed: 1.8, armour: 0.2, flee: 0, ability: { kind: 'squire', cooldown: 15, radius: 5, lasts: 6, guard: 0.2, haste: 0.3 } },
   },
+  /** The three at the bar when the game begins, and who asks to come along at the ship: someone who covers what the first one lacks. */
+  starters: { osric: 'gwen', gwen: 'osric', merrick: 'bjorn' },
   growth: {
-    xp: [22, 100, 230, 420, 700, 1080, 1580, 2250, 3100], // to reach level 2, 3…
+    xp: [22, 100, 240, 470, 830, 1360, 2100, 3100, 4450, 6200, 8500, 11500, 15300, 20000], // to reach level 2, 3… 15
     each: 0.14, // more health and might with each level
     ability: 2, // the level a hero learns their own trick at
-    talent: 4, // and the level they choose a talent at
+    points: 10, // a skill point with each level from 2 up to this one
+    books: 2, // and how many books each can read, a point apiece
     master: 6, // and masters the trick: it comes back sooner
     mastery: 0.7,
     bench: 0.6, // what heroes left at home learn from a trip, beside those who went
     drill: { cost: 30, part: 0.25 }, // at a Training Yard: gold for each level they have, and the part of the way to the next it takes them
   },
+  skillCost: [1, 1, 2], // points for the first, second and third skill on a path
+  /** Friendships: the closeness each step takes, and what it gives: more might side by side, and at the last a trick for two. */
+  bonds: { trip: 1, evening: 0.5, natural: 1.5, steps: [3, 8, 16], might: [0, 0.08, 0.14, 0.2], duet: 26, near: 5 },
   mind: { back: 0.75, rest: 7, calm: 4, calmAfter: 3, bond: 0.12, bondRange: 3.5 }, // `calm`: health a second out on an isle once nothing has hurt them for `calmAfter`; `bond`: more might beside a friend
   // How a hero picks who to fight: the best score wins (see sim/sky/minds.js).
   targets: {
@@ -967,48 +1067,85 @@ export const SKY = {
   },
   kinds: ['healer', 'beast', 'flyer', 'foot', 'building'], // the standing order's five kinds, in the order it starts in
   foes: {
-    goblin: { name: 'Goblin', kind: 'foot', hp: 88, damage: 10, every: 1.1, range: 0.85, speed: 1.35, xp: 8, gold: 3 },
-    slinger: { name: 'Slinger', kind: 'foot', hp: 62, damage: 10, every: 1.5, range: 4.0, speed: 1.25, xp: 9, gold: 3, shot: 'stone' },
-    ogre: { name: 'Ogre', kind: 'beast', hp: 440, damage: 33, every: 1.9, range: 1.15, speed: 0.95, xp: 28, gold: 8, size: 1.5 },
-    imp: { name: 'Imp', kind: 'flyer', hp: 66, damage: 11, every: 1.0, range: 0.9, speed: 2.1, xp: 9, gold: 3, fly: 1.5 },
-    shaman: { name: 'Shaman', kind: 'healer', hp: 130, damage: 9, every: 1.6, range: 3.6, speed: 1.1, xp: 16, gold: 6, heals: { hp: 18, every: 1.4, range: 3.6 }, shot: 'curse' },
+    goblin: { name: 'Goblin', kind: 'foot', hp: 88, damage: 10, every: 1.1, range: 0.85, speed: 1.35, xp: 8, gold: 2 },
+    slinger: { name: 'Slinger', kind: 'foot', hp: 62, damage: 10, every: 1.5, range: 4.0, speed: 1.25, xp: 9, gold: 2, shot: 'stone' },
+    ogre: { name: 'Ogre', kind: 'beast', hp: 440, damage: 33, every: 1.9, range: 1.15, speed: 0.95, xp: 28, gold: 6, size: 1.5 },
+    imp: { name: 'Imp', kind: 'flyer', hp: 66, damage: 11, every: 1.0, range: 0.9, speed: 2.1, xp: 9, gold: 2, fly: 1.5 },
+    shaman: { name: 'Shaman', kind: 'healer', hp: 130, damage: 9, every: 1.6, range: 3.6, speed: 1.1, xp: 16, gold: 5, heals: { hp: 18, every: 1.4, range: 3.6 }, shot: 'curse' },
     hut: { name: 'War hut', kind: 'building', hp: 260, damage: 0, every: 1, range: 0, speed: 0, xp: 18, gold: 15, size: 2, spawns: { type: 'goblin', every: 14, max: 3 } },
-    king: { name: 'King Grubnose', kind: 'beast', hp: 820, damage: 28, every: 1.9, range: 1.3, speed: 0.9, xp: 60, gold: 40, size: 2, lord: true, calls: { type: 'goblin', at: [0.66, 0.33], count: 2, say: 'Guards! GUARDS!' } },
-    golem: { name: 'Old Shardback', kind: 'beast', hp: 1700, damage: 40, every: 2.3, range: 1.4, speed: 0.75, xp: 100, gold: 60, size: 2.1, lord: true, splash: 1.5, calls: { type: 'imp', at: [0.5], count: 3, say: '*grinds furiously*' } },
-    yeti: { name: 'Mother Frost', kind: 'beast', hp: 2500, damage: 48, every: 2.0, range: 1.4, speed: 1.1, xp: 150, gold: 90, size: 2.1, lord: true, splash: 1.3, calls: { type: 'imp', at: [0.6, 0.3], count: 2, say: 'Children! We have GUESTS.' } },
-    dragon: { name: 'Cinder', kind: 'beast', hp: 4600, damage: 54, every: 2.3, range: 3.3, speed: 0.7, xp: 260, gold: 400, size: 3, lord: true, splash: 1.5, shot: 'fire', calls: { type: 'goblin', at: [0.7, 0.4], count: 3, say: 'You will make excellent kindling.' } },
+    book: { name: 'Overdue Book', kind: 'flyer', hp: 80, damage: 12, every: 0.9, range: 0.9, speed: 2.0, xp: 11, gold: 3, fly: 1.3 },
+    suit: { name: 'Empty Suit', kind: 'foot', hp: 210, damage: 17, every: 1.4, range: 0.95, speed: 1.1, xp: 20, gold: 5, size: 1.15 },
+    ghost: { name: 'Deckhand', kind: 'flyer', hp: 105, damage: 14, every: 1.2, range: 0.95, speed: 1.6, xp: 14, gold: 4, fly: 0.5 },
+    king: { name: 'King Grubnose', kind: 'beast', hp: 820, damage: 28, every: 1.9, range: 1.3, speed: 0.9, xp: 60, gold: 25, size: 2, lord: true, calls: { type: 'goblin', at: [0.66, 0.33], count: 2, say: 'Guards! GUARDS!' } },
+    golem: { name: 'Old Shardback', kind: 'beast', hp: 1700, damage: 40, every: 2.3, range: 1.4, speed: 0.75, xp: 100, gold: 35, size: 2.1, lord: true, splash: 1.5, calls: { type: 'imp', at: [0.5], count: 3, say: '*grinds furiously*' } },
+    yeti: { name: 'Mother Frost', kind: 'beast', hp: 2500, damage: 48, every: 2.0, range: 1.4, speed: 1.1, xp: 150, gold: 50, size: 2.1, lord: true, splash: 1.3, calls: { type: 'imp', at: [0.6, 0.3], count: 2, say: 'Children! We have GUESTS.' } },
+    dragon: { name: 'Cinder', kind: 'beast', hp: 4600, damage: 54, every: 2.3, range: 3.3, speed: 0.7, xp: 260, gold: 110, size: 3, lord: true, splash: 1.5, shot: 'fire', calls: { type: 'goblin', at: [0.7, 0.4], count: 3, say: 'You will make excellent kindling.' } },
+    tome: { name: 'The Head Librarian', kind: 'beast', hp: 5200, damage: 58, every: 2.0, range: 3.4, speed: 0.9, xp: 320, gold: 110, size: 2.1, lord: true, splash: 1.3, shot: 'curse', calls: { type: 'book', at: [0.75, 0.5, 0.25], count: 3, say: 'SHHHHH!' } },
+    hollow: { name: 'Captain Hollow', kind: 'beast', hp: 6200, damage: 64, every: 1.8, range: 1.4, speed: 1.2, xp: 420, gold: 130, size: 2, lord: true, splash: 1.4, calls: { type: 'ghost', at: [0.7, 0.4], count: 3, say: 'All hands! …Where ARE my hands?' } },
+    topsy: { name: 'King Topsy-Turvy', kind: 'beast', hp: 8200, damage: 70, every: 2.0, range: 1.5, speed: 1.0, xp: 600, gold: 300, size: 2.2, lord: true, splash: 1.6, calls: { type: 'suit', at: [0.75, 0.5, 0.25], count: 2, say: 'Up is DOWN! Guards, fall UPWARDS!' } },
+    // The raiders' captains (sim/sky/raids.js); each comes back, sillier.
+    grub: { name: 'King Grubnose', kind: 'beast', hp: 700, damage: 26, every: 1.9, range: 1.3, speed: 1.0, xp: 60, gold: 25, size: 2, captain: true, looks: 'king' },
+    corsair: { name: 'Captain Vexa', kind: 'foot', hp: 760, damage: 24, every: 1.0, range: 1.0, speed: 1.8, xp: 70, gold: 30, size: 1.1, captain: true, looks: 'vexa' },
+    thistle: { name: 'Mother Thistle', kind: 'healer', hp: 820, damage: 22, every: 1.6, range: 3.8, speed: 1.0, xp: 80, gold: 35, size: 1.5, captain: true, heals: { hp: 34, every: 1.6, range: 4.5 }, shot: 'curse' },
   },
   aggro: 3.4,
   /**
    * The isles to visit. Each is a place of its own: islets joined by bridges, with a camp or a find on each, and its lord on the last
-   * (sim/sky/expedition.js lays them out). `path` is what stands on the way, `sides` what's off it, `lord` the last fight.
+   * (sim/sky/expedition.js lays them out). `path` is what stands on the way, `sides` what's off it, `lord` the last fight, `haul` the
+   * materials it's good for, `mark` what it becomes once it's part of town: a landmark that grows through three levels.
    */
   isles: [
-    { id: 'goblin', name: 'Goblin Isle', land: 'goblin', skulls: 1, tough: 1, loot: 60, path: [['goblin', 'goblin'], ['goblin', 'goblin', 'slinger']], sides: ['hero', 'chest'], hero: 'pip', lord: ['king', 'goblin'], gift: { income: 12, text: 'Farmland: +12 gold a minute', name: 'Farm Isle' } },
-    { id: 'crystal', name: 'Crystal Isle', land: 'crystal', skulls: 2, tough: 1.5, loot: 120, path: [['imp', 'imp', 'goblin'], ['ogre', 'shaman'], ['imp', 'imp', 'slinger', 'slinger']], sides: ['hero', 'chest', 'shrine'], hero: 'merrick', lord: ['golem', 'shaman'], gift: { spells: 0.6, text: 'Crystals: your spells come back sooner', name: 'Crystal Isle' } },
-    { id: 'frost', name: 'Frost Pass', land: 'frost', skulls: 3, tough: 2.3, loot: 200, path: [['goblin', 'goblin', 'slinger', 'slinger'], ['ogre', 'ogre', 'shaman'], ['imp', 'imp', 'imp', 'shaman'], ['ogre', 'goblin', 'goblin', 'slinger']], sides: ['hero', 'shrine', 'chest', 'chest'], hero: 'bjorn', lord: ['yeti', 'imp', 'imp'], gift: { errands: 0.25, text: 'A lodge: errands bring home a quarter more', name: 'Lodge Isle' } },
-    { id: 'dragon', name: 'Dragon Rock', land: 'dragon', skulls: 5, tough: 3.3, loot: 500, last: true, path: [['ogre', 'goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp', 'shaman'], ['ogre', 'ogre', 'shaman', 'slinger'], ['hut', 'goblin', 'goblin', 'slinger', 'slinger']], sides: ['shrine', 'chest', 'chest', 'shrine'], lord: ['dragon', 'shaman', 'shaman'], gift: { income: 40, text: 'The dragon’s gold: +40 gold a minute', name: 'Gold Isle' } },
+    { id: 'goblin', name: 'Goblin Isle', land: 'goblin', skulls: 1, tough: 1, loot: 60, haul: { timber: 6 }, path: [['goblin', 'goblin'], ['goblin', 'goblin', 'slinger']], sides: ['hero', 'chest'], hero: 'pip', lord: ['king', 'goblin'], at: [-1.6, -1.2],
+      mark: { name: 'Farm Isle', what: 'Fields and a mill', grow: { rent: [20, 40, 75], timber: [1, 2, 4] }, says: ['Rent, and a little timber each day', 'Twice as much', 'Nearly twice that again'] } },
+    { id: 'crystal', name: 'Crystal Isle', land: 'crystal', skulls: 2, tough: 1.8, loot: 90, haul: { crystal: 6 }, path: [['imp', 'imp', 'goblin'], ['ogre', 'shaman'], ['imp', 'imp', 'slinger', 'slinger']], sides: ['hero', 'chest', 'shrine', 'choice'], hero: 'merrick', lord: ['golem', 'shaman'], at: [1.7, -2.0],
+      mark: { name: 'Crystal Isle', what: 'Merrick’s workshop', grow: { crystal: [1, 2, 3], spells: [0.8, 0.65, 0.5] }, says: ['Crystal each day, and spells come back sooner', 'More of both', 'Most of both'] } },
+    { id: 'frost', name: 'Frost Pass', land: 'frost', skulls: 3, tough: 3, loot: 130, haul: { timber: 8, crystal: 3 }, path: [['goblin', 'goblin', 'slinger', 'slinger'], ['ogre', 'ogre', 'shaman'], ['imp', 'imp', 'imp', 'shaman'], ['ogre', 'goblin', 'goblin', 'slinger']], sides: ['hero', 'shrine', 'chest', 'choice'], hero: 'bjorn', lord: ['yeti', 'imp', 'imp'], at: [-2.2, -3.6],
+      mark: { name: 'Lodge Isle', what: 'A hunting lodge', grow: { errands: [0.25, 0.5, 0.9], eggs: [0, 0.08, 0.16] }, says: ['Errands bring home a quarter more', 'Half as much again, and now and then an egg', 'Nearly double'] } },
+    { id: 'dragon', name: 'Dragon Rock', land: 'dragon', skulls: 5, tough: 4.9, loot: 400, haul: { timber: 8, crystal: 10 }, path: [['ogre', 'goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp', 'shaman'], ['ogre', 'ogre', 'shaman', 'slinger'], ['hut', 'goblin', 'goblin', 'slinger', 'slinger']], sides: ['shrine', 'chest', 'chest', 'choice'], lord: ['dragon', 'shaman', 'shaman'], at: [0.4, -5.2],
+      mark: { name: 'Gold Isle', what: 'The market square', grow: { rent: [60, 110, 190], draw: [0.2, 0.4, 0.7] }, says: ['Rent, and more visitors', 'More of both', 'Most of both'] } },
+    { id: 'library', name: 'The Overdue Library', land: 'library', skulls: 6, tough: 7.2, loot: 380, haul: { timber: 14 }, path: [['book', 'book', 'book'], ['suit', 'suit', 'book'], ['book', 'book', 'shaman', 'suit'], ['suit', 'suit', 'suit', 'book']], sides: ['book', 'chest', 'shrine', 'choice'], lord: ['tome', 'book', 'book'], at: [3.0, -5.4],
+      mark: { name: 'Reading Isle', what: 'The returned books', grow: { study: [0.1, 0.2, 0.35] }, says: ['Everyone learns 10% faster', '20% faster', '35% faster'] } },
+    { id: 'wreck', name: 'The Ghost Ship', land: 'wreck', skulls: 7, tough: 9.6, loot: 440, haul: { timber: 16, crystal: 6 }, path: [['ghost', 'ghost', 'ghost'], ['ghost', 'suit', 'shaman'], ['ghost', 'ghost', 'ghost', 'suit'], ['suit', 'suit', 'shaman', 'ghost']], sides: ['chest', 'chest', 'shrine', 'choice'], lord: ['hollow', 'ghost', 'ghost'], at: [-3.4, -6.4],
+      mark: { name: 'Lantern Isle', what: 'The old crew, reformed', grow: { hold: [0.1, 0.2, 0.3] }, says: ['10% more from every trip', '20% more', '30% more'] } },
+    { id: 'crown', name: 'The Upside-Down Isle', land: 'crown', skulls: 9, tough: 13, loot: 900, haul: { crystal: 24 }, last: true, path: [['suit', 'suit', 'imp', 'imp'], ['ogre', 'ogre', 'shaman', 'shaman'], ['book', 'book', 'ghost', 'ghost', 'suit'], ['ogre', 'suit', 'suit', 'shaman', 'imp']], sides: ['shrine', 'shrine', 'chest', 'choice'], lord: ['topsy', 'suit', 'suit', 'shaman'], at: [0.2, -8.4],
+      mark: { name: 'The Crown', what: 'Right way up, at last', grow: { rent: [100, 180, 300], renown: [20, 45, 80] }, says: ['Rent, and renown', 'More of both', 'The whole sky knows your name'] } },
   ],
   /** A drifting isle: somewhere new each time, as tough as you've grown. */
-  drift: { id: 'drift', name: 'Drifting Isle', skulls: 0, loot: 40, lootPer: 10, camps: [['goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp'], ['ogre', 'goblin'], ['shaman', 'goblin', 'goblin'], ['ogre', 'slinger', 'slinger'], ['imp', 'imp', 'shaman']], lords: ['king', 'golem', 'yeti'], tough: [1, 0.19], lands: ['goblin', 'crystal', 'frost', 'dragon'], rest: 1 }, // `tough`: at first, and more for each one done
+  drift: { id: 'drift', name: 'Drifting Isle', skulls: 0, loot: 30, lootPer: 4, camps: [['goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp'], ['ogre', 'goblin'], ['shaman', 'goblin', 'goblin'], ['ogre', 'slinger', 'slinger'], ['imp', 'imp', 'shaman']], far: [['book', 'book', 'suit'], ['ghost', 'ghost', 'ghost'], ['suit', 'shaman', 'ghost']], lords: ['king', 'golem', 'yeti'], farLords: ['dragon', 'tome', 'hollow'], farFrom: 24, tough: [1, 0.23], lands: ['goblin', 'crystal', 'frost', 'dragon'], farLands: ['library', 'wreck'], haul: { goblin: { timber: 4 }, crystal: { crystal: 4 }, frost: { timber: 3, crystal: 1 }, dragon: { timber: 2, crystal: 3 }, library: { timber: 6 }, wreck: { timber: 4, crystal: 2 } }, call: 40 }, // `tough`: at first, and more for each one done; `call`: gold to call a different one closer
+  /** Today's isle: the same for everyone, by the date, with a score to beat. */
+  today: { tough: 2, camps: 4, points: { foe: 10, lord: 100, chest: 25, quick: 300, fallen: -40 }, prize: { gold: 120, timber: 4, crystal: 4 } },
+  /** What the weather does out there. `odds` are out of the whole. */
+  weather: {
+    clear: { name: 'Clear skies', odds: 5, text: '' },
+    fog: { name: 'Fog', odds: 2, text: 'You can’t tell what’s ahead till you’re next to it' },
+    wind: { name: 'High wind', odds: 2, text: 'Arrows and spells do a fifth less, theirs as well' },
+    snow: { name: 'Snow', odds: 2, text: 'Everyone walks slowly, but for Bjorn' },
+    sun: { name: 'Glorious sun', odds: 2, text: 'Everybody’s 10% stronger' },
+  },
   giveUp: 0.34, // when no more of the party than this are on their feet, the captain calls everyone home
-  chest: { gold: [20, 40], keepsake: 0.5 },
+  chest: { gold: [16, 30], keepsake: 0.3, book: 0.07, egg: 0.06 },
   ship: { leave: 3.2, arrive: 2.6, wipe: 0.7, hop: 0.45, speed: 5.2, away: [15, 4] }, // seconds to fly off, to come in, for the clouds to close; how far off she starts
-  // The night's raiders, by night: `n` of each on rafts, then more every night after the table ends.
-  nights: [
-    [['goblin', 3]],
-    [['goblin', 4], ['imp', 2]],
-    [['goblin', 5], ['imp', 2], ['slinger', 2]],
-    [['goblin', 6], ['imp', 3], ['ogre', 1]],
-    [['goblin', 6], ['slinger', 3], ['imp', 4], ['shaman', 1], ['ogre', 1]],
-    [['goblin', 8], ['slinger', 3], ['imp', 5], ['shaman', 1], ['ogre', 2]],
-    [['goblin', 9], ['slinger', 4], ['imp', 6], ['shaman', 2], ['ogre', 3]],
-  ],
-  nightTough: 0.12, // raiders have this much more health each night after the first
-  nightGrow: 1, // after the table: this many more raiders each night
-  nightBonus: 45,
-  nightBonusPer: 12,
-  raft: { speed: 1.5, holds: 4, gap: 7, from: 14 }, // seconds between rafts, and how far off they appear
+  figureheads: {
+    swan: { name: 'Swan', gives: { hp: 0.06 }, text: 'The party has 6% more health' },
+    lion: { name: 'Lion', gives: { might: 0.06 }, text: 'The party hits 6% harder' },
+    owl: { name: 'Owl', gives: { xp: 0.12 }, text: 'The party learns 12% more' },
+    fox: { name: 'Fox', gives: { purse: 0.15 }, text: 'Foes drop 15% more gold' },
+  },
+  // ---------------------------------------------------------------- raids: rare, seen coming, and faced when you choose
+  raids: {
+    first: 2, gap: [1, 3], notice: 2, // the day the first is spotted; days between them; days from being spotted to arriving
+    early: 0.25, // more bounty for not waiting till the last day
+    bounty: [70, 45], // for the first, and more for each after
+    rafts: { gap: 8, holds: 4, from: 14, speed: 1.6 },
+    tough: [1, 0.2], // raiders' health, and more for each raid faced
+    size: [5, 1.6], // how many, and more for each
+    lose: { part: 0.2, most: 400 }, // what they make off with if they win
+    traps: { most: 3, list: {
+      net: { name: 'Net', from: 'forge', cost: 15, radius: 1.5, hold: 5, text: 'Holds whoever walks in' },
+      butter: { name: 'Butter', from: 'kitchen', cost: 15, radius: 1.8, slow: 7, damage: 15, text: 'Slippery. They fall over a lot' },
+      itch: { name: 'Itching powder', from: 'apothecary', cost: 20, radius: 1.7, damage: 60, text: 'They won’t enjoy it' },
+    } },
+  },
   spells: {
     storm: { name: 'Storm', icon: 'sp-lightning', cooldown: 45, damage: 75, radius: 1.9, blurb: 'Lightning strikes where you tap.' },
     heal: { name: 'Mend', icon: 'sp-heal', cooldown: 50, heal: 80, radius: 2.4, blurb: 'Mends heroes and buildings where you tap.' },
@@ -1017,33 +1154,55 @@ export const SKY = {
   /** Errands: a hero goes off for a while and comes back with gold, something learnt and a tale. `minutes` are real ones. */
   errands: {
     fish: { name: 'Fish the cloud banks', minutes: 10, gold: 18, xp: 8, keepsake: 0 },
-    map: { name: 'Map the drift', minutes: 60, gold: 45, xp: 35, keepsake: 0.1 },
-    barge: { name: 'Guard a merchant barge', minutes: 240, gold: 110, xp: 80, keepsake: 0.25 },
-    relics: { name: 'Hunt for old relics', minutes: 480, gold: 130, xp: 120, keepsake: 1 },
+    map: { name: 'Map the drift', minutes: 60, gold: 45, xp: 35, keepsake: 0.1, timber: 2 },
+    barge: { name: 'Guard a merchant barge', minutes: 240, gold: 110, xp: 80, keepsake: 0.25, timber: 5 },
+    relics: { name: 'Hunt for old relics', minutes: 480, gold: 130, xp: 120, keepsake: 1, crystal: 6 },
   },
   errandFavourite: 1.5, // times as much for the errand a hero loves
   errandsAtOnce: 2, // and one more with each level of Hall
-  away: { least: 5, hours: 8, income: 12, market: 4 }, // minutes gone before anything's put by; the coffer fills over `hours` to `income` minutes' worth of gold (and `market` more for each)
-  /** Keepsakes: each hero may carry one. */
+  away: { least: 5, hours: 8 }, // minutes gone before anything's said
+  /** Keepsakes: each hero may carry one. Each can be polished twice at the Curio Shop (`polish`: how much more it does, and the cost). */
+  polish: { times: [1, 1.5, 2], cost: [0, 80, 220], crystal: [0, 2, 6] },
   keepsakes: {
     button: { name: 'Lucky Button', gives: { purse: 0.25 }, text: 'A quarter more gold from every foe they beat' },
     tooth: { name: 'Wolf’s Tooth', gives: { might: 0.14 }, text: '+14% might' },
     tin: { name: 'Tin Breastplate', gives: { armour: 0.1 }, text: '10% less harm from every blow' },
     socks: { name: 'Warm Socks', gives: { speed: 0.18 }, text: '+18% speed' },
     pie: { name: 'Everlasting Pie', gives: { hp: 0.2 }, text: '+20% health' },
-    specs: { name: 'Owl Spectacles', gives: { ability: 0.25 }, text: 'Their trick comes back a quarter sooner' },
+    specs: { name: 'Owl Spectacles', gives: { ability: 0.2 }, text: 'Their trick comes back a fifth sooner' },
     compass: { name: 'Moon Compass', gives: { xp: 0.3 }, text: 'Learns 30% faster' },
-    feather: { name: 'Phoenix Feather', gives: { rise: 0.5 }, text: 'Gets back up, once each expedition' },
+    feather: { name: 'Phoenix Feather', gives: { rise: 0.4 }, text: 'Gets back up, once each trip' },
+    spoon: { name: 'Bent Spoon', gives: { thorns: 0.25 }, text: 'Whoever hits them up close is hurt back' },
+    bell: { name: 'Goat Bell', gives: { regen: 2.5 }, text: 'Slowly mends, even mid-fight' },
+    dice: { name: 'Loaded Dice', gives: { crit: 0.12 }, text: 'One blow in eight lands twice as hard' },
+    kettle: { name: 'Singing Kettle', gives: { healFriends: 2 }, text: 'Friends nearby slowly mend' },
+    medal: { name: 'Somebody’s Medal', gives: { glory: 0.25 }, text: 'A quarter more harm to lords and captains' },
+    marble: { name: 'Glass Marble', gives: { every: -0.1 }, text: 'Strikes a tenth faster' },
+    scarf: { name: 'Endless Scarf', gives: { cover: 0.08 }, text: 'Friends close by take 8% less harm' },
+    snail: { name: 'Racing Snail', gives: { leech: 0.08 }, text: 'Mends a little with every blow' },
   },
-  /** Talents: at level 4 each hero chooses one of their two. Their names are in cast.js. */
-  talents: {
-    osric: [{ hp: 0.3 }, { healFriends: 4 }],
-    gwen: [{ every: -0.2 }, { shots: 3 }],
-    pip: [{ purse: 1 }, { might: 0.3 }],
-    amity: [{ mends: 0.4 }, { guardAll: 0.1 }],
-    merrick: [{ oops: 0.75 }, { splash: 0.6 }],
-    bjorn: [{ rage: 0.6 }, { leech: 0.15 }],
-    rowan: [{ lasts: 2.5 }, { thorns: 0.5 }],
-    caspian: [{ armour: 0.15 }, { glory: 0.5 }],
+  /** Small creatures from the Nursery: each follows one hero about. */
+  pets: {
+    owlet: { name: 'Owlet', gives: { xp: 0.15 }, text: 'Learns 15% faster' },
+    piglet: { name: 'Flying Piglet', gives: { purse: 0.3 }, text: 'Sniffs out 30% more gold' },
+    drake: { name: 'Tea-kettle Drake', gives: { might: 0.1 }, text: '+10% might, and keeps the tea hot' },
+    puff: { name: 'Cloud Lamb', gives: { hp: 0.12 }, text: '+12% health' },
+    mole: { name: 'Star Mole', gives: { ability: 0.1 }, text: 'Their trick comes back a tenth sooner' },
+    snapper: { name: 'Snapdragon', gives: { crit: 0.1 }, text: 'One blow in ten lands twice as hard' },
   },
+  /** What each villain leaves behind; it helps once there's a Trophy Hall to hang it in. */
+  trophies: {
+    king: { name: 'A very small crown', gives: { purse: 0.08 }, text: '8% more gold from foes' },
+    golem: { name: 'Shardback’s heart', gives: { armour: 0.03 }, text: 'Everyone takes 3% less harm' },
+    yeti: { name: 'One enormous mitten', gives: { hp: 0.05 }, text: 'Everyone has 5% more health' },
+    dragon: { name: 'Cinder’s second-best tooth', gives: { might: 0.06 }, text: 'Everyone hits 6% harder' },
+    tome: { name: 'The final fine', gives: { xp: 0.08 }, text: 'Everyone learns 8% more' },
+    hollow: { name: 'An empty hat', gives: { ability: 0.05 }, text: 'Every trick comes back 5% sooner' },
+    topsy: { name: 'A crown, wrong way up', gives: { might: 0.08, hp: 0.08 }, text: 'Everyone’s 8% stronger and hardier' },
+    grub: { name: 'Grubnose’s disguise', gives: { purse: 0.06 }, text: '6% more gold from foes' },
+    corsair: { name: 'Vexa’s old flag', gives: { speed: 0.05 }, text: 'Everyone’s 5% quicker' },
+    thistle: { name: 'A jar of something', gives: { hp: 0.04 }, text: 'Everyone has 4% more health' },
+  },
+  /** Mini games, an evening's fun: `least` of the prize for sitting it out, all of it for playing well. */
+  games: { least: 0.35, each: 2 },
 };

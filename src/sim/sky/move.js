@@ -21,4 +21,4 @@ export const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const together = (a, b) => a.at === b.at && (a.at !== 'isle' || a.node === b.node);
 
 /** How far `u` must be from `t` to strike it: its reach, and how big they both are. */
-export const reach = (u, t) => u.def.range + 0.22 * ((t.def.size ?? 1) + (u.def.size ?? 1) - 2) + (t.plot !== undefined ? (t.type === 'hall' ? 1.3 : 0.85) : 0);
+export const reach = (u, t, range = u.def.range) => range + 0.22 * ((t.def.size ?? 1) + (u.def.size ?? 1) - 2) + (t.plot !== undefined ? (t.type === 'hall' ? 1.3 : 0.85) : 0);

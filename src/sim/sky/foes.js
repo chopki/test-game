@@ -6,11 +6,21 @@ export function updateFoe(w, f, dt) {
   f.cooldown -= dt;
   f.swing += dt;
   f.hurt += dt;
-  for (const k of ['held', 'sheep', 'taunted']) f[k] = Math.max(0, f[k] - dt);
+  // What roots, bees and the sun do to them.
+  if (f.alive && f.squeeze && f.held > 0) w.hurt(f, f.squeeze * dt, null);
+  if (f.alive && f.sting && f.slow > 0) w.hurt(f, f.sting * dt, null);
+  for (const k of ['held', 'sheep', 'taunted', 'slow', 'dazed']) f[k] = Math.max(0, f[k] - dt);
   if (!f.alive) return;
   const { def } = f;
   f.moving = false;
-  if (f.sheep > 0) return;
+  if (f.sheep > 0) {
+    if (f.butts && f.cooldown <= 0) {
+      const near = w.foes.find((q) => q !== f && q.alive && q.sheep <= 0 && together(q, f) && apart(q, f) < 1.8);
+      if (near) (f.cooldown = 1), (f.swing = 0), look(f, near.x - f.x, 0.1), w.hurt(near, f.butts, null);
+    }
+    return;
+  }
+  if (f.dazed > 0) return;
   if (!f.awake) {
     if (w.heroes.some((h) => h.alive && together(h, f) && h.crossing === null && apart(h, f) < SKY.aggro)) w.wake(f);
     return;
@@ -51,12 +61,12 @@ export function updateFoe(w, f, dt) {
   const t = f.target;
   if (!t) return void (f.held > 0 || walk(f, f.home[0], f.home[1], def.speed * 0.6, dt, 0.2));
   const d = apart(f, t);
-  if (d > reach(f, t)) return void (f.held > 0 || walk(f, t.x, t.z, def.speed * (f.slow > 0 ? 0.5 : 1), dt));
+  if (d > reach(f, t)) return void (f.held > 0 || walk(f, t.x, t.z, def.speed * (f.slow > 0 ? 0.5 : 1) * (w.exp?.weather === 'snow' ? 0.82 : 1), dt));
   look(f, t.x - f.x, t.z - f.z);
   if (f.cooldown > 0 || (f.held > 0 && def.range < 2)) return;
   f.cooldown = def.every;
   f.swing = 0;
-  if (def.shot) w.shoot(def.shot, f, t, def.damage * f.force, { splash: def.splash, from: def.shot === 'fire' ? 1 : 0.8 });
+  if (def.shot) w.shoot(def.shot, f, t, def.damage * f.force * (w.exp?.weather === 'wind' ? 0.8 : 1), { splash: def.splash, from: def.shot === 'fire' ? 1 : 0.8 });
   else {
     w.hurt(t, def.damage * f.force, f);
     if (def.splash) for (const h of w.heroes) if (h !== t && h.alive && together(h, f) && apart(h, t) < def.splash) w.hurt(h, def.damage * f.force * 0.5, f);
@@ -74,6 +84,6 @@ function choose(w, f) {
     if (f.at === 'home' && d > (f.def.kind === 'beast' ? 1.6 : 2.8) && f.lastHitBy !== h) continue;
     consider(h, d - (f.lastHitBy === h ? 1 : 0) - (f.target === h ? 0.8 : 0));
   }
-  if (f.at === 'home') for (const b of w.buildings) consider(b, apart(f, b) + 1.5 - (f.target === b ? 0.8 : 0));
+  if (f.at === 'home') for (const b of w.buildings) if (b.alive && !b.isle) consider(b, apart(f, b) + 1.5 - (f.target === b ? 0.8 : 0));
   return best;
 }
