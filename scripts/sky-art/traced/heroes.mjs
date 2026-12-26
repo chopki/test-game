@@ -2,7 +2,7 @@
 // leaves these out and calls addTraced() to put their finished sheets, kept in ./pages/, in with the rest.
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-export const TRACED = ['gwen'];
+export const TRACED = []; // (Gwen was, till all ten were painted: her model and renderer are still here)
 const PAGES = new URL('./pages/', import.meta.url).pathname;
 
 /** Is this picture one of theirs? */
