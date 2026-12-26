@@ -937,7 +937,7 @@ export const SKY = {
     watch: { name: 'Observatory', cost: 120, hp: 480, hall: 2, blurb: 'See what’s on an isle before you go, and call a different one closer.', grow: { sight: [1, 2, 3] }, says: ['Shows an isle’s weather and lord', 'Shows everything on it', 'Calls a new drifting isle, free, once a day'], attack: { damage: 13, range: 6.5, every: 0.95 } },
     rangers: { name: 'Old Grove', cost: 170, hp: 400, hall: 2, blurb: 'A quiet, green corner. Something out there has been waiting for one.', grow: { herbs: [0.1, 0.2, 0.3] }, says: ['Heroes set out with 10% more health', '20% more', '30% more'] },
     library: { name: 'Library', cost: 180, hp: 380, hall: 2, blurb: 'Books found on isles are read here: each is worth a skill point.', grow: { study: [0.08, 0.16, 0.25] }, says: ['Read books. Everyone learns 8% faster', '16% faster', '25% faster'] },
-    shipyard: { name: 'Shipyard', cost: 200, hp: 460, hall: 2, blurb: 'A bigger, faster ship, with a figurehead you choose.', grow: { hold: [0.1, 0.2, 0.3], berths: [0, 0, 1], fast: [1.25, 1.5, 1.9] }, says: ['A faster ship, 10% more from each trip', '20% more, and a second boat for errands', '30% more, and room for one more hero'] },
+    shipyard: { name: 'Shipyard', cost: 200, hp: 460, hall: 2, blurb: 'A bigger, faster ship, with a figurehead you choose.', grow: { hold: [0.1, 0.2, 0.3], berths: [0, 0, 1], fast: [1.25, 1.5, 1.9] }, says: ['A faster ship, 10% more from each trip', '20% more, and a second boat for errands', '30% more, room for one more hero, and a second crew'] },
     bandstand: { name: 'Bandstand', cost: 140, hp: 300, hall: 2, blurb: 'Evenings go better, and friendships grow faster.', grow: { bond: [0.5, 1, 1.5], renown: [5, 12, 20] }, says: ['Friendships grow half as fast again', 'Twice as fast', 'Faster still, and the whole sky hums it'] },
     nursery: { name: 'Nursery', cost: 180, hp: 320, hall: 3, blurb: 'Eggs found on isles hatch here, into small creatures who follow a hero about.', grow: { hatch: [4, 3, 2] }, says: ['An egg hatches in four trips', 'In three', 'In two'] },
     trophies: { name: 'Trophy Hall', cost: 220, hp: 420, hall: 3, blurb: 'Every villain leaves something behind. Shown off here, each one helps a little.', grow: { shine: [1, 1.5, 2] }, says: ['Trophies help', 'They help half as much again', 'Twice as much'] },
@@ -1020,6 +1020,10 @@ export const SKY = {
   },
   visitors: { fisher: 0.7, traveller: 1, pedlar: 1.2, trader: 1.6, noble: 2.4, scholar: 1.8, royal: 3.2 }, // how freely each spends
   orders: { days: 3, pays: 2.1, goods: [2, 6] },
+  /** Mr Grimble sets up across the way once you're famous (`tier`): sell more than he does by morning. */
+  rival: { tier: 3, every: [3, 5], sales: 14, more: 3, most: 32, gold: 130, step: 45, fame: 3 },
+  /** The Sky King has one thing to ask, once you're a legend. Everyone who fills it walks taller for good. */
+  royal: { goods: 6, pay: 1500, crystal: 20, fame: 40, gives: { might: 0.06, hp: 0.06, speed: 0.04 } },
   swap: [3, 2], // at the Market: so much of one material for so much of the other
   merchant: { every: 3, sooner: 2, friend: 6 }, // days between his calls; and once he's a friend (so many things bought)
   // ---------------------------------------------------------------- heroes
@@ -1115,6 +1119,8 @@ export const SKY = {
   ],
   /** A drifting isle: somewhere new each time, as tough as you've grown. */
   drift: { id: 'drift', name: 'Drifting Isle', skulls: 0, loot: 30, lootPer: 4, camps: [['goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp'], ['ogre', 'goblin'], ['shaman', 'goblin', 'goblin'], ['ogre', 'slinger', 'slinger'], ['imp', 'imp', 'shaman']], far: [['book', 'book', 'suit'], ['ghost', 'ghost', 'ghost'], ['suit', 'shaman', 'ghost']], lords: ['king', 'golem', 'yeti'], farLords: ['dragon', 'tome', 'hollow'], farFrom: 24, tough: [1, 0.23], lands: ['goblin', 'crystal', 'frost', 'dragon'], farLands: ['library', 'wreck'], haul: { goblin: { timber: 6 }, crystal: { timber: 2, crystal: 4 }, frost: { timber: 5, crystal: 1 }, dragon: { timber: 4, crystal: 3 }, library: { timber: 8 }, wreck: { timber: 6, crystal: 3 } }, call: 40 }, // `tough`: at first, and more for each one done; `call`: gold to call a different one closer
+  /** Every so often what drifts by is a fair: nobody fights, and there's always something to bring home. */
+  fair: { every: 5, first: 4, gold: 70, more: 5 },
   /** Today's isle: the same for everyone, by the date, with a score to beat. */
   today: { tough: 2, camps: 4, points: { foe: 10, lord: 100, chest: 25, quick: 300, fallen: -40 }, prize: { gold: 120, timber: 4, crystal: 4 } },
   /** What the weather does out there. `odds` are out of the whole. */
@@ -1128,6 +1134,8 @@ export const SKY = {
   giveUp: 0.34, // when no more of the party than this are on their feet, the captain calls everyone home
   chest: { gold: [16, 30], keepsake: 0.3, book: 0.07, egg: 0.06 },
   ship: { leave: 3.2, arrive: 2.6, wipe: 0.7, hop: 0.45, speed: 5.2, away: [15, 4] }, // seconds to fly off, to come in, for the clouds to close; how far off she starts
+  /** With a full Shipyard, whoever's idle at home takes the little ship out on a short trip of their own each time you sail. */
+  second: { from: 2, most: 4, gold: 34, each: 9, xp: 18, timber: 2, crystal: 2 },
   figureheads: {
     swan: { name: 'Swan', gives: { hp: 0.06 }, text: 'The party has 6% more health' },
     lion: { name: 'Lion', gives: { might: 0.06 }, text: 'The party hits 6% harder' },

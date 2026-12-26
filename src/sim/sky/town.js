@@ -193,7 +193,13 @@ export function takeOrders(w) {
   const t = tier(w), shops = w.buildings.filter((b) => b.shop);
   w.orders = w.orders.filter((o) => o.due >= w.day);
   if (!shops.length || !w.open('orders')) return;
-  while (w.orders.length < t.orders) {
+  // A legend hears from the Sky King, once. He's in no hurry.
+  if (t.i >= 4 && !w.stats.royal && !w.orders.some((o) => o.royal)) {
+    const b = [...shops].sort((p, q) => q.shop.parts.works + q.shop.parts.store - p.shop.parts.works - p.shop.parts.store)[0];
+    w.orders.push({ id: w.nextId++, royal: true, who: 'The Sky King', shop: b.type, grade: 3, n: Math.min(SKY.royal.goods, S.stock[3]), pay: SKY.royal.pay, extra: 'medal', due: w.day + 9999 });
+    w.events.emit('royal', { state: 'asks' });
+  }
+  while (w.orders.filter((o) => !o.royal).length < t.orders) {
     const b = w.rng.pick(shops), works = b.shop.parts.works, grade = Math.max(1, Math.min(3, works + (w.rng.next() < 0.18 ? 1 : 0) - (w.rng.next() < 0.3 ? 1 : 0)));
     const [lo, hi] = SKY.orders.goods, n = Math.min(stockMost(b), Math.round(w.rng.range(lo, lo + ((hi - lo) * (t.i + 1)) / 4)));
     const pay = Math.round((n * S.price[grade - 1] * S.dearer[b.type] * SKY.orders.pays * (1 + 0.12 * t.i)) / 5) * 5;
@@ -213,10 +219,41 @@ export function fillOrder(w, id) {
   w.orders = w.orders.filter((q) => q !== o);
   w.stats.orders++;
   w.earn(o.pay, b);
-  if (o.extra === 'keepsake') w.findKeepsake() ?? w.earn(60, b);
+  if (o.royal) {
+    w.stats.royal = 1;
+    w.fame += SKY.royal.fame;
+    w.haul({ crystal: SKY.royal.crystal }, b);
+    w.changed();
+    w.events.emit('royal', { state: 'thanks' });
+  } else if (o.extra === 'keepsake') w.findKeepsake() ?? w.earn(60, b);
   else if (o.extra) w.haul({ [o.extra]: 3 + tier(w).i }, b);
   w.events.emit('orderFilled', { order: o });
   return true;
+}
+
+// ---------------------------------------------------------------- Mr Grimble, across the way
+
+/** Of a morning: does he set up shop today? (He only bothers with somewhere famous.) */
+export function rivalCalls(w) {
+  const R = SKY.rival;
+  if (tier(w).i < R.tier || w.rival || w.day < w.rivalDay) return;
+  w.rival = { from: w.stats.sold, need: Math.min(R.most, R.sales + R.more * w.rivalWins) };
+  w.events.emit('rival', { state: 'here', need: w.rival.need });
+}
+/** What you've sold since he set up. */
+export const rivalSold = (w) => (w.rival ? w.stats.sold - w.rival.from : 0);
+/** Of an evening's end: who sold more? */
+export function rivalDone(w) {
+  if (!w.rival) return;
+  const R = SKY.rival, won = rivalSold(w) >= w.rival.need, gold = won ? R.gold + R.step * w.rivalWins : 0;
+  w.rival = null;
+  w.rivalDay = w.day + w.rng.int(...R.every);
+  if (won) {
+    w.rivalWins++;
+    w.fame += R.fame;
+    w.earn(gold, w.hall);
+  }
+  w.events.emit('rival', { state: won ? 'won' : 'lost', gold, wins: w.rivalWins });
 }
 
 // ---------------------------------------------------------------- the travelling merchant, and Pip's back room

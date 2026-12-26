@@ -16,11 +16,11 @@ export function layOut(w, isle) {
   const clear = (x, z, r) => nodes.every((n) => Math.hypot(n.x - x, n.z - z) > n.r + r + 1.1);
   const S = SKY.spotRadius, R = SKY.raidRadius;
   put(0, 0, S, 'landing', { seen: true, reached: true, done: true });
-  let side = rng.next() < 0.5 ? -1 : 1, z = 0, last = 0;
+  let side = rng.next() < 0.5 ? -1 : 1, z = 0, last = 0; // (at a fair there are no camps, only stalls with something on them)
   const main = [];
   for (const camp of def.path) {
     z -= rng.range(9.6, 10.4);
-    const n = put(side * rng.range(1.8, 4.2), z, S, 'camp', { camp });
+    const n = put(side * rng.range(1.8, 4.2), z, S, def.fair ? 'chest' : 'camp', { camp });
     edges.push([last, n]);
     main.push(n);
     last = n;
@@ -61,6 +61,7 @@ export function layOut(w, isle) {
 
 /** What the weather's doing on an isle: always the same till you've been. (The first one's always fine.) */
 export function forecast(w, isle) {
+  if (isle.def.fair) return 'sun';
   if (isle.today) return 'clear';
   if (isle.id === 'goblin' || w.stats.trips < 3) return 'clear';
   const rng = createRng(isle.id.length * 977 + isle.id.charCodeAt(0) * 31 + w.stats.trips * 613), list = Object.entries(SKY.weather);
@@ -74,6 +75,8 @@ export function layDrift(n, called = 0) {
   const camps = far ? [...D.camps, ...D.far] : D.camps, lords = n >= 12 ? [...D.lords, ...D.farLords] : D.lords;
   const path = rng.shuffle(camps).slice(0, Math.min(4, 2 + Math.floor(n / 3))), land = rng.pick(far ? [...D.lands, ...D.farLands] : D.lands);
   const sides = [...rng.shuffle(['chest', 'chest', 'shrine', 'choice', n % 4 === 3 ? 'book' : 'chest']).slice(0, 2), 'choice'].filter((s, i, a) => s !== 'choice' || a.indexOf(s) === i);
+  const F = SKY.fair;
+  if (n % F.every === F.first && !called) return { id: 'drift', n, drift: true, state: 'wild', def: { ...D, name: 'The Drifting Fair', fair: true, land: rng.pick(D.lands.slice(0, 2)), path: [[], []], sides: ['choice', 'shrine', 'choice'], haul: { timber: 5, crystal: 4 }, lord: [], tough: 1, loot: F.gold + F.more * n, skulls: 0 } };
   return { id: 'drift', n, drift: true, state: 'wild', def: { ...D, land, path, sides, haul: D.haul[land], lord: [lords[(n + called) % lords.length], rng.pick(['goblin', 'imp', 'slinger'])], tough: D.tough[0] + D.tough[1] * n, loot: D.loot + D.lootPer * n, skulls: Math.min(9, 1 + Math.floor(n / 3)) } };
 }
 
@@ -186,6 +189,14 @@ export function updateExpedition(w, dt) {
 
 function find(w, n, here) {
   const e = w.exp;
+  // The big tent at the end of a fair: a prize, and that's that.
+  if (n.kind === 'lord' && e.isle.def.fair) {
+    win(w);
+    const got = w.keepsakesLeft().length ? { keepsake: w.findKeepsake() } : { gold: 80 };
+    if (got.gold) w.earn(got.gold, n);
+    w.events.emit('isleWon', { isle: e.isle, lord: null });
+    return void w.events.emit('chest', { node: n, ...got });
+  }
   const h = here[Math.floor(w.rng.next() * here.length)];
   if (n.kind === 'camp' || n.kind === 'choice') {
     w.say(h, 'win');

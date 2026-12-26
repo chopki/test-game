@@ -17,7 +17,7 @@ import { canLearn } from './skills.js';
 import { armour, forget, gives, maxHp } from './stats.js';
 import { STEPS, open, updateStory } from './story.js';
 import { TREASURES } from './tales.js';
-import { finishShopping, merchantCalls, mind, minding, newShop, payWages, spec, startEvening, stockCurio, stockMost, takeOrders, tradeFor, updateVisitors } from './town.js';
+import { finishShopping, merchantCalls, mind, minding, newShop, payWages, rivalCalls, rivalDone, spec, startEvening, stockCurio, stockMost, takeOrders, tradeFor, updateVisitors } from './town.js';
 
 /**
  * Sky Isles: the state and rules of the game. Like World, it's plain JS with no DOM or drawing: `update(dt)` moves it on, the command methods
@@ -72,6 +72,9 @@ export class SkyWorld {
     this.potions = {};
     this.trophies = [];
     this.deeds = [];
+    this.rival = null; // { from, need } while Mr Grimble's in town
+    this.rivalDay = 0;
+    this.rivalWins = 0;
     this.benches = 0; // at the long table (SKY.table)
     this.fame = 0; // renown for things that happened once
     this.verses = 40;
@@ -93,7 +96,7 @@ export class SkyWorld {
     this.traps = [];
     this.evening = null;
     this.today = { date: '', best: 0, won: false };
-    this.stats = { slain: 0, raids: 0, raidsLost: 0, errands: 0, trips: 0, evenings: 0, parts: 0, orders: 0, sold: 0, till: 0, bought: 0, gear: 0, scenes: 0, choices: 0, games: 0 };
+    this.stats = { slain: 0, raids: 0, raidsLost: 0, errands: 0, trips: 0, evenings: 0, parts: 0, orders: 0, sold: 0, till: 0, bought: 0, gear: 0, scenes: 0, choices: 0, games: 0, royal: 0, fairs: 0 };
     this.isles = SKY.isles.map((def) => ({ id: def.id, def, x: 0, z: -40, state: 'wild', slot: null, level: 1 }));
     this.exp = null;
     this.ship = { x: SKY.home.berth[0], z: SKY.home.berth[1], heading: 1, state: 'berth', t: 0, next: 0, dest: null, isle: null, crew: [], tow: null, tale: null, figurehead: null, landing: 0 };
@@ -756,6 +759,7 @@ export class SkyWorld {
     this.evening = null;
     this.phase = 'day';
     if (part > 0) {
+      rivalDone(this);
       news.rent = Math.round(this.rent * part);
       news.timber = this.markGain('timber');
       news.crystal = this.markGain('crystal');
@@ -768,6 +772,7 @@ export class SkyWorld {
       if (this.isle('frost').state === 'home' && this.rng.next() < this.markGain('eggs')) news.egg = this.findEgg();
       takeOrders(this);
       merchantCalls(this);
+      rivalCalls(this);
       stockCurio(this);
       lookOut(this);
     } else this.tripsLeft = this.tripsMost;
@@ -1001,6 +1006,7 @@ export class SkyWorld {
     const bench = SKY.growth.bench + this.gain('warriors', 'bench');
     for (const h of this.heroes) if (h.at === 'home') this.learn(h, (e.tally.xp / Math.max(1, crew.length)) * bench);
     for (const h of crew) this.did(h, 'trips', 1);
+    if (e.won && e.isle.def.fair) this.stats.fairs++;
     if (e.won && e.isle.drift) this.drifts++, crew.forEach((h) => this.did(h, 'drifts', 1));
     if (this.isle(this.ship.dest)?.state === 'home' || e.isle.drift || e.isle.today) this.ship.dest = null;
     if (e.won && e.isle.def.last) this.won = true;
@@ -1012,6 +1018,7 @@ export class SkyWorld {
     this.gold -= wages;
     spentTime(this, crew, SKY.bonds.trip);
     if (this.meal && --this.meal.trips <= 0) this.meal = null;
+    const second = this.secondCrew();
     let hatched = null;
     if (this.level('nursery')) {
       if (this.egg === null && this.eggs) this.eggs--, (this.egg = this.gain('nursery', 'hatch'));
@@ -1033,7 +1040,18 @@ export class SkyWorld {
     this.changed();
     tradeFor(this, Math.min(240, e.t));
     const star = Object.entries(e.tally.by).sort((a, b) => b[1] - a[1])[0];
-    this.events.emit('homecoming', { isle: e.isle, won: e.won, tally: e.tally, star: star ? this.hero(star[0]) : null, minutes: e.t / 60, last: Boolean(e.won && e.isle.def.last), wages, extra, hatched, score, prize });
+    this.events.emit('homecoming', { isle: e.isle, won: e.won, tally: e.tally, star: star ? this.hero(star[0]) : null, minutes: e.t / 60, last: Boolean(e.won && e.isle.def.last), wages, extra, hatched, score, prize, second });
+  }
+
+  /** While you were out, whoever had nothing to do took the little ship round the nearer isles. */
+  secondCrew() {
+    const S = SKY.second, idle = this.heroes.filter((h) => h.at === 'home' && h.alive && !minding(this, h.id)).slice(0, S.most);
+    if (this.level('shipyard') < 3 || idle.length < S.from) return null;
+    const gold = Math.round((S.gold + S.each * idle.length) * (1 + 0.03 * Math.min(40, this.drifts)));
+    this.earn(gold, this.hall);
+    this.haul({ timber: S.timber, crystal: S.crystal }, null);
+    for (const h of idle) this.learn(h, S.xp + 3 * h.level);
+    return { crew: idle.map((h) => h.id), gold, timber: S.timber, crystal: S.crystal };
   }
 
   /** What a visit to today's isle is worth. */

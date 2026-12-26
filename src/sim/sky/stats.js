@@ -38,6 +38,7 @@ export function shared(w) {
   if (hall) for (const t of w.trophies) list.push(times(SKY.trophies[t].gives, SKY.buildings.trophies.grow.shine[hall - 1]));
   if (w.meal) list.push(times(SKY.meals.list[w.meal.id].gives, w.meal.times));
   if (w.benches) list.push(times(SKY.table.gives, w.benches));
+  if (w.stats.royal) list.push(SKY.royal.gives);
   if (w.ship.figurehead) list.push(SKY.figureheads[w.ship.figurehead].gives);
   if (w.level('rangers')) list.push({ hp: w.gain('rangers', 'herbs') });
   const study = w.gain('library', 'study') + w.markGain('study');

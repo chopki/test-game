@@ -7,7 +7,7 @@ import { GAMES } from '../sim/sky/games.js';
 import { bounty, captainOf, daysOff, planOf, trapsFor } from '../sim/sky/raids.js';
 import { canChoose } from '../sim/sky/stats.js';
 import { TREASURES, VISITORS } from '../sim/sky/tales.js';
-import { BOX, SHOPS, backRoom, canFill, findOf, inTills, merchantFriend, minding, partCost, stockMost, tier, tillMost, upgradable } from '../sim/sky/town.js';
+import { BOX, SHOPS, backRoom, canFill, findOf, inTills, merchantFriend, minding, partCost, stockMost, tier, tillMost, upgradable, rivalSold } from '../sim/sky/town.js';
 import { portrait, spell as spellArt } from './art.js';
 import { COIN, bar, btn, cost, esc, face, glyph, gold, head, img, mark, pips, prize, row, skulls, span, tabs, thumb } from './bits.js';
 import { icon } from './art.js';
@@ -72,9 +72,10 @@ export const SHEETS = {
         ${T.map((q, i) => row({ title: esc(q.name), sub: q.who.map((k) => VISITORS[k].name.replace(/^(A|The) /, '').replace(/^./, (c) => c.toUpperCase())).join(', '), cls: i === t.i ? 'card' : 'dim', right: `${q.at}` })).join('')}`;
     }
     if (!w.open('orders')) return `${top}<p class="sk-note">Word’s getting round. Orders will come in once you’re a bit further on.</p>`;
-    return `${top}${w.orders.map((o) => {
+    const rival = w.rival ? row({ pic: thumb(hud.art, 'trader-front', 50), title: 'Outsell Mr Grimble', sub: `He’s opposite till morning. Sold so far: ${Math.min(rivalSold(w), w.rival.need)} of ${w.rival.need}`, below: bar(rivalSold(w) / w.rival.need), cls: 'card' }) : '';
+    return `${top}${rival}${w.orders.map((o) => {
       const b = w.building(o.shop)[0], can = canFill(w, o), days = o.due - w.day, goods = { forge: 'pans', kitchen: 'cakes', curio: 'trinkets', apothecary: 'bottles' }[o.shop];
-      const why = !b ? '' : b.shop.parts.works < o.grade ? `Your ${b.def.name} can’t make ${SKY.gear.names[o.grade]} ones yet` : b.shop.stock < o.n ? `${b.shop.stock} of ${o.n} in stock. More are made each trip` : `By ${days < 1 ? 'tonight' : days === 1 ? 'tomorrow night' : `${days} days’ time`}`;
+      const why = !b ? '' : b.shop.parts.works < o.grade ? `Your ${b.def.name} can’t make ${SKY.gear.names[o.grade]} ones yet` : b.shop.stock < o.n ? `${b.shop.stock} of ${o.n} in stock. More are made each trip` : o.royal ? 'Whenever you can' : (days < 1 ? 'By tonight' : days === 1 ? 'By tomorrow night' : `Within ${days} days`);
       return row({ pic: thumb(hud.art, o.shop, 50), title: esc(o.who), sub: `${o.n} ${SKY.gear.names[o.grade]} ${goods}. ${why}`, right: can ? btn('fill', `Fill ${COIN.gold}${o.pay}`, { id: o.id, cls: 'small wax' }) : `${COIN.gold}${o.pay}${o.extra ? ' +' : ''}`, cls: can ? 'card' : '' });
     }).join('') || '<p class="sk-note">No orders just now. More come with the morning.</p>'}<p class="sk-note">An order you miss costs nothing.</p>`;
   },
@@ -164,7 +165,7 @@ const EXTRA = {
     return Object.entries(SKY.trophies).map(([k, t]) => (w.trophies.includes(k) ? row({ pic: glyph('star', 30), title: esc(t.name), sub: esc(t.text) }) : '')).join('') + `<p class="sk-note">${w.trophies.length} of ${Object.keys(SKY.trophies).length} on the wall.</p>`;
   },
   watch(hud, w) {
-    return w.open('drift') ? row({ pic: thumb(hud.art, `bit-${w.drift().def.land}-0`, 50), title: `Drifting Isle ${skulls(w.drift().def.skulls)}`, sub: weather(w, w.drift()), right: btn('another', w.level('watch') >= 3 && w.calledDay !== w.day ? 'Another, free' : `Another ${COIN.gold}${SKY.drift.call}`, { cls: 'small' }) }) : '';
+    return w.open('drift') ? row({ pic: thumb(hud.art, `bit-${w.drift().def.land}-0`, 50), title: `${esc(w.drift().def.name)} ${skulls(w.drift().def.skulls)}`, sub: weather(w, w.drift()), right: btn('another', w.level('watch') >= 3 && w.calledDay !== w.day ? 'Another, free' : `Another ${COIN.gold}${SKY.drift.call}`, { cls: 'small' }) }) : '';
   },
   warriors(hud, w) {
     return `<div class="sk-chips">${w.heroes.filter((h) => h.at === 'home').map((h) => `<button type="button" class="sk-chip" data-act="drill" data-id="${h.id}" ${h.drilled === w.day || w.gold < w.drillCost(h) || h.level > SKY.growth.xp.length ? 'disabled' : ''}>${face(h.id, 50)}<b>${esc(h.name.replace('Ser ', ''))}</b><small>${h.drilled === w.day ? 'Done' : `${w.drillCost(h)}g`}</small></button>`).join('')}</div><p class="sk-note">Tap a hero for a day’s hard drill: a quarter of the way to their next level. Once a day each.</p>`;

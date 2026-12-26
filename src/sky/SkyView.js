@@ -404,6 +404,12 @@ export class SkyView {
   /** What's to be found on an islet. */
   _props(w, n, put) {
     const stand = (id, x, z, r, o) => put(z, () => { const [px, py] = this.toScreen(x, z); this.shadow(px, py, r); this.sprite(id, px, py, o); });
+    // A fair: a stall, and a few people about it.
+    if (w.exp.isle.def.fair && n.i) {
+      const lord = n.kind === 'lord', folk = ['pedlar', 'trader', 'villager', 'noble', 'porter', 'scholar'];
+      if (n.kind !== 'choice') stand(lord ? 'market-3' : 'market', n.x + (lord ? 0 : 1.1), n.z - (lord ? 1.8 : 1.5), 1);
+      for (let i = 0; i < (lord ? 5 : 2); i++) stand(`${folk[(n.i + i * 2) % 6]}-${i % 2 ? 'back' : 'front'}`, n.x + (lord ? (i - 2) * 1.4 : i ? 1.9 : -1.7), n.z + (lord ? 0.4 + (i % 2) * 1.3 : i ? 0.9 : -0.7), 0.3, { flip: i % 3 === 1 });
+    }
     if (n.kind === 'chest') stand(n.done ? 'chest-open' : 'chest', n.x, n.z - 0.4, 0.5);
     if (n.kind === 'book') stand(n.done ? 'chest-open' : 'chest', n.x, n.z - 0.4, 0.5);
     if (n.kind === 'choice' && !n.done) stand(CHOICES.find((c) => c.id === n.choice).who, n.x, n.z - 1.2, 0.5);
@@ -451,7 +457,7 @@ export class SkyView {
       g.closePath();
       g.fill();
       g.stroke();
-      const fog = e.weather === 'fog' && n.kind !== 'lord', img = this.icons[n.kind];
+      const fog = e.weather === 'fog' && n.kind !== 'lord', img = this.icons[e.isle.def.fair && n.kind === 'lord' ? 'chest' : n.kind];
       if (fog) (g.fillStyle = '#5a3a1c'), (g.font = `800 ${r * 1.3}px Alegreya, Georgia, serif`), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText('?', px, py + 1);
       else if (img?.complete && img.naturalWidth) g.drawImage(img, px - r * 0.72, py - r * 0.72, r * 1.44, r * 1.44);
     }

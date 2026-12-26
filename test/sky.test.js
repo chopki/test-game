@@ -15,7 +15,7 @@ import { SkyWorld } from '../src/sim/sky/SkyWorld.js';
 import { armour, blow, maxHp } from '../src/sim/sky/stats.js';
 import { STEPS } from '../src/sim/sky/story.js';
 import { CAPTAINS, CHOICES, FRIENDS, LETTERS, TREASURES } from '../src/sim/sky/tales.js';
-import { PARTS, SHOPS, canFill, chipIn, collectAll, fillOrder, improve, inTills, mind, renown, specialise, takeOrders, tier, tradeFor, wants } from '../src/sim/sky/town.js';
+import { PARTS, SHOPS, canFill, chipIn, collectAll, fillOrder, improve, inTills, mind, renown, rivalCalls, rivalDone, specialise, takeOrders, tier, tradeFor, wants } from '../src/sim/sky/town.js';
 
 const run = (w, seconds, until = () => false) => {
   for (let i = 0; i < seconds * 30 && !until(); i++) w.update(1 / 30);
@@ -434,6 +434,63 @@ describe('Sky Isles: the shops', () => {
     w.fame += 200;
     expect(renown(w)).toBeGreaterThan(was);
     expect(tier(w).i).toBeGreaterThan(0);
+  });
+});
+
+describe('Sky Isles: company', () => {
+  it('a fair drifts by now and then: nobody to fight, and a prize at the end', () => {
+    const w = world({ step: STEPS.length, heroes: ['gwen'] });
+    w.events.on('choice', ({ node }) => w.choose(node.i, optionsFor(w, node.choice).find((o) => o.can && !o.then.some((t) => t.fight))?.i ?? 0));
+    w.drifts = SKY.fair.first;
+    expect(w.drift().def.fair).toBe(true);
+    w.ship.crew = ['osric', 'gwen'];
+    expect(w.chooseIsle('drift')).toBe(true);
+    w.sail();
+    run(w, 90, () => w.ship.state === 'landed');
+    expect(w.foes).toHaveLength(0);
+    w.setAuto(true);
+    run(w, 400, () => w.exp?.won);
+    expect(w.exp.won).toBe(true);
+    w.recall();
+    run(w, 120, () => w.ship.state === 'berth');
+    expect(w.stats.fairs).toBe(1);
+  });
+  it('a full Shipyard has a second crew, of whoever’s idle at home', () => {
+    const w = world({ step: STEPS.length, heroes: ['gwen', 'pip'] });
+    w.hall.level = 3;
+    expect(w.secondCrew()).toBe(null);
+    w.build('shipyard', 1);
+    w.building('shipyard')[0].level = 3;
+    const { gold } = w, trip = w.secondCrew();
+    expect(trip.crew).toHaveLength(3);
+    expect(w.gold).toBeGreaterThan(gold);
+  });
+  it('Mr Grimble sets up against somebody famous, and pays when he’s outsold', () => {
+    const { w } = shop('kitchen');
+    w.fame = 1e3;
+    rivalCalls(w);
+    expect(w.rival.need).toBeGreaterThan(0);
+    w.stats.sold += w.rival.need;
+    const { gold } = w;
+    rivalDone(w);
+    expect(w.gold).toBeGreaterThan(gold);
+    expect(w.rival).toBe(null);
+    rivalCalls(w); // (not again the same day)
+    expect(w.rival).toBe(null);
+  });
+  it('the Sky King asks a legend one thing, once, and is grateful for good', () => {
+    const { w, b } = shop('kitchen');
+    w.fame = 1e3;
+    w.orders = [];
+    takeOrders(w);
+    const o = w.orders.find((q) => q.royal), hp = maxHp(w, w.hero('osric'));
+    Object.assign(b.shop.parts, { works: 3, store: 3 });
+    b.shop.stock = o.n;
+    expect(fillOrder(w, o.id)).toBe(true);
+    expect(maxHp(w, w.hero('osric'))).toBeGreaterThan(hp);
+    w.orders = [];
+    takeOrders(w);
+    expect(w.orders.some((q) => q.royal)).toBe(false);
   });
 });
 

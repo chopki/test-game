@@ -34,6 +34,9 @@ export const DEEDS = [
   { id: 'friends', name: 'Thick as thieves', text: 'See five pairs become the best of friends', of: 5, count: (w) => FRIENDS.filter((f) => (w.scenes[[...f.pair].sort().join('+')] ?? 0) >= 3).length, prize: { gold: 500 } },
   { id: 'legend', name: 'A name in lights', text: 'Become legendary', of: 1, count: (w) => (tier(w).i >= 4 ? 1 : 0), prize: { gold: 600, crystal: 20 } },
   { id: 'isles7', name: 'The whole sky', text: 'Bring home every isle', of: 7, count: isles, prize: { gold: 1000 } },
+  { id: 'fairs2', name: 'All the fun', text: 'Go to two drifting fairs', of: 2, count: (w) => w.stats.fairs, prize: { gold: 200 } },
+  { id: 'rival3', name: 'Fair competition', text: 'Outsell Mr Grimble three times', of: 3, count: (w) => w.rivalWins, prize: { gold: 350 } },
+  { id: 'royal', name: 'By royal appointment', text: 'Do the Sky King a favour', of: 1, count: (w) => w.stats.royal, prize: { gold: 800 } },
   { id: 'table', name: 'Room for one more', text: 'Put ten benches at the long table', of: 10, count: (w) => w.benches, prize: { crystal: 25 } },
   { id: 'citizens', name: 'All ten', text: 'Have every hero under one roof', of: 10, count: (w) => w.heroes.length, prize: { gold: 500 } },
 ];

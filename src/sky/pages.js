@@ -228,7 +228,7 @@ export function drawChart(hud, w, t) {
   p.spots = [];
   const spots = [];
   for (const i of w.isles) spots.push({ id: i.id, at: i.def.at, pic: `tow-${i.id}`, near: Boolean(w.sight(i.id)), won: i.state === 'home', name: i.state === 'home' ? i.def.mark.name : i.def.name });
-  if (w.open('drift')) spots.push({ id: 'drift', at: [2.7 + 0.25 * sin(t * 0.3), -0.35 + 0.12 * cos(t * 0.4)], pic: `bit-${w.drift().def.land}-0`, near: true, name: 'Drifting Isle' });
+  if (w.open('drift')) spots.push({ id: 'drift', at: [2.7 + 0.25 * sin(t * 0.3), -0.35 + 0.12 * cos(t * 0.4)], pic: `bit-${w.drift().def.land}-0`, near: true, name: w.drift().def.name });
   if (w.open('today')) spots.push({ id: 'today', at: [-2.8, -0.1 + 0.08 * sin(t * 0.5)], pic: `bit-${w.todays().def.land}-1`, near: true, name: 'Today’s Isle' });
   // the way there
   g.setLineDash([7, 6]);

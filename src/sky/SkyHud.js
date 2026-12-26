@@ -94,13 +94,15 @@ export class SkyHud {
     ev.on('markGrown', ({ isle }) => say(`${isle.def.mark.name}: ${isle.def.mark.says[isle.level - 1]}`, 'good'));
     ev.on('hallRaised', ({ name }) => say(`Your Hall is now a ${name}!`, 'good'));
     ev.on('sailed', () => this.game.view.look('ship'));
-    ev.on('arrived', ({ isle }) => { const f = SKY.weather[world.exp.weather]; say(f.text ? `${f.name}. ${f.text}` : `${isle.def.name}. Tap a sign to choose the way`, 'info'); });
+    ev.on('arrived', ({ isle }) => { const f = SKY.weather[world.exp.weather]; say(isle.def.fair ? 'A fair! Nobody’s fighting anybody. Tap a sign to look round' : f.text ? `${f.name}. ${f.text}` : `${isle.def.name}. Tap a sign to choose the way`, 'info'); });
     ev.on('scene', ({ scene }) => { this.closeSheet(); this.page = null; if (scene === 'isle') this.art.want(`land-${world.exp.land}`), this.art.want('far'); });
     ev.on('reached', ({ node: n }) => n.kind === 'lord' && this._lord() && say(`${this._lord().def.name}!`, 'danger'));
     ev.on('called', ({ foe }) => say(`${foe.def.name} calls for help`, 'danger'));
     ev.on('chest', ({ gold: g, keepsake, book, egg, timber, crystal }) => say([g ? `${g} gold` : '', keepsake ? `a keepsake: ${SKY.keepsakes[keepsake].name}` : '', book ? 'a book' : '', egg ? 'an egg!' : '', timber ? `${timber} timber` : '', crystal ? `${crystal} crystal` : ''].filter(Boolean).join(', and ').replace(/^./, (c) => c.toUpperCase()), 'good'));
     ev.on('shrine', () => say('Cool water: everyone is well again', 'good'));
-    ev.on('isleWon', ({ isle, lord }) => say(`${lord.def.name} is beaten! ${isle.def.name} is won`, 'good'));
+    ev.on('isleWon', ({ isle, lord }) => say(lord ? `${lord.def.name} is beaten! ${isle.def.name} is won` : 'First prize! Everyone’s had a lovely day', 'good'));
+    ev.on('rival', (r) => this.show('note', () => this._rival(r)));
+    ev.on('royal', ({ state }) => this.show('note', () => this._royal(state)));
     ev.on('beaten', () => say('Too much for them. Everyone back to the ship!', 'danger'));
     ev.on('chained', ({ isle }) => say(`${isle.def.mark.name} is ours: ${isle.def.mark.what.toLowerCase()}, and room to build`, 'good'));
     ev.on('fell', ({ hero }) => say(`${hero.name} is down!`, 'danger'));
@@ -168,6 +170,22 @@ export class SkyHud {
     return thumb(this.art, raid.who === 'corsair' ? 'vexa-front-idle' : captainOf(raid).face, 84);
   }
 
+  /** Mr Grimble has set up shop across the way; or packed it in again. */
+  _rival({ state, need, gold: g, wins }) {
+    const say = { here: ['Mr Grimble’s in town', `He’s put up a stall right opposite, with a sign that says “GRIMBLE’S: LIKE THEIRS BUT CHEAPER”.`, `Sell <b>${need} things</b> by morning and he’ll have to pay up. A hero behind the counter helps, and so does a good window.`],
+      won: ['You outsold him', wins >= 3 ? '“I’m not even cross,” says Mr Grimble. “I’ve started buying MY lunch at yours.”' : '“It’s the PIES,” says Mr Grimble, packing up. “Nobody can compete with the pies.”', `<span class="sk-got">${COIN.gold}+${g}</span><span class="sk-got">${glyph('star', 18)}+${SKY.rival.fame} renown</span>`],
+      lost: ['Mr Grimble sold more', 'He’s being unbearable about it. He’s bought a hat to be unbearable in.', 'No harm done. He’ll be back in a few days.'] }[state];
+    this._note(`<div class="sk-top3">${thumb(this.art, 'trader-front', 84)}<div><h2>${say[0]}</h2></div></div><p>${say[1]}</p><p>${say[2]}</p>`);
+  }
+
+  /** The Sky King's one request. */
+  _royal(state) {
+    const o = this.world.orders.find((q) => q.royal);
+    this._note(`<div class="sk-top3">${thumb(this.art, 'royal-front', 84)}<div><small>${state === 'asks' ? 'A letter with a very large seal' : 'By royal appointment'}</small><h2>The Sky King</h2></div></div>${state === 'asks'
+      ? `<p>“We are having a birthday. We would rather not say which. Nobody up here can make anything we actually <i>like</i>.</p><p>“Please send <b>${o?.n ?? 6} of the best you’ve got</b>. There is no hurry. It is every year.”</p><p class="sk-note">It’s with your orders, for whenever you can.</p>`
+      : `<p>“We ate, wore or otherwise used all of them at once. It was the best birthday since the one with the whale.”</p><p>He’s sent a medal each. Everyone has <b>+6% health and might</b>, walks a little faster, and won’t take it off to sleep.</p>`}`);
+  }
+
   _raidNote(raid, title) {
     this.art.want('far');
     const c = captainOf(raid), n = daysOff(this.world);
@@ -188,13 +206,14 @@ export class SkyHud {
   }
 
   /** How a trip went. */
-  _tale({ isle, won, tally, star, minutes, last, wages, extra, hatched, score, prize: got }) {
+  _tale({ isle, won, tally, star, minutes, last, wages, extra, hatched, score, prize: got, second }) {
     const line = (a, b) => `<li><span>${a}</span><b>${b}</b></li>`;
     const did = star ? { osric: 'and says it was the soup', gwen: 'and has told everyone twice', pip: 'and denies everything', amity: 'to her own great surprise', merrick: 'mostly on purpose', bjorn: 'and hugged the losers', rowan: 'and barely looked up', caspian: 'and has added a verse', vexa: 'and would like that kept quiet', nib: 'and has asked if it’s real' }[star.id] : '';
     $('tale-body').innerHTML = `
-      <h2>${last ? 'The skies are yours!' : won ? `${esc(isle.def.name)} won` : 'Home, in one piece'}</h2>
+      <h2>${last ? 'The skies are yours!' : isle.def.fair ? 'A day at the fair' : won ? `${esc(isle.def.name)} won` : 'Home, in one piece'}</h2>
       ${star ? `<div class="tale-star">${face(star.id, 60)}<p><b>${esc(star.name)}</b> did the most, ${did}.</p></div>` : ''}
-      <ul class="tale-list">${line('Gold', `+${Math.round(tally.gold + (extra ?? 0))}`)}${wages ? line('Of which, wages', `−${wages}`) : ''}${tally.timber ? line('Timber', `+${tally.timber}`) : ''}${tally.crystal ? line('Crystal', `+${tally.crystal}`) : ''}${line('Foes beaten', tally.slain)}${line('Away for', span(minutes))}${tally.found.map((k) => line('Found', esc(k))).join('')}${score !== null ? line('Score', `${score}${score >= this.world.today.best ? ', your best' : ''}`) : ''}${got ? line('Prize', prize(got)) : ''}${hatched ? line('Hatched!', SKY.pets[hatched].name) : ''}</ul>
+      <ul class="tale-list">${line('Gold', `+${Math.round(tally.gold + (extra ?? 0))}`)}${wages ? line('Of which, wages', `−${wages}`) : ''}${tally.timber ? line('Timber', `+${tally.timber}`) : ''}${tally.crystal ? line('Crystal', `+${tally.crystal}`) : ''}${isle.def.fair ? '' : line('Foes beaten', tally.slain)}${line('Away for', span(minutes))}${tally.found.map((k) => line('Found', esc(k))).join('')}${score !== null ? line('Score', `${score}${score >= this.world.today.best ? ', your best' : ''}`) : ''}${got ? line('Prize', prize(got)) : ''}${hatched ? line('Hatched!', SKY.pets[hatched].name) : ''}</ul>
+      ${second ? `<div class="tale-star">${face(second.crew[0], 50)}<p>Meanwhile ${second.crew.map((id) => esc(CAST[id].name)).join(', ').replace(/, ([^,]*)$/, ' and $1')} took the little ship out: <b>+${second.gold} gold, ${second.timber} timber, ${second.crystal} crystal</b>.</p></div>` : ''}
       ${won && !isle.drift && !isle.today ? `<p><b>${esc(isle.def.mark.name)}</b> is ours: ${esc(isle.def.mark.says[0].toLowerCase())}. There’s room on it for two more buildings.</p>` : ''}
       <p>${last ? 'The Upside-Down Isle is the right way up, and its king says that he can see your point. Isles keep drifting by, each tougher than the last, and there’s a town to be getting on with.' : won ? (isle.drift ? 'It drifts on. Another will be along.' : isle.today ? 'There’ll be a different one tomorrow.' : '') : 'It was a near thing. Learn some skills, cook something, share out the keepsakes, and try again.'}</p>`;
   }

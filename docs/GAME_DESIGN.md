@@ -510,4 +510,6 @@ the Training Yard teaches. Nothing bad ever happens while you're gone.
 
 **The long table** in the Citadel takes gold for as long as there is any: a bench at a time, each dearer, each making everyone a little hardier and stronger, to keep up with the drifting isles.
 
+**Company:** every fifth drifting isle is a **fair**, where nobody fights; **Mr Grimble** sets up against anybody famous, and pays up when he's outsold; a full Shipyard sends whoever's idle out as a **second crew**; and the **Sky King** asks a legend for one thing, once.
+
 **Deeds** are a list of things worth doing once, each with a small prize.
