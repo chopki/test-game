@@ -311,3 +311,13 @@ in `src/sim/realm/` so it can be spun out into a game of its own.
 - Sound and music
 - Performance: instanced meshes for walls and enemies once counts get large
 - Meta-progression between runs (unlocks)
+
+## Sky Isles
+
+- [x] First playable version: home isle, ship and crew, four isles to win, target marks, nights, two spells
+- [ ] Saving
+- [ ] Sound
+- [ ] Decide whether it takes Realm's place
+- [ ] Rogues, more isles and events on the way
+- [ ] Animated people (they hop for now)
+

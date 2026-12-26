@@ -460,3 +460,18 @@ This is the system planned to grow most. See the [roadmap](ROADMAP.md).
 All numbers live in [`src/sim/config.js`](../src/sim/config.js). Rough sanity checks from headless simulation:
 an undefended town survives about 1 wave, and a naive bot that only spams towers (no walls) reaches about wave 26.
 Balance hasn't been tuned against human play yet.
+
+## Sky Isles (early version)
+
+Your town stands on a floating isle. By day you build, hire and send the ship to win other isles; by night raiders come.
+
+- **Town:** 8 plots (4 to begin with, 2 more with a Keep, 2 more with a Citadel). Inn (beds, healing), Market (gold), Forge (damage and
+  armour), Warriors' Hall, Rangers' Lodge, Wizards' Tower (needs a Keep; also gives the Storm and Mend spells), Watchtower.
+- **Ship:** choose an isle and a crew (4, 6 or 8 by Hall level). Whoever stays guards home. It can be called back at any time, and comes back
+  by itself if only a third of the crew are left. Hurt heroes fall back to it to mend.
+- **Isles:** Goblin Isle (+14 gold a minute), Crystal Isle (spells 40% sooner), Frost Pass (2 beds), Dragon Rock (the dragon; +40 gold a minute). A
+  cleared isle is towed home and chained on.
+- **Targets, not bounties:** heroes choose for themselves. Tap a foe to mark it 1, 2 or 3; set which kind to hit first (healers, big
+  beasts, flyers, goblins, buildings); ask for a building or hero to be protected. Marks are free, three at a time.
+- **Win** by beating the dragon; **lose** if the Hall falls. All numbers are in `SKY` in `src/sim/config.js`.
+

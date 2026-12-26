@@ -1,0 +1,209 @@
+/* Sky Isles (sky.html): only what its bands need beyond the shared look in style.css and storybook.css. */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #a0cdcb;
+}
+
+#sky {
+  touch-action: none;
+}
+
+.overlay {
+  pointer-events: auto;
+}
+
+/* Two round buttons under the time controls: look at home, look at the ship. */
+.sky-views {
+  position: absolute;
+  right: 6px;
+  top: calc(var(--safe-top) + var(--rb-h) + 58px);
+  display: grid;
+  gap: 6px;
+}
+
+.realm-bar .sky-view {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.sky-view img {
+  width: 24px;
+  height: 24px;
+}
+
+/* Trays */
+#hud .tray-body .tray-tab {
+  pointer-events: none;
+}
+
+.realm-tray .tray-hint {
+  overflow: visible;
+  white-space: normal;
+}
+
+.realm-tray .tray-title span {
+  font-size: 14px;
+}
+
+.sky-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 2px 2px;
+}
+
+.sky-buttons:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sky-buttons.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#hud .sky-paper,
+#hud .sky-wax {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 2px 4px;
+  border: 10px solid transparent;
+  border-image: var(--art-paper) 40 fill / 14px stretch;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font: 700 16px/1.1 var(--hud);
+  text-align: center;
+  text-decoration: none;
+  text-shadow: none;
+  pointer-events: auto;
+}
+
+#hud .sky-wax {
+  border-image-source: var(--art-wax);
+  color: #fff2d6;
+}
+
+#hud .sky-paper:disabled,
+#hud .sky-wax:disabled {
+  filter: saturate(0.35);
+  opacity: 0.7;
+}
+
+.sky-hire small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+}
+
+#hud .sky-link {
+  padding: 8px 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #8a2c17;
+  font: inherit;
+  text-decoration: underline;
+  text-shadow: none;
+}
+
+.hero-chip.out {
+  filter: saturate(0.25);
+  opacity: 0.62;
+}
+
+.hero-chip.fallen .chip-face {
+  filter: grayscale(1) brightness(0.8);
+}
+
+#hud .sky-spell {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-shadow: none;
+}
+
+#hud .sky-spell.active img {
+  outline: 3px solid #d99a35;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* Cards */
+.sky-card {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 0 8px;
+}
+
+.sky-card h3 {
+  margin: 0;
+}
+
+.sky-pic {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.sky-face {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 72px;
+}
+
+.sky-sub {
+  margin: 2px 0 6px;
+  font-size: 15px;
+}
+
+.sky-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.sky-stat b {
+  margin-left: auto;
+}
+
+.sky-bar {
+  flex: 1;
+  height: 10px;
+  border: 2px solid #33200f;
+  border-radius: 6px;
+  background: #6b5140;
+  overflow: hidden;
+}
+
+.sky-bar i {
+  display: block;
+  height: 100%;
+  background: #7fb84a;
+}
+
+.sky-wait {
+  min-width: min(300px, 80vw);
+  text-align: center;
+}
+
+.dialog-buttons {
+  flex-wrap: wrap;
+}
+
+.intro-dialog li {
+  margin-bottom: 6px;
+}

@@ -39,6 +39,11 @@
   `npm run ui-art` (or `npm run ui-art -- in-fight` for some) and commit `src/assets/ui/`. Frames are `border-image`
   nine-slices: keep the cut lines in the CSS equal to `SLICES` in `scripts/ui-art/hud.mjs`. Build cards use the baked
   sprites, so they need no pictures.
+- **Sky Isles** (`sky.html`) is a page of its own, apart from the other modes: rules in `src/sim/sky/` (numbers in `SKY`
+  in `src/sim/config.js`), a 2D-canvas view and its HUD in `src/sky/`, tests in `test/sky.test.js` and `e2e/sky.spec.js`.
+  Its pictures are baked from `scripts/sky-art/` into `public/sky/`: after changing them (or the home isle's plots,
+  or cosyKit/cosyModels) run `npm run sky-art` (~30 s) and commit. Keep its modules loadable without a bundler (no
+  `import.meta.glob`, no CSS imports). See "Sky Isles" in ARCHITECTURE.md.
 - Painted 2D art (hero portraits, crest, landscapes) and concept sheets for new models are made in Gemini
   from the prompt pack in `art/gemini/` (start at its README). Never reuse or rename an entry's ID: it's the image's
   file name. `scripts/import-gemini-art.py` turns them into `src/assets/ui/` files (looked up in `src/ui/gameArt.js`)

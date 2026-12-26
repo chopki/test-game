@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hold the Hall: Sky Isles</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="./src/assets/ui/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cinzel+Decorative:wght@700;900&family=IM+Fell+English+SC&family=Alegreya:wght@700;800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/storybook.css" />
+    <link rel="stylesheet" href="./src/sky.css" />
+  </head>
+  <body>
+    <div id="app"><canvas id="sky" aria-label="The sky and your isles. Drag to look about, pinch to zoom, tap to choose."></canvas></div>
+    <div id="hud">
+      <!-- The bands are made by src/sky/SkyHud.js. -->
+      <div id="info" class="panel info-panel codex" hidden></div>
+
+      <div id="sky-loading" class="overlay">
+        <div class="panel dialog sky-wait"><h2>Sky Isles</h2><div class="loading-bar"><div id="sky-fill" class="loading-fill"></div></div></div>
+      </div>
+
+      <div id="intro" class="overlay" hidden>
+        <div class="panel dialog intro-dialog">
+          <h2>Sky Isles</h2>
+          <p class="intro-objective">Your home floats in the open sky. Build a town, send the ship to win other isles, and hold the Hall when raiders come by night.</p>
+          <ul>
+            <li><strong>Build</strong> on the green plots. Guilds let you hire heroes.</li>
+            <li><strong>Ship:</strong> choose an isle and a crew, then set sail. Whoever stays behind guards home.</li>
+            <li><strong>Targets:</strong> heroes fight for themselves. Tap a foe to mark it 1, 2 or 3, and they’ll go for it first.</li>
+            <li>Clear an isle and the ship tows it home, for good.</li>
+            <li>Beat the dragon on <strong>Dragon Rock</strong> to win.</li>
+          </ul>
+          <button class="primary" type="button" data-close>Begin</button>
+        </div>
+      </div>
+
+      <div id="menu-box" class="overlay" hidden>
+        <div class="panel dialog">
+          <h2>Sky Isles</h2>
+          <p>An early version: your progress isn’t saved yet.</p>
+          <div class="dialog-buttons">
+            <a id="sky-home" class="sky-paper" href="./index.html">Main menu</a>
+            <button type="button" data-new>Start again</button>
+            <button class="primary" type="button" data-close>Carry on</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="won" class="overlay" hidden>
+        <div class="panel dialog">
+          <h2>The skies are yours!</h2>
+          <p>The dragon is beaten, and its isle is coming home. You can carry on for as long as you can hold the Hall.</p>
+          <div class="dialog-buttons"><button type="button" data-new>Start again</button><button class="primary" type="button" data-close>Carry on</button></div>
+        </div>
+      </div>
+
+      <div id="over" class="overlay" hidden>
+        <div class="panel dialog">
+          <h2>The Hall has fallen</h2>
+          <p id="over-stats"></p>
+          <button class="primary" type="button" data-new>Play again</button>
+        </div>
+      </div>
+
+      <div id="error" class="overlay" hidden>
+        <div class="panel dialog"><h2>Something went wrong</h2><p id="error-text"></p><button class="primary" type="button" onclick="location.reload()">Reload</button></div>
+      </div>
+    </div>
+    <script type="module" src="./src/sky/main.js"></script>
+  </body>
+</html>

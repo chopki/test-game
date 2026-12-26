@@ -888,3 +888,113 @@ export const WAVES = {
   bossType: 'knight',
   bossHpMultiplier: 1.5,
 };
+
+/**
+ * Sky Isles (src/sim/sky/, src/sky/): a floating home isle, a ship to carry heroes to other isles, raiders by night. Distances are in the
+ * mode's own units (a hero is about one unit tall); times are in seconds. `x` runs right, `z` towards the viewer.
+ */
+export const SKY = {
+  view: { tilt: 0.5 }, // the camera's tilt in radians: the pictures are baked for it (npm run sky-art after changing it)
+  startingGold: 260,
+  day: 85, // seconds of daylight (the first day is longer)
+  firstDay: 110,
+  dusk: 12, // the last seconds of the day, when the dial warns of the night
+  raidRadius: 5.6,
+  home: {
+    r: 6.4,
+    hall: [0, -1.9],
+    // Where buildings may stand; `hall` is the Hall level each needs.
+    plots: [[-3.3, -0.9], [3.4, -0.9], [-4.3, 1.9], [4.3, 1.8], [-2.4, -3.7], [2.5, -3.8], [-2.2, 4.0], [3.7, 3.9]],
+    plotHall: [1, 1, 1, 1, 2, 2, 3, 3],
+    pier: [1.0, 7.6], // the jetty's end, where heroes board
+    berth: [2.6, 11.0], // where the ship lies (her keel)
+    towSlots: [[-9.4, -3.2], [9.6, -3.6], [-9.2, 5.4], [10.0, 5.2]],
+  },
+  hall: [
+    { name: 'Hall', hp: 900, cost: 0, beds: 3, ship: 4 },
+    { name: 'Keep', hp: 1500, cost: 260, beds: 5, ship: 6 },
+    { name: 'Citadel', hp: 2400, cost: 520, beds: 8, ship: 8 },
+  ],
+  hallAttack: { damage: 9, range: 5.5, every: 1.4 },
+  buildings: {
+    inn: { name: 'Inn', cost: 80, hp: 420, beds: 2, heal: 6, blurb: 'Beds for 2 more heroes, and a place to mend.' },
+    market: { name: 'Market', cost: 90, hp: 320, income: 14, blurb: 'Brings in gold every minute.' },
+    forge: { name: 'Forge', cost: 120, hp: 460, damage: 0.12, armour: 0.06, blurb: 'Better blades and mail for every hero.' },
+    warriors: { name: 'Warriors’ Hall', cost: 70, hp: 520, guild: 'warrior', blurb: 'Hire warriors: tough, up close.' },
+    rangers: { name: 'Rangers’ Lodge', cost: 80, hp: 400, guild: 'ranger', blurb: 'Hire rangers: quick, shoot far, good against flyers.' },
+    wizards: { name: 'Wizards’ Tower', cost: 140, hp: 380, guild: 'wizard', hall: 2, blurb: 'Hire wizards, and learn to cast spells.' },
+    watch: { name: 'Watchtower', cost: 110, hp: 480, attack: { damage: 13, range: 6.5, every: 0.95 }, blurb: 'Shoots at raiders by itself.' },
+  },
+  sellBack: 0.5,
+  income: 20, // the Hall's own gold a minute
+  heroes: {
+    names: {
+      warrior: ['Aldric', 'Brenna', 'Cedric', 'Edith', 'Godfrey', 'Isolde', 'Osric', 'Maud'],
+      ranger: ['Fenwick', 'Gwen', 'Robin', 'Linnet', 'Hob', 'Tamsin', 'Wat', 'Yvaine'],
+      wizard: ['Merrick', 'Sabine', 'Ambrose', 'Nell', 'Corvin', 'Wynn', 'Eldred', 'Odile'],
+    },
+    classes: {
+      warrior: { name: 'Warrior', plural: 'Warriors', cost: 50, hp: 190, damage: 17, every: 1.0, range: 0.95, speed: 1.75, armour: 0.25, vs: { flyer: 0.6 } },
+      ranger: { name: 'Ranger', plural: 'Rangers', cost: 55, hp: 105, damage: 13, every: 0.85, range: 4.6, speed: 2.1, armour: 0, vs: { flyer: 1.7 } },
+      wizard: { name: 'Wizard', plural: 'Wizards', cost: 85, hp: 90, damage: 21, every: 1.7, range: 4.2, speed: 1.6, armour: 0, splash: 1.2, vs: {} },
+    },
+    flee: 0.28, // a hero this badly hurt runs, whatever is marked
+    back: 0.7, // and comes back to the fight once mended this far
+    rest: 7, // health a second at home (an Inn adds its `heal`)
+    aboard: 5, // and aboard the ship
+    respawn: 35, // seconds till a fallen hero is back on their feet at the Hall
+    xp: [40, 100, 190, 320, 500], // to reach level 2, 3…
+    grow: 0.16, // more health and damage with each level
+  },
+  // How a hero picks who to fight: the best score wins (see sim/sky/minds.js).
+  targets: {
+    near: 1, // lost for each unit away
+    // Marks 1, 2 and 3: strong, but not so strong that a hero crosses the isle past a foe that's on them.
+    mark: [11, 8, 6],
+    maxMarks: 3,
+    order: [4.5, 3, 1.5, 0.5, 0], // the standing order: from "hit first" to "leave till last"
+    attacker: 3.5, // it's hitting me
+    protect: 6, // it's going for what we're to protect
+    keep: 1.5, // stick with the one I'm on
+    vs: 3, // times how much better (or worse) than usual I hurt its kind
+    crowd: 0.7, // lost for each friend already on it (no bonus for piling on, unless it's marked or a beast)
+  },
+  kinds: ['healer', 'beast', 'flyer', 'foot', 'building'], // the standing order's five kinds, in the order it starts in
+  foes: {
+    goblin: { name: 'Goblin', kind: 'foot', hp: 74, damage: 10, every: 1.1, range: 0.85, speed: 1.35, xp: 8, gold: 5 },
+    ogre: { name: 'Ogre', kind: 'beast', hp: 390, damage: 34, every: 1.9, range: 1.15, speed: 0.95, xp: 30, gold: 18, size: 1.5 },
+    imp: { name: 'Imp', kind: 'flyer', hp: 56, damage: 11, every: 1.0, range: 0.9, speed: 2.1, xp: 9, gold: 6, fly: 1.5 },
+    shaman: { name: 'Shaman', kind: 'healer', hp: 115, damage: 8, every: 1.6, range: 3.6, speed: 1.1, xp: 16, gold: 12, heals: { hp: 18, every: 1.4, range: 3.6 } },
+    hut: { name: 'War hut', kind: 'building', hp: 300, damage: 0, every: 1, range: 0, speed: 0, xp: 20, gold: 25, size: 2, spawns: { type: 'goblin', every: 16, max: 3 } },
+    dragon: { name: 'Dragon', kind: 'beast', hp: 3000, damage: 44, every: 2.3, range: 3.1, speed: 0.7, xp: 200, gold: 300, size: 3, splash: 1.5, breath: true },
+  },
+  aggro: 4.2, // how near a hero must come before a camp turns on them (or when one of them is hit)
+  raidLeash: 30,
+  /** The isles to visit. `at` is where they float; `gift` what each gives once it's chained to home. */
+  isles: [
+    { id: 'goblin', name: 'Goblin Isle', at: [25, -7], skulls: 1, tough: 1, loot: 90, camp: [['goblin', -1.7, -1.4], ['goblin', -0.8, -2.2], ['goblin', 0.2, -1.8], ['goblin', 1.9, -1.0], ['goblin', 0.4, -0.4], ['hut', 0.2, -3.3]], gift: { income: 14, text: 'Farmland: +14 gold a minute', name: 'Farm Isle' } },
+    { id: 'crystal', name: 'Crystal Isle', at: [-26, -9], skulls: 2, tough: 1, loot: 140, camp: [['goblin', -0.2, -2.4], ['imp', -2.4, -2.0], ['imp', 2.6, -1.6], ['imp', 0.2, -0.8], ['shaman', 0.2, -3.0], ['goblin', -1.2, -1.6], ['goblin', 1.4, -1.8], ['ogre', 0.1, -1.9]], gift: { spells: 0.6, text: 'Crystals: spells come back sooner', name: 'Crystal Isle' } },
+    { id: 'frost', name: 'Frost Pass', at: [25, -39], skulls: 3, tough: 1.15, loot: 200, camp: [['ogre', 0, -2.4], ['imp', -2.4, -2.2], ['imp', 2.4, -2.2], ['ogre', -2.0, -1.4], ['ogre', 2.0, -1.4], ['shaman', -1.0, -3.2], ['shaman', 1.2, -3.2], ['imp', -3.2, -0.6], ['imp', 3.2, -0.6], ['goblin', 0, -0.9], ['goblin', -0.8, -1.6], ['hut', 0.1, -4.0]], gift: { beds: 2, text: 'A lodge: beds for 2 more heroes', name: 'Lodge Isle' } },
+    { id: 'dragon', name: 'Dragon Rock', at: [-25, -42], skulls: 5, tough: 1.25, loot: 500, boss: true, camp: [['goblin', -1.2, 0.2], ['goblin', 1.2, 0.2], ['goblin', 0, 0.4], ['dragon', 0, -2.4], ['shaman', -2.6, -2.8], ['shaman', 2.6, -2.8], ['imp', -3.0, -0.4], ['imp', 3.0, -0.4], ['ogre', -2.0, -0.9], ['ogre', 2.0, -0.9]], gift: { income: 40, text: 'The dragon’s gold: +40 gold a minute', name: 'Gold Isle' } },
+  ],
+  ship: { speed: 4.4, hop: 0.7, tow: 0.6, giveUp: 0.34, landing: [-1.4, 4.3], berth: [-2.4, 10.2] }, // `landing` and `berth` are from a raided isle's middle
+  // The night's raiders, by night: `n` of each on rafts, then more every night after the table ends.
+  nights: [
+    [['goblin', 4]],
+    [['goblin', 5], ['imp', 2]],
+    [['goblin', 6], ['imp', 3]],
+    [['goblin', 6], ['imp', 3], ['shaman', 1], ['ogre', 1]],
+    [['goblin', 8], ['imp', 4], ['shaman', 1], ['ogre', 1]],
+    [['goblin', 9], ['imp', 5], ['shaman', 1], ['ogre', 2]],
+    [['goblin', 10], ['imp', 6], ['shaman', 2], ['ogre', 3]],
+  ],
+  nightTough: 0.04, // raiders have this much more health each night after the first
+  nightGrow: 1, // after the table: this many more raiders each night
+  nightBonus: 50,
+  nightBonusPer: 12,
+  raft: { speed: 1.5, holds: 4, gap: 7, from: 14 }, // seconds between rafts, and how far off they appear
+  spells: {
+    storm: { name: 'Storm', icon: 'sp-lightning', cooldown: 45, damage: 75, radius: 1.9, blurb: 'Lightning strikes where you tap.' },
+    heal: { name: 'Mend', icon: 'sp-heal', cooldown: 50, heal: 80, radius: 2.4, blurb: 'Mends heroes and buildings where you tap.' },
+  },
+};

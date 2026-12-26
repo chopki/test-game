@@ -175,8 +175,21 @@ export const icons = {
   'ui-btn-realm': keep(),
   'ui-btn-spells': spellScroll(),
   'ui-btn-sell': pouch(),
+  'ui-btn-ship': skyShip(),
+  'ui-btn-targets': targetRing(),
   'ui-btn-wave': g('translate(64 64) rotate(44) scale(1.1)', sword('cream', 'brass')) + g('translate(64 64) rotate(-44) scale(1.1)', sword('cream', 'brass')),
 };
+
+/** Sky Isles: the ship under her balloon, and the ring that marks a target. */
+function skyShip() {
+  const ropes = ['M36 52L44 88', 'M92 52L84 88', 'M64 58V88'].map((d) => `<path d="${d}" fill="none" stroke="#33200f" stroke-width="5" stroke-linecap="round"/>`).join('');
+  return ropes + solid('M10 36Q12 10 64 10Q116 10 118 36Q116 62 64 62Q12 62 10 36Z', 'cream', { s: 8 }) + ['M40 12Q26 36 40 60L54 62Q44 36 54 10Z', 'M88 12Q102 36 88 60L74 62Q84 36 74 10Z'].map((d) => solid(d, 'red', { s: 4, r: 0, w: 4 })).join('') + solid('M22 86H106L94 114Q64 122 34 114Z', 'brass', { s: 7 });
+}
+function targetRing() {
+  const ticks = ['M64 6V30', 'M64 98V122', 'M6 64H30', 'M98 64H122'];
+  const ring = (w, c) => `<circle cx="64" cy="64" r="38" fill="none" stroke="${c}" stroke-width="${w}"/>` + ticks.map((d) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`).join('');
+  return ring(22, '#33200f') + ring(11, '#ecd6a0') + solid('M64 50A14 14 0 1 1 63.9 50Z', 'red', { s: 5 });
+}
 
 export const spells = {
   'sp-bless': glow(64, 60, 62, '#ffe27a', 0.9) + g('translate(64 62) scale(1.08)', sword()) + ['M42 70Q40 58 64 52T88 30L92 42Q86 58 66 64T46 84Z', 'M46 40Q44 30 62 24L70 32Q56 36 54 46Z'].map((d) => solid(d, 'gold', { s: 4, r: 2.5, w: 4 })).join('') + sparkle(22, 30, 14) + sparkle(106, 84, 13) + sparkle(28, 92, 9),

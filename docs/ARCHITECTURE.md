@@ -386,3 +386,20 @@ Tests drive the game through real input and read state through `window.game`, e.
 find where a tile is on screen. Shared helpers, including CDP-based touch drags, are in `e2e/helpers.js`. On push,
 CI runs only the unit tests. The browser tests are slow, so they run on demand: locally, or via the manual
 "Browser tests (manual)" workflow, which uploads the Playwright report with screenshots and traces when a test fails.
+
+## Sky Isles (`sky.html`)
+
+An early version of what Realm may become: a floating home isle, a ship to carry heroes to other isles, target marks in place of
+bounties. It's a separate page, so nothing in the other modes depends on it, and it doesn't use three.js.
+
+| File | Responsibility |
+| ---- | -------------- |
+| `src/sim/sky/SkyWorld.js` | State, commands (`build`, `hire`, `chooseIsle`, `sail`, `recall`, `mark`, `strikeFirst`, `protect`, `cast`…), nights, fighting, events. No DOM |
+| `src/sim/sky/minds.js` | How heroes think. `score()` is who they'd rather fight: distance, marks, the standing order, who's hitting them, who's to be protected. Badly hurt, they run whatever is marked |
+| `src/sim/sky/foes.js`, `ship.js`, `move.js` | Raiders and camps; the ship's states (berth → boarding → out → landed → gather → home → landing-home); walking |
+| `src/sky/SkyView.js` | Draws it on a 2D canvas, far to near, from baked pictures: a day and a night version of each, blended at dusk. Picks what a tap means |
+| `src/sky/SkyHud.js` | The same bands as RealmHud (same classes, same CSS), with its own trays. The second dock plate is Ship, or Targets while there's a fight |
+| `src/sky.css` | The little it needs beyond the shared styles |
+| `scripts/sky-art/` | `sprites.js` lists every picture; `bake.mjs` renders them in Chromium (WebGL, ink outlines) into `public/sky/` with `sky.json` (sheet, box and foot of each) |
+
+All places share one flat sky: `x` right, `z` towards the viewer; units carry `at` ('home', an isle's id or 'ship').

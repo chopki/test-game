@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "bake": "node scripts/bake-sprites.mjs",
+    "sky-art": "node scripts/sky-art/bake.mjs",
     "ui-art": "node scripts/ui-art/render.mjs",
     "test:watch": "vitest",
     "test:e2e": "playwright test --grep @smoke",
