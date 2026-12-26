@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { SKY } from '../../src/sim/config.js';
-import { addTraced, isTraced } from './traced/heroes.mjs';
+import { addTraced, isPainted, isTraced } from './traced/heroes.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? '@playwright/test');
 const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -34,7 +34,7 @@ p.on('console', (m) => m.type() === 'error' && console.error(m.text().slice(0, 4
 await p.setContent('<canvas id="c"></canvas>');
 await p.addScriptTag({ content: code });
 if ((await p.evaluate(() => window.EL_)) !== SKY.view.tilt) throw new Error('sprites.js and SKY.view.tilt disagree');
-const ids = (await p.evaluate(() => window.ids)).filter((id) => !only.length || only.some((o) => id.startsWith(o))).filter((id) => !isTraced(id));
+const ids = (await p.evaluate(() => window.ids)).filter((id) => !only.length || only.some((o) => id.startsWith(o))).filter((id) => !isTraced(id) && !isPainted(id));
 const info = {};
 for (const id of ids) info[id] = await p.evaluate((id) => window.bake(id), id);
 

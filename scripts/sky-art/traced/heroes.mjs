@@ -8,11 +8,22 @@ const PAGES = new URL('./pages/', import.meta.url).pathname;
 /** Is this picture one of theirs? */
 export const isTraced = (id) => TRACED.some((h) => id.startsWith(`${h}-`) || id === `big-${h}` || id === `big-${h}-fine`);
 
+/** The large pictures (the book, the tavern, the evening games) are painted ones: see scripts/sky-art/painted/heroes.py. */
+export const isPainted = (id) => id.startsWith('big-');
+const PAINTED = new URL('../painted/pages/', import.meta.url).pathname;
+function addPainted(atlas, out) {
+  let page = atlas.pages.indexOf('heroes');
+  if (page < 0) (page = atlas.pages.push('heroes') - 1), (atlas.groups[page] = 'book'), atlas.dayOnly.push('heroes');
+  for (const [h, place] of Object.entries(JSON.parse(readFileSync(`${PAINTED}heroes.json`, 'utf8')))) for (const tag of ['', '-fine']) atlas.sprites[`big-${h}${tag}`] = [page, ...place];
+  copyFileSync(`${PAINTED}heroes-day.webp`, `${out}heroes-day.webp`);
+}
+
 /** Puts their sheets into `out` (public/sky/) and their places into the atlas. */
 export function addTraced(atlas, out) {
   for (const h of TRACED) {
     const { sheets } = JSON.parse(readFileSync(`${PAGES}${h}.json`, 'utf8'));
     for (const [group, sprites] of Object.entries(sheets)) {
+      if (group === 'book') continue;
       const name = `${h}-${group}`;
       let page = atlas.pages.indexOf(name);
       if (page < 0) (page = atlas.pages.push(name) - 1), (atlas.groups[page] = group);
@@ -21,6 +32,7 @@ export function addTraced(atlas, out) {
       if (!existsSync(`${PAGES}${name}-night.webp`) && !atlas.dayOnly.includes(name)) atlas.dayOnly.push(name);
     }
   }
+  addPainted(atlas, out);
 }
 
 // `node scripts/sky-art/traced/heroes.mjs` puts new sheets in without baking everything else again.

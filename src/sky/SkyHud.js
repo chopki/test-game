@@ -10,7 +10,7 @@ import { canChoose, knowsTrick, trickWait } from '../sim/sky/stats.js';
 import { FRIENDS } from '../sim/sky/tales.js';
 import { buyBox, buyCurio, buyFind, canFill, chipIn, collect, collectAll, fillOrder, improve, mind, specialise, swap, tier, tillReady, upgradable } from '../sim/sky/town.js';
 import { onPress } from '../ui/press.js';
-import { icon, portrait, season, spell as spellArt } from './art.js';
+import { icon, paint, portrait, season, spell as spellArt } from './art.js';
 import { COIN, COLOUR, TRICK_ART, bar, btn, esc, face, glyph, gold, img, prize, span, thumb } from './bits.js';
 import { PLAY, Stage } from './games.js';
 import { barPage, bookPage, chartPage, chartTap, drawChart, drawShop, nextHero, nextShop, shopPage } from './pages.js';
@@ -40,9 +40,12 @@ export class SkyHud {
     this._last = {};
     const root = $('hud');
     root.insertAdjacentHTML('afterbegin', `
-      <header class="sk-top" id="sk-top"></header>
+      <header class="sk-top"><div class="sk-res" id="sk-top"></div><button type="button" class="sk-round" id="sk-cog" aria-label="Menu"><i class="ic gear"></i></button></header>
       <div class="sk-line"><button type="button" class="sk-toast" id="sk-toast" hidden aria-live="polite"><span id="sk-toast-pic"></span><span id="sk-toast-text"></span></button>
-        <span class="sk-tools"><button type="button" class="sk-round" id="sk-speed" aria-label="Game speed" hidden>1×</button><button type="button" class="sk-round" id="sk-pause" aria-label="Pause" hidden></button><button type="button" class="sk-round" id="sk-cog" aria-label="Menu"><img src="${icon('gear')}" alt="" draggable="false" /></button></span></div>
+        <span class="sk-tools"><button type="button" class="sk-round" id="sk-speed" aria-label="Game speed" hidden>1×</button><button type="button" class="sk-round" id="sk-pause" aria-label="Pause" hidden></button></span></div>
+      <button type="button" class="sk-journal" id="sk-journal" aria-label="Your deeds" hidden><img src="${paint('journal')}" alt="" draggable="false" /></button>
+      <button type="button" class="sk-trip" id="sk-trip" hidden><span><img src="${paint('chart-ship')}" alt="" draggable="false" /></span><b>Airship Expedition</b></button>
+      <div class="sk-zoom" id="sk-zoom" hidden><button type="button" data-zoom="1.3" aria-label="Closer"><i class="ic plus"></i></button><button type="button" data-zoom="0.77" aria-label="Further off"><i class="ic minus"></i></button></div>
       <div class="sk-lord" id="sk-lord" hidden><b></b><span class="sk-bar"><u></u></span></div>
       <div class="sk-bottom" id="sk-bottom"><section class="sk-sheet" id="sk-sheet" hidden><button type="button" class="sk-grab" id="sk-grab" aria-label="Close"></button><div class="sk-body" id="sk-body"></div></section><nav class="sk-dock" id="sk-dock" aria-label="Commands"></nav></div>
       <section class="sk-page" id="sk-page" hidden></section>`);
@@ -51,6 +54,9 @@ export class SkyHud {
     for (const id of ['sk-body', 'sk-dock', 'sk-page', 'choice-body', 'game-ask-body']) onPress($(id), act);
     onPress($('sk-top'), () => this.world.open('deeds') && this.world.scene === 'home' && ((this.tab = 'name'), this.toggle('orders', true)));
     onPress($('sk-toast'), () => this._toast());
+    onPress($('sk-journal'), () => ((this.tab = 'deeds'), this.toggle('orders', true), (this.tab = 'deeds')));
+    onPress($('sk-trip'), () => this._open({ kind: 'chart', id: (this.world.sight(this.world.ship.dest) ?? this.world.sights[0])?.id }));
+    for (const b of $('sk-zoom').children) onPress(b, () => game.view.zoomAt(Number(b.dataset.zoom), game.view.w / 2, game.view.midY));
     onPress($('sk-cog'), () => this.open('menu-box'));
     onPress($('sk-pause'), () => game.togglePause());
     onPress($('sk-speed'), () => game.cycleSpeed());
@@ -197,7 +203,7 @@ export class SkyHud {
     const c = CAST[id], again = ['boards', 'passed'].includes(line);
     this.art.want('book');
     $('meet-body').innerHTML = `
-      <div class="meet-top" style="--guild:${COLOUR[id]}"><img class="meet-face" src="${portrait(id)}" alt="" /><img class="meet-figure" src="${this.art.picture(`${id}-front-cheer`, 240, 300)}" alt="" /></div>
+      <div class="meet-top" style="--guild:${COLOUR[id]}"><img class="meet-figure solo" src="${this.art.picture(`big-${id}`, 420, 560)}" alt="" /></div>
       <h2>${esc(c.name)} <small>${esc(c.epithet)}</small></h2>
       ${line === 'boards' ? '<p><b>Wants to come along</b></p>' : ''}
       <p class="meet-says">“${esc(c[line] ?? c.join)}”</p>
@@ -267,13 +273,14 @@ export class SkyHud {
     this._toastText(text, mood, true);
   }
 
+  /** `text` is news, or the goal: what to do, why, and a picture for it. */
   _toastText(text, mood, cry) {
-    const el = $('sk-toast');
-    if (!cry && this._last.toast === text) return;
-    this._last.toast = text;
-    el.className = `sk-toast ${mood}`;
-    $('sk-toast-pic').innerHTML = img(icon({ good: 'good', warn: 'warn', danger: 'danger' }[mood] ?? 'tell'), 30);
-    $('sk-toast-text').textContent = text;
+    const el = $('sk-toast'), quest = Array.isArray(text), key = String(text);
+    if (!cry && this._last.toast === key) return;
+    this._last.toast = key;
+    el.className = `sk-toast ${mood} ${quest ? 'quest' : ''}`;
+    $('sk-toast-pic').innerHTML = img(quest ? text[2] : icon({ good: 'good', warn: 'warn', danger: 'danger' }[mood] ?? 'tell'), quest ? 44 : 34);
+    $('sk-toast-text').innerHTML = quest ? `<b>Quest: ${esc(text[0])}.</b> ${esc(text[1])}` : esc(text);
     el.hidden = false;
     if (!cry) return;
     void el.offsetWidth;
@@ -292,7 +299,7 @@ export class SkyHud {
     if (w.phase === 'evening') return w.evening.games.length > w.evening.played.length ? 'Tap a red dice for a game' : 'A quiet evening';
     if (w.raid?.here) return `${captainOf(w.raid).name} is at the door`;
     const s = w.goal;
-    return s ? `${s.goal}. ${s.why}` : 'The skies are yours. See what drifts by';
+    return s ? [s.goal, s.why, SKY.isles.some((i) => i.id === s.id && s.id !== 'crown') ? paint(`chart-${s.id}`) : s.to === 'sail' ? paint('chart-ship') : icon({ hall: 'build', build: 'build', shops: 'shops', heroes: 'heroes', orders: 'orders' }[s.to] ?? 'chart')] : 'The skies are yours. See what drifts by';
   }
 
   /** A tap on it goes to wherever the goal is. */
@@ -309,7 +316,10 @@ export class SkyHud {
   // ---------------------------------------------------------------- sheets and pages
 
   toggle(key, on = false) {
-    if (key === 'chart') return this._open({ kind: 'chart' });
+    // (From a page: what's asked for takes its place; the plate that's lit puts it away.)
+    const was = this.page?.kind;
+    if (was) this.page = null;
+    if (key === 'chart') return was === 'chart' ? undefined : this._open({ kind: 'chart' });
     if (key === 'orders' && this.sheet !== 'orders') this.tab ??= this.world.open('orders') ? null : 'deeds';
     if (this.sheet === key && !on) return this.closeSheet();
     const v = this.game.view;
@@ -536,6 +546,7 @@ export class SkyHud {
     const w = this.world;
     if (this.art.loads !== this._last.loads && this.dialog) this._fill?.();
     if (this.art.loads !== this._last.loads) (this._last.loads = this.art.loads), (this._last.sheet = this._last.page = null);
+    this._where(w);
     this._top(w);
     this._dock(w);
     this._sheet(w);
@@ -546,6 +557,19 @@ export class SkyHud {
     if (this.helm && w.ship.state === 'leaving' && w.ship.t > 1.2 && !this.dialog) (this.helm = false), this._play('storm', (score) => (w.ship.landing = score));
     this._measure();
     this.game.sound.feel(this.page?.kind === 'bar' ? 'evening' : w.scene === 'isle' ? (w.fighting ? 'fight' : 'day') : w.phase === 'evening' ? 'evening' : w.phase === 'raid' ? 'fight' : 'day');
+  }
+
+  /** Which dress the screen is in: light and airy over your own town, or framed in wood once something's open (skin.css). */
+  _where(w) {
+    const home = w.scene === 'home' && ['day', 'evening'].includes(w.phase), p = this.page?.kind, airy = home && !this.sheet && !p;
+    const key = `${home}${p}${airy}${w.phase}${w.ship.state}${w.tripsLeft > 0}${w.step}`;
+    if (this._last.where === key) return;
+    this._last.where = key;
+    const on = { airy, 'page-dock': home && p && p !== 'bar', 'page-chart': p === 'chart' };
+    for (const k in on) document.body.classList.toggle(k, Boolean(on[k]));
+    $('sk-journal').hidden = !airy || !w.open('deeds');
+    $('sk-trip').hidden = !airy || !w.open('chart') || w.phase !== 'day' || w.ship.state !== 'berth' || w.tripsLeft < 1 || !w.sights.length;
+    $('sk-zoom').hidden = !airy;
   }
 
   _html(id, key, html) {
@@ -560,13 +584,13 @@ export class SkyHud {
     w.famed = t.i;
     const res = (pic, n, name) => `<span class="res" title="${name}">${pic}<b>${n}</b></span>`;
     const e = w.exp, mats = w.mats.timber || w.mats.crystal || w.step > 1;
-    const right = isle ? `<span class="res ren"><b>${esc(e.isle.def.name)}</b><small>${{ arriving: 'Coming in to land', gather: 'Back to the ship', departing: 'Homeward' }[w.ship.state] ?? (e.won ? 'Won!' : `${e.nodes.filter((n) => n.done && n.kind !== 'landing').length} of ${e.nodes.length - 1} explored`)}</small></span>`
+    const right = isle ? `<span class="res ren"><b>${esc(e.isle.def.name)}</b><small>${{ arriving: 'Coming in to land', gather: 'Back to the ship', departing: 'Homeward' }[w.ship.state] ?? (e.won ? 'Won!' : `${e.nodes.filter((n) => n.done && n.kind !== 'landing').length}/${e.nodes.length - 1}`)}</small></span>`
       : w.phase === 'raid' ? `<span class="res ren hp"><b>${SKY.hall[w.hall.level - 1].name}</b>${bar(w.hall.hp / w.hall.maxHp)}</span>`
       : `<span class="res ren">${glyph('star', 20)}<b>${t.name}</b>${bar(t.part)}</span>`;
     this._html('sk-top', 'top', `${res(gold(21), Math.floor(w.gold), 'Gold')}${mats && !fight ? res(COIN.timber, w.mats.timber, 'Timber') + res(COIN.crystal, w.mats.crystal, 'Crystal') : ''}${right}`);
     for (const [id, on] of [['sk-speed', fight], ['sk-pause', fight]]) if ($(id).hidden === on) $(id).hidden = !on;
     const key = `${this.game.speed}${this.game.paused}`;
-    if (this._last.time !== key) (this._last.time = key), ($('sk-speed').textContent = `${this.game.speed}×`), ($('sk-pause').innerHTML = `<img src="${icon(this.game.paused ? 'play' : 'pause')}" alt="" draggable="false" />`);
+    if (this._last.time !== key) (this._last.time = key), ($('sk-speed').textContent = `${this.game.speed}×`), ($('sk-pause').innerHTML = `<i class="ic ${this.game.paused ? 'play' : 'pause'}"></i>`);
   }
 
   _lord() {
@@ -604,7 +628,8 @@ export class SkyHud {
       const busy = w.ship.state !== 'berth', night = w.phase === 'evening';
       const list = DOCK.filter((d) => w.open(d[3]) && !(night && d[0] === 'build'));
       const nudge = !this.sheet && !this.page && w.phase === 'day' && !busy ? w.goal?.to : null;
-      const slot = ([key, name, pic]) => { const n = this._badge(w, key); return `<button type="button" class="sl ${this.sheet === key ? 'on' : ''} ${nudge === key ? 'nudge' : ''}" data-act="dock" data-id="${key}" id="dock-${key}" aria-expanded="${this.sheet === key}">${n ? `<q class="${n === '!' ? 'ex' : ''}">${n}</q>` : ''}<span class="dish"><img src="${icon(pic)}" alt="" draggable="false" /></span><b>${name}</b></button>`; };
+      const lit = this.sheet ?? { book: 'heroes', shop: 'shops', chart: 'chart' }[this.page?.kind];
+      const slot = ([key, name, pic]) => { const n = this._badge(w, key); return `<button type="button" class="sl t-${key} ${lit === key ? 'on' : ''} ${nudge === key ? 'nudge' : ''}" data-act="dock" data-id="${key}" id="dock-${key}" aria-expanded="${lit === key}">${n ? `<q class="${n === '!' ? 'ex' : ''}">${n}</q>` : ''}<span class="dish"><img src="${icon(pic)}" alt="" draggable="false" /></span><b>${name}</b></button>`; };
       const pipsLeft = night ? '' : `<span class="trips">${Array.from({ length: Math.max(w.tripsMost, w.tripsLeft) }, (_, i) => `<i class="${i < w.tripsLeft ? 'on' : ''}"></i>`).join('')}</span>`;
       const go = busy ? `<span class="sl sail busy"><span class="dish"><img src="${icon('sail')}" alt="" /></span><b>${{ boarding: 'Aboard!', leaving: 'Away', homeward: 'Coming', unloading: 'Home' }[w.ship.state] ?? ''}</b></span>`
         : `<button type="button" class="sl sail ${night ? 'night' : ''} ${this.sheet === 'sail' || this.sheet === 'evening' ? 'on' : ''} ${nudge === 'sail' ? 'nudge' : ''}" data-act="dock" data-id="sail" id="dock-sail"><span class="dish"><img src="${icon(night ? 'moon' : w.raid?.here ? 'arms' : 'sail')}" alt="" draggable="false" />${pipsLeft}</span><b>${night ? 'Evening' : w.raid?.here ? 'To arms' : 'Sail'}</b></button>`;

@@ -103,7 +103,7 @@ export class Stage {
 
   text(t, x, y, size, c = '#fff2d6', align = 'center', edge = true) {
     const { g } = this;
-    g.font = `800 ${size}px Alegreya, Georgia, serif`;
+    g.font = `700 ${size}px "Fira Sans", sans-serif`;
     g.textAlign = align;
     g.textBaseline = 'middle';
     if (edge) (g.lineWidth = size / 5), (g.lineJoin = 'round'), (g.strokeStyle = INK), g.strokeText(t, x, y);
@@ -421,7 +421,7 @@ const VERSES = [
 function rhyme(s) {
   const list = [...VERSES].sort(() => random() - 0.5).slice(0, 4).map(([l, ...o]) => [l, o.sort(() => random() - 0.5)]);
   let i = 0, total = 0, wait = 0, boxes = [], said = null;
-  const wrap = (t, wide, size) => { const { g } = s; g.font = `800 ${size}px Alegreya, Georgia, serif`; const out = ['']; for (const word of t.split(' ')) { const n = out.at(-1) ? `${out.at(-1)} ${word}` : word; if (g.measureText(n).width > wide) out.push(word); else out[out.length - 1] = n; } return out; };
+  const wrap = (t, wide, size) => { const { g } = s; g.font = `700 ${size}px "Fira Sans", sans-serif`; const out = ['']; for (const word of t.split(' ')) { const n = out.at(-1) ? `${out.at(-1)} ${word}` : word; if (g.measureText(n).width > wide) out.push(word); else out[out.length - 1] = n; } return out; };
   s.on.tap = (x, y) => {
     if (wait > 0) return;
     const b = boxes.find((q) => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h);

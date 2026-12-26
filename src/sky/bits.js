@@ -1,5 +1,5 @@
 import { SKY } from '../sim/config.js';
-import { icon, portrait } from './art.js';
+import { icon, paint, portrait } from './art.js';
 
 /** Small pieces of Sky Isles' interface, as HTML: everything on a sheet or a page is put together from these. */
 export const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -21,15 +21,25 @@ export const bar = (part, c = '') => `<em class="sk-bar ${c}"><u style="width:${
 export const face = (id, size = 46, cls = '') => `<span class="sk-face ${cls}" style="--guild:${COLOUR[id]};width:${size}px;height:${size}px"><img src="${portrait(id)}" alt="" draggable="false" /></span>`;
 export const btn = (act, label, { id = '', cls = '', off = false, title = '' } = {}) => `<button type="button" class="skb ${cls}" data-act="${act}" data-id="${esc(id)}" ${off ? 'disabled' : ''} ${title ? `aria-label="${esc(title)}"` : ''}>${label}</button>`;
 /** A line on a sheet: a picture, a name, a few words, and something at the end. With `act`, all of it can be tapped. */
-export const row = ({ pic = '', title, sub = '', right = '', act = '', id = '', cls = '', off = false, below = '' }) => {
-  const inside = `${pic}<span class="sk-words"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${below}</span>${right ? `<span class="sk-right">${right}</span>` : ''}${act ? `<img class="sk-go" src="${icon('next')}" alt="" />` : ''}`;
+export const row = ({ pic = '', title, sub = '', right = '', act = '', id = '', cls = '', off = false, below = '', go = true }) => {
+  const inside = `${pic}<span class="sk-words"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${below}</span>${right ? `<span class="sk-right">${right}</span>` : ''}${act && go ? '<i class="sk-go"></i>' : ''}`;
   return act ? `<button type="button" class="sk-row ${cls}" data-act="${act}" data-id="${esc(id)}" ${off ? 'disabled' : ''}>${inside}</button>` : `<div class="sk-row ${cls}">${inside}</div>`;
 };
 export const head = (title, right = '') => `<div class="sk-head"><h3>${title}</h3>${right}</div>`;
 export const tabs = (list, on) => `<div class="sk-tabs" role="tablist">${list.map(([id, t, n]) => `<button type="button" role="tab" aria-selected="${id === on}" class="${id === on ? 'on' : ''}" data-act="tab" data-id="${id}">${t}${n ? `<q>${n}</q>` : ''}</button>`).join('')}</div>`;
+/** A gauge in pieces: this many of that many. */
+export const steps = (n, of) => (of > 12 ? bar(n / of) : `<em class="sk-steps" role="img" aria-label="${n} of ${of}">${Array.from({ length: of }, (_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</em>`);
+/** A shop's sign, painted. */
+export const sign = (id, size = 54) => `<img class="sk-sign" src="${paint(`shop-${id}`)}" style="width:${size}px;height:${size}px" alt="" draggable="false" />`;
+/** Gold to be had: a price tag on the end of a line. */
+export const purse = (n, more = '') => `<span class="sk-purse">${gold(18)}<b>${n}</b>${more}</span>`;
 export const thumb = (atlas, id, size = 50) => `<span class="sk-thumb" style="width:${size}px;height:${size}px"><img src="${atlas.picture(id, 120, 120)}" alt="" draggable="false" /></span>`;
 export const skulls = (n) => `<span class="sk-skulls" aria-label="${n} skulls">${n > 5 ? `☠×${n}` : '☠'.repeat(n)}</span>`;
 /** What a prize or a find comes to, in signs and numbers. */
 export const prize = (p) => ['gold', 'timber', 'crystal'].filter((k) => p[k]).map((k) => `<span class="sk-got">${COIN[k]}+${p[k]}</span>`).join('');
 export const gearColour = ['#8a6a40', '#3d7a2c', '#2f64a0', '#a4431f'];
 export const giftText = (k) => SKY.keepsakes[k].text;
+/** The isles there are paintings of. */
+export const PAINTED = ['goblin', 'crystal', 'frost', 'dragon', 'library', 'wreck', 'drift', 'today'];
+/** An isle's picture for a card: painted, or for the one that isn't, its model. */
+export const isleArt = (hud, id, size) => `<img class="sk-isle" src="${PAINTED.includes(id) ? paint(`chart-${id}`) : hud.art.picture(`tow-${id}`, 160, 160)}" style="width:${size}px;height:${size}px" alt="" draggable="false" />`;

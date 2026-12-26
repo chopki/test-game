@@ -3,7 +3,7 @@ import { bridgeEnd, choices } from '../sim/sky/expedition.js';
 import { aboard } from '../sim/sky/ship.js';
 import { CHOICES } from '../sim/sky/tales.js';
 import { upgradable, tillReady, door } from '../sim/sky/town.js';
-import { icon, season } from './art.js';
+import { icon, paint, season } from './art.js';
 
 const { sin, cos, PI, min, max, abs, hypot, floor } = Math;
 const ST = sin(SKY.view.tilt), CT = cos(SKY.view.tilt);
@@ -37,6 +37,8 @@ export class SkyView {
     this.placing = null; // a building being placed: its type
     this.aim = null; // a spell being cast
     this.selected = null;
+    this.skies = { day: picture(paint('sky-day')), night: picture(paint('sky-night')) };
+    this.puffs = ['cloud-1', 'cloud-2', 'cloud-1-night', 'cloud-2-night'].map((id) => picture(paint(id)));
     this.icons = { ...Object.fromEntries(['coin', 'warn', 'die', 'pin', 'pin-lord', 'mark'].map((id) => [`so-${id}`, picture(icon(id))])), flee: picture(icon('boot')), protect: picture(icon('heroes')), ...Object.fromEntries(Object.entries(SIGNS).map(([k, id]) => [k, picture(icon(id))])) };
     this.wipe = 0; // how far the clouds have closed: 0 open, 1 shut
     this.scene = 'home';
@@ -325,7 +327,7 @@ export class SkyView {
       g.lineCap = 'round';
       for (const d of drops.slice(0, 26)) { d[0] = (d[0] + dt * 0.55 * d[2]) % 1.3; g.globalAlpha = 0.32; g.lineWidth = 1.4 + d[2]; const x = d[0] * this.w - 60, y = d[1] * this.h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 40, y - 7 * d[2], x + 80 * d[2], y); g.stroke(); }
     } else if (kind === 'fog') {
-      for (let i = 0; i < 7; i++) this.sprite(`cloud-${1 + (i % 2)}`, (((i * 0.19 + this.t * 0.008 * (1 + (i % 3))) % 1.3) - 0.15) * this.w, ((i * 0.37) % 1) * this.h, { size: 1.5, alpha: 0.4 });
+      for (let i = 0; i < 7; i++) this._cloud(i % 2, (((i * 0.19 + this.t * 0.008 * (1 + (i % 3))) % 1.3) - 0.15) * this.w, ((i * 0.37) % 1) * this.h, 1.5 * 3.9 * this.scale, 0.8);
     } else if (kind === 'sun') {
       const s = g.createLinearGradient(0, 0, this.w * 0.7, this.h * 0.8);
       s.addColorStop(0, 'rgba(255,240,170,.38)');
@@ -408,7 +410,7 @@ export class SkyView {
     for (const n of e.nodes) {
       if (n.seen || !e.edges.some((q) => q.includes(n.i) && q.some((m) => e.nodes[m].seen))) continue;
       const [px, py] = this.toScreen(n.x, n.z);
-      for (const [x, y, s, id] of [[-1.6, 0.5, 1.0, 1], [1.5, 0.3, 1.1, 2], [0, -0.5, 1.2, 1], [0.2, 1.2, 1.15, 2]]) this.sprite(`cloud-${id}`, px + x * this.scale + 5 * sin(this.t * 0.5 + x), py + y * this.scale, { size: s, alpha: 0.85 });
+      for (const [x, y, s, id] of [[-1.6, 0.5, 1.0, 1], [1.5, 0.3, 1.1, 2], [0, -0.5, 1.2, 1], [0.2, 1.2, 1.15, 2]]) this._cloud(id - 1, px + x * this.scale + 5 * sin(this.t * 0.5 + x), py + (y - 0.35) * this.scale, s * 4.2 * this.scale, 0.97);
     }
   }
 
@@ -425,16 +427,17 @@ export class SkyView {
       this.signs.push([n.i, px, py, r]);
       this._icon(this.icons[n.kind === 'lord' ? 'so-pin-lord' : 'so-pin'], px, py + r * 0.28, r * 2.9);
       const fog = e.weather === 'fog' && n.kind !== 'lord', img = this.icons[e.isle.def.fair && n.kind === 'lord' ? 'chest' : n.kind];
-      if (fog) (g.fillStyle = '#5a3a1c'), (g.font = `800 ${r * 1.3}px Alegreya, Georgia, serif`), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText('?', px, py + 1);
+      if (fog) (g.fillStyle = '#5a3a1c'), (g.font = `700 ${r * 1.3}px "Fira Sans", sans-serif`), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText('?', px, py + 1);
       else if (img?.complete && img.naturalWidth) this._icon(img, px, py, r * 1.55);
     }
   }
 
   _wipe() {
     const n = 7, k = this.wipe * this.wipe * (3 - 2 * this.wipe);
+    if (k > 0.7) (this.g.globalAlpha = (k - 0.7) / 0.3), (this.g.fillStyle = this.night > 0.5 ? '#a48bb0' : '#f3efe6'), this.g.fillRect(0, 0, this.w, this.h), (this.g.globalAlpha = 1);
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
       const y = (i + 0.4) * (this.h / (n - 0.6)), x = this.w / 2 + s * (this.w * 0.28 + (1 - k) * (this.w * 0.85 + 260)) + 26 * sin(i * 2.3);
-      this.sprite(`cloud-${1 + (i % 2)}`, x, y, { size: (this.w / this.scale / 13.3) * 2.6, alpha: 1 });
+      this._cloud(i % 2, x, y, max(this.w * 1.25, 460));
     }
     this.g.globalAlpha = clamp((k - 0.6) / 0.4, 0, 1);
     this.g.fillStyle = this.night > 0.5 ? '#c9b3cf' : '#fdf8ee';
@@ -443,29 +446,42 @@ export class SkyView {
   }
 
   _sky() {
-    const { g } = this;
-    const key = floor(this.night * 24);
-    if (!this.sky || this.skyKey !== key) {
-      const n = this.night, c = (a, b) => `rgb(${a.map((v, i) => Math.round(mix(v, b[i], n))).join()})`;
-      this.sky = g.createLinearGradient(0, 0, 0, this.h);
-      this.sky.addColorStop(0, c([92, 164, 186], [36, 32, 78]));
-      this.sky.addColorStop(0.55, c([160, 205, 203], [84, 58, 112]));
-      this.sky.addColorStop(1, c([241, 228, 188], [150, 88, 112]));
-      this.skyKey = key;
-    }
-    g.fillStyle = this.sky;
+    const { g } = this, n = this.night;
+    // The painted sky, as large as the screen needs, sliding a little as you look about.
+    const lay = (img, alpha) => {
+      if (!img.complete || !img.naturalWidth) return;
+      const k = max((this.w * 1.12) / img.naturalWidth, (this.h * 1.1) / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      const slide = (room, by) => clamp(-room / 2 - by, -room, 0);
+      g.globalAlpha = alpha;
+      g.drawImage(img, slide(w - this.w, this.cx * this.scale * 0.06), slide(h - this.h, this.cz * ST * this.scale * 0.06), w, h);
+    };
+    g.fillStyle = n > 0.5 ? '#6d5486' : '#dfe3dc';
     g.fillRect(0, 0, this.w, this.h);
-    if (this.night > 0.3) {
+    if (n < 0.99) lay(this.skies.day, 1);
+    if (n > 0.01) lay(this.skies.night, n);
+    if (n > 0.3) {
       g.fillStyle = '#fff3d6';
       for (const [x, y, s] of this.stars) {
-        g.globalAlpha = (this.night - 0.3) * (0.5 + 0.5 * sin(this.t * s + x * 40));
-        g.fillRect(x * this.w, y * this.h * 0.75, s * 1.4, s * 1.4);
+        g.globalAlpha = (n - 0.3) * (0.5 + 0.5 * sin(this.t * s + x * 40));
+        g.fillRect(x * this.w, y * this.h * 0.4, s * 1.4, s * 1.4);
       }
-      g.globalAlpha = 1;
     }
+    g.globalAlpha = 1;
   }
 
-  /** Clouds drift past at their own depth: two layers behind the isles, and a few wisps before them, low down. */
+  /** A painted cloud, `wide` across, by day or by night. */
+  _cloud(i, x, y, wide, alpha = 1) {
+    const { g } = this, n = this.night;
+    for (const [img, a] of [[this.puffs[i], 1 - n], [this.puffs[i + 2], n]]) {
+      if (a < 0.01 || !img.complete || !img.naturalWidth) continue;
+      const high = (wide * img.naturalHeight) / img.naturalWidth;
+      g.globalAlpha = a * alpha;
+      g.drawImage(img, x - wide / 2, y - high / 2, wide, high);
+    }
+    g.globalAlpha = 1;
+  }
+
+  /** Clouds drifting by: some behind the isles, and a few low ones in front. */
   _clouds(front) {
     for (const c of this.clouds) {
       if ((c.d === 2) !== Boolean(front)) continue;
@@ -473,8 +489,8 @@ export class SkyView {
       const span = this.w + 420, high = this.h + 260;
       const x = ((((c.x * span + this.t * (3 + c.d * 2) - this.cx * this.scale * depth) % span) + span) % span) - 210;
       const y = ((((c.y * high - this.cz * ST * this.scale * depth) % high) + high) % high) - 80;
-      if (front && (y < this.h * 0.8 || c.s > 1.2)) continue;
-      this.sprite(c.id, x, y, { size: c.s * (front ? 1 : 0.5 + depth * 0.5), alpha: front ? 0.7 : 0.55 + c.d * 0.25 });
+      if (front ? y < this.h * 0.8 || c.s > 1.2 : y < this.h * 0.2) continue;
+      this._cloud(c.x > 0.5 ? 0 : 1, x, y, c.s * (front ? 190 : 120 + depth * 90), front ? 0.82 : 0.6 + c.d * 0.25);
     }
   }
 
@@ -754,7 +770,7 @@ export class SkyView {
     const r = clamp(0.36 * this.scale, 12, 19), y = py - r * 1.7 - 2 * abs(sin(this.t * 4));
     this._icon(this.icons['so-mark'], px, y + r * 0.28, r * 2.9);
     g.fillStyle = '#fff3d0';
-    g.font = `800 ${r * 1.15}px Alegreya, Georgia, serif`;
+    g.font = `700 ${r * 1.15}px "Fira Sans", sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(n, px, y + r * 0.06);
@@ -777,7 +793,7 @@ export class SkyView {
   _speech(w) {
     const { g } = this;
     const size = clamp(0.42 * this.scale, 13, 16);
-    g.font = `700 ${size}px Alegreya, Georgia, serif`;
+    g.font = `700 ${size}px "Fira Sans", sans-serif`;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     const said = [];
@@ -878,7 +894,7 @@ export class SkyView {
       } else if (f.kind === 'text') {
         const [px, py] = this.toScreen(f.x, f.z, f.y + p * 0.8);
         g.globalAlpha = min(1, 2.2 * (1 - p));
-        g.font = `800 ${clamp((f.small ? 0.38 : 0.5) * u, f.small ? 12 : 14, 24)}px Alegreya, Georgia, serif`;
+        g.font = `700 ${clamp((f.small ? 0.38 : 0.5) * u, f.small ? 12 : 14, 24)}px "Fira Sans", sans-serif`;
         g.textAlign = 'center';
         g.textBaseline = 'alphabetic';
         g.lineWidth = 4;

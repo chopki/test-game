@@ -1,16 +1,13 @@
-import { CAST } from '../sim/sky/cast.js';
-
 /** Where Sky Isles' interface pictures are. (Plain URLs, so the page also runs as it is, without a bundler.) */
+/** Painted pictures, cut from the concept art (scripts/sky-art/painted/). */
+export const paint = (id) => new URL(`../assets/ui/sky/${id}.webp`, import.meta.url).href;
 const softUrl = (id) => new URL(`../assets/ui/soft/${id}.webp`, import.meta.url).href;
-/** The clay icons, sculpted in scripts/sky-art/traced/ui.js. */
-export const icon = (id) => softUrl(`so-${id}`);
+const PAINTED = new Set(['coin', 'timber', 'crystal', 'star', 'build', 'shops', 'heroes', 'orders', 'chart', 'sail', 'book', 'sack', 'medal']);
+/** An icon: painted where there is one, or else one of the clay ones sculpted in scripts/sky-art/traced/ui.js. */
+export const icon = (id) => (PAINTED.has(id) ? paint(id) : softUrl(`so-${id}`));
 export const spell = (id) => new URL(`../assets/ui/spells/${id}.webp`, import.meta.url).href;
-const portraitUrl = (id) => new URL(`../assets/ui/portraits/${id}.webp`, import.meta.url).href;
-
-/** Faces drawn from the model, for whoever has no painted portrait (set once the pictures are in). */
-const faces = {};
-/** A hero's painted face. */
-export const portrait = (id) => (CAST[id].face ? portraitUrl(`hp-${CAST[id].face}`) : (faces[id] ?? icon('ui-btn-heroes')));
+/** A hero's face. */
+export const portrait = (id) => paint(`face-${id}`);
 
 /** What the home isle wears, by the real calendar. */
 export const season = (d = new Date()) => ['-winter', '-winter', '', '', '', '', '', '', '-autumn', '-autumn', '-autumn', '-winter'][d.getMonth()];
@@ -84,9 +81,5 @@ export async function loadSprites(base = './sky/', onProgress = () => {}) {
   const first = art.pages.map((name, i) => i).filter((i) => art.groups[i] === 'core' || art.pages[i] === `isle-home${season()}`);
   let done = 0;
   await Promise.all(first.map((i) => art.load(i).then(() => onProgress(++done / first.length))));
-  for (const id in CAST) if (!CAST[id].face) {
-    faces[id] = art.picture(`${id}-front-idle`, 120, 120, 1.7);
-    art.want('book').then(() => (faces[id] = art.picture(`big-${id}`, 200, 200, 1.9)), () => 0);
-  }
   return art;
 }

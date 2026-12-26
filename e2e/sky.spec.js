@@ -213,5 +213,19 @@ test('Sky Isles: the bars and buttons fit the screen, and have their pictures', 
     await page.waitForTimeout(900);
     expect(await bad()).toEqual([]);
   }
+  // The dock stays put under a page: another plate takes its place, and the lit one puts it away.
+  await page.locator('#dock-chart').click();
+  await expect(page.locator('#sk-page')).toBeHidden();
+  await page.locator('#sk-journal').click();
+  await expect(page.locator('#sk-body')).toContainText('Deeds');
+  await page.locator('#dock-orders').click();
+  await page.locator('#sk-trip').click();
+  await expect(page.locator('#sk-page')).toContainText('The Sky Chart');
+  await page.locator('#dock-shops').click();
+  await expect(page.locator('#sk-sheet')).toBeVisible();
+  await page.locator('#dock-shops').click();
+  const zoom = await world(page, () => window.sky.view.zoom);
+  await page.locator('#sk-zoom button').first().click();
+  expect(await world(page, () => window.sky.view.zoom)).toBeGreaterThan(zoom);
   expect(errors).toEqual([]);
 });

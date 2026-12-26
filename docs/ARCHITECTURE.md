@@ -419,4 +419,8 @@ a step in `story.js` or an isle's `hero` for how they join. To add a shop part o
 
 ### The sculpted pictures (`scripts/sky-art/traced/`)
 
-Gwen and the interface are made of soft shapes melted together (`sdf.js`) and thin sheets of cloth (`sheet.js`), then lit by a small path tracer (`trace.c`, built with gcc) and finished in `finish.py`. `gwen.js` is posed by its `STANCE` table; `trace.mjs` draws every pose and `heroes.mjs` adds the sheets to the atlas (`npm run sky-art` does so too). `ui.js` holds the interface: `FRAMES` are nine-slices for `src/soft.css`, `ICONS` are looked up by `icon()` in `src/sky/art.js`. All of it is drawn beforehand, so it costs a phone nothing.
+Gwen and the interface are made of soft shapes melted together (`sdf.js`) and thin sheets of cloth (`sheet.js`), then lit by a small path tracer (`trace.c`, built with gcc) and finished in `finish.py`. `gwen.js` is posed by its `STANCE` table; `trace.mjs` draws every pose and `heroes.mjs` adds the sheets to the atlas (`npm run sky-art` does so too). `ui.js` holds the clay icons (`ICONS`). All of it is drawn beforehand, so it costs a phone nothing.
+
+### The painted interface (`scripts/sky-art/painted/`, `src/skin.css`)
+
+`docs/reference/sky-ui/` has the four painted screens it follows and `docs/reference/sky-heroes/` the ten heroes. `cut.py` lifts icons, isles, leather tiles and the pedestal scene out of the screens; `paint.py` makes the materials, clouds, skies and the chart's paper; `heroes.py` packs the heroes and their faces. `paint(id)` in `src/sky/art.js` finds a painted picture, and `icon(id)` prefers a painted icon to a clay one. `SkyHud._where` sets the classes that choose between the two looks: `airy` at home with nothing open, `page-dock` when a page leaves the dock showing, and `page-chart`.

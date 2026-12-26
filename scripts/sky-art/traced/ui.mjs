@@ -1,5 +1,5 @@
-// Draws Sky Isles' interface pictures into src/assets/ui/soft/: `node scripts/sky-art/traced/ui.mjs` for all (~10 min), or
-// name some. Frames are nine-slices: their cut lines are at the top of src/soft.css.
+// Draws Sky Isles' clay icons into src/assets/ui/soft/: `node scripts/sky-art/traced/ui.mjs` for all (~4 min), or name some.
+// (The frames, and the icons in PAINTED in src/sky/art.js, are painted ones now: see scripts/sky-art/painted/.)
 import { execFileSync as run } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -9,7 +9,7 @@ mkdirSync(work, { recursive: true });
 mkdirSync(out, { recursive: true });
 run('gcc', ['-O3', '-march=native', '-ffast-math', '-fopenmp', `${here}trace.c`, '-o', `${work}/trace`, '-lm']);
 const ctx = vm.createContext({ console, Math, Float32Array, Int32Array });
-vm.runInContext(`${['sdf.js', 'sheet.js', 'ui.js'].map((f) => readFileSync(here + f, 'utf8')).join('\n')}\nglobalThis.ALL=[...Object.entries(FRAMES).map(([n,[w,h,,ppu]])=>[n,w,h,ppu??200]),...Object.keys(ICONS).map(n=>[n,1.12,1.12,60])]`, ctx);
+vm.runInContext(`${['sdf.js', 'sheet.js', 'ui.js'].map((f) => readFileSync(here + f, 'utf8')).join('\n')}\nglobalThis.ALL=[...Object.keys(ICONS).map(n=>[n,1.12,1.12,60])]`, ctx);
 const only = process.argv.slice(2), spp = Number(process.env.SPP ?? 220);
 for (const [name, w, h, ppu] of ctx.ALL) {
   if (only.length && !only.includes(name)) continue;
