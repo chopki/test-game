@@ -26,9 +26,9 @@ const rendered = new Set([...Object.values(RENDERS.sheets), ...Object.values(ISL
 export const isRendered = (id) => rendered.has(id);
 function addRenders(atlas, out) {
   for (const [sheet, sprites] of Object.entries(RENDERS.sheets)) {
-    const name = `renders-${sheet}`, dayOnly = sheet.endsWith('-day');
+    const name = `renders-${sheet.replace('+', '-')}`, dayOnly = sheet.includes('-day');
     let page = atlas.pages.indexOf(name);
-    if (page < 0) (page = atlas.pages.push(name) - 1), (atlas.groups[page] = sheet.replace('-day', ''));
+    if (page < 0) (page = atlas.pages.push(name) - 1), (atlas.groups[page] = sheet.replace(/-day|\+\d/g, ''));
     if (dayOnly && !atlas.dayOnly.includes(name)) atlas.dayOnly.push(name);
     for (const [id, place] of Object.entries(sprites)) atlas.sprites[id] = [page, ...place];
     for (const t of dayOnly ? ['day'] : ['day', 'night']) copyFileSync(`${PAINTED}${name}-${t}.webp`, `${out}${name}-${t}.webp`);

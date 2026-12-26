@@ -15,7 +15,7 @@ export const STOPS = [
   ...SKY.isles.map((d) => ({ id: d.id, kind: 'lord', name: SKY.foes[d.lord[0]].name, where: d.name })),
 ];
 const FRIENDS = ['osric', 'pip', 'amity', 'merrick', 'bjorn', 'rowan', 'nib', 'caspian'];
-const TOWN = ['forge', 'kitchen', 'market', 'curio', 'warriors', 'apothecary', 'watch', 'library', 'rangers', 'wizards', 'bandstand', 'nursery', 'shipyard', 'trophies'];
+const TOWN = ['forge', 'kitchen', 'market', 'curio', 'warriors', 'apothecary', 'bandstand', 'library', 'rangers', 'wizards', 'watch', 'nursery', 'shipyard', 'trophies'];
 const STEP = 1 / 30;
 
 export function tourWorld(id, seed = 7) {

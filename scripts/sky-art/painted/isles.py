@@ -41,6 +41,10 @@ class Painting:
         below = max(p[1] for p in LIPS[name]) + 12
         holes = {i for i in range(1, n) if stat[i, cv2.CC_STAT_AREA] > 40 and (not snow or stat[i, cv2.CC_STAT_TOP] > below)}
         paper = np.isin(lab, list(edge | holes)).astype(np.uint8)
+        if snow:  # paper seen between icicles, which is anywhere white under the lip
+            n, lab, stat, mid = cv2.connectedComponentsWithStats(((lum > 246) & (chroma < 7)).astype(np.uint8), connectivity=4)
+            lip = np.array(LIPS[name], np.float32)
+            paper |= np.isin(lab, [i for i in range(1, n) if stat[i, cv2.CC_STAT_AREA] > 5 and mid[i][1] > np.interp(mid[i][0], lip[:, 0], lip[:, 1]) + 22]).astype(np.uint8)
         a = 1 - cv2.GaussianBlur(cv2.dilate(paper, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 0.8)
         if name in HAZY:  # lamplight and mist on the paper: keep only what's under them
             pale = ((lum > 205) & (chroma < 75) & (cv2.dilate(paper, np.ones((3, 3), np.uint8), iterations=60) > 0)).astype(np.uint8)

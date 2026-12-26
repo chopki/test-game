@@ -540,7 +540,7 @@ export class SkyView {
 
   /** Smoke from the chimney of a painted building (art.smoke has where it is, in parts of the building's width). */
   _smoke(b, look, px, py) {
-    const at = this.art.smoke[b.type], pic = this.art.sprites[look];
+    const at = this.art.smoke[look], pic = this.art.sprites[look];
     if (!at || !this.art.has(look)) return;
     const wide = (this.art.widths[look] ??= pic[3] / pic[7]) * this.scale, { g } = this, n = this.night;
     for (let i = 0; i < 5; i++) {

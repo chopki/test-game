@@ -2,7 +2,8 @@
 then `node scripts/sky-art/traced/heroes.mjs` (or `npm run sky-art`, which also drops the models they replace).
 
 Each is one picture on white, kept in docs/reference/sky-renders/ as building-<id>.webp or foe-<id>.webp (front and back, side by
-side). New ones given on the command line (any format, named that way) are filed there first. This cuts them out, gives
+side). New ones given on the command line (any format, named that way) are filed there first. A building can have a grander picture,
+building-<id>-2.webp, that takes over from level 2. This cuts them out, gives
 buildings a dusk version with their windows lit, and packs them on sheets in ./pages/, with their places in renders.json."""
 import json
 import os
@@ -26,7 +27,28 @@ BUILDINGS = {
     'library': ((2.5, 2.7, 2.9), 0.17, None),
     'bandstand': ((3.3, 3.5, 3.7), 0.20, None),
     'nursery': ((3.8, 4.0, 4.2), 0.17, ((716, 245), (690, 182, 756, 241))),
+    # with two pictures: the first for level 1, the other for 2 and 3
+    'inn': ((3.7,), 0.175, ((755, 198), (738, 98, 832, 189))),
+    'inn-2': ((3.9, 4.15), 0.17, ((650, 162), (632, 70, 734, 155))),
+    'forge': ((3.8,), 0.18, ((608, 205), (590, 78, 774, 195))),
+    'forge-2': ((4.0, 4.25), 0.195, ((441, 222), (422, 82, 554, 212))),
+    'market': ((3.6,), 0.17, None),
+    'market-2': ((4.0, 4.25), 0.235, ((265, 220), (222, 150, 274, 215))),
+    'curio': ((3.4,), 0.15, ((630, 142), (612, 62, 716, 136))),
+    'curio-2': ((3.45, 3.7), 0.15, ((373, 163), (285, 66, 389, 156))),
+    'wizards': ((2.7,), 0.17, ((407, 224), (326, 138, 424, 219))),
+    'wizards-2': ((2.75, 2.95), 0.18, ((418, 240), (366, 178, 432, 236))),
+    'apothecary': ((3.55,), 0.14, ((642, 126), (643, 76, 730, 140))),
+    'apothecary-2': ((3.4, 3.65), 0.15, ((645, 150), (628, 55, 724, 146))),
+    'watch': ((2.4,), 0.17, None),
+    'watch-2': ((2.75, 2.95), 0.165, ((718, 364), (710, 304, 775, 361))),
+    'shipyard': ((3.9,), 0.25, ((207, 285), (148, 218, 224, 280))),
+    'shipyard-2': ((4.1, 4.35), 0.185, None),
+    'trophies': ((3.9,), 0.17, None),
+    'trophies-2': ((4.0, 4.25), 0.15, None),
 }
+# A roof to paint over, so that a shop keeps its colour as it grows: hues (0-180) from and to, how far to turn them, and the boxes it's in.
+ROOFS = {'curio': (42, 100, 93, ((0, 0, 1024, 446), (222, 592, 362, 668))), 'apothecary': (134, 174, -106, ((0, 0, 1024, 482),))}
 # How tall each foe is, and which sheet it's on: `core` ones are always loaded, `far` ones when they're needed.
 FOES = {'goblin': (1.28, 'core'), 'slinger': (1.34, 'core'), 'ogre': (2.0, 'core'), 'imp': (1.2, 'core'), 'shaman': (1.34, 'core'), 'king': (2.75, 'far'),
         'thistle': (1.95, 'core'), 'golem': (2.85, 'far'), 'yeti': (2.9, 'far'), 'tome': (2.7, 'far'), 'hollow': (2.7, 'far'), 'topsy': (2.65, 'far'),
@@ -118,6 +140,18 @@ def dusk(px):
     return np.dstack([np.clip(c, 0, 255), px[..., 3]])
 
 
+def repaint(im, low, high, turn, boxes):
+    hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV).astype(np.float32)
+    m = np.clip((hsv[..., 0] - low) / 4, 0, 1) * np.clip((high - hsv[..., 0]) / 4, 0, 1) * np.clip((hsv[..., 1] - 16) / 12, 0, 1)
+    inside = np.zeros_like(m)
+    for x0, y0, x1, y1 in boxes:
+        inside[y0:y1, x0:x1] = 1
+    m *= inside
+    m = cv2.GaussianBlur(m, (0, 0), 0.8)[..., None]
+    hsv[..., 0] = (hsv[..., 0] + turn) % 180
+    return (im * (1 - m) + cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR) * m).astype(np.uint8)
+
+
 def shrink(px, k):
     """Resize without the see-through parts' colour getting in."""
     a = px[..., 3:] / 255
@@ -155,6 +189,8 @@ def main():
         im = cv2.imread(REF + f)
         if kind == 'building':
             widths, foot, puff = BUILDINGS[name]
+            if name in ROOFS:
+                im = repaint(im, *ROOFS[name])
             if puff:
                 x0, y0, x1, y1 = puff[1]
                 im[y0:y1, x0:x1] = 255
@@ -165,10 +201,12 @@ def main():
             cx, cy = (base.min() + base.max()) / 2, low - foot * wide
             px, x0, y0 = crop(shadowed(sunlit(rgb), a, lum))
             k = min(1, 150 * widths[-1] / wide)
-            ids = {f'{name}-{n}' if name == 'hall' or n > 1 else name: wide * k / w for n, w in enumerate(widths, 1)}
-            sheets.setdefault('core', []).append({'px': shrink(px, k), 'ids': ids, 'ax': (cx - x0) * k, 'ay': (cy - y0) * k})
+            plain, first = (name[:-2], 2) if name.endswith('-2') else (name, 1)
+            ids = {f'{plain}-{n}' if name == 'hall' or n > 1 else name: wide * k / w for n, w in enumerate(widths, first)}
+            sheets.setdefault('core' if first == 1 else 'town', []).append({'px': shrink(px, k), 'ids': ids, 'ax': (cx - x0) * k, 'ay': (cy - y0) * k})
             if puff:
-                smoke[name] = [round((puff[0][0] - cx) / wide, 3), round((cy - puff[0][1]) / wide, 3)]
+                for look in ids:
+                    smoke[look] = [round((puff[0][0] - cx) / wide, 3), round((cy - puff[0][1]) / wide, 3)]
         else:
             tall, group = FOES[name]
             rgb, a, _ = matte(im, holes=name not in PALE, pale=name in PALE, low=FEET.get(name, (0.2, 182)))
@@ -185,17 +223,27 @@ def main():
                 px, x0, y0 = crop(part)
                 sheets.setdefault(f'{group}-day', []).append({'px': shrink(px, k), 'ids': {name if name in ALONE else f'{name}-{side}': high * k / tall}, 'ax': ((feet.min() + feet.max()) / 2 - x0) * k, 'ay': (ys.max() - (0.2 if name in ALONE else 0.045) * high - y0) * k})
         print(f, flush=True)
+    # (No sheet much taller than it's wide: some phones can't take them.)
+    for sheet in list(sheets):
+        group, rest = [], sorted(sheets.pop(sheet), key=lambda i: -i['px'].shape[0])
+        while rest:
+            group.append(rest.pop(0))
+            if pack(group)[1] > 2700:
+                rest.insert(0, group.pop())
+                sheets[f'{sheet}+{len([s for s in sheets if s.split("+")[0] == sheet]) + 1}'], group = group, []
+        n = len([s for s in sheets if s.split('+')[0] == sheet])
+        sheets[f'{sheet}+{n + 1}' if n else sheet] = group
     places = {}
     for sheet, items in sheets.items():
         w, h = pack(items)
-        for t in ('day',) if sheet.endswith('-day') else ('day', 'night'):
+        for t in ('day',) if '-day' in sheet else ('day', 'night'):
             page = np.zeros((h, w, 4), np.float32)
             for it in items:
                 x, y = it['at']
                 page[y:y + it['px'].shape[0], x:x + it['px'].shape[1]] = it['px'] if t == 'day' else dusk(it['px'])
-            cv2.imwrite(f'{PAGES}renders-{sheet}-{t}.webp', np.clip(page + 0.5, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
+            cv2.imwrite(f'{PAGES}renders-{sheet.replace('+', '-')}-{t}.webp', np.clip(page + 0.5, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
         places[sheet] = {i: [*it['at'], it['px'].shape[1], it['px'].shape[0], round(float(it['ax']), 1), round(float(it['ay']), 1), round(float(ppu), 2)] for it in items for i, ppu in it['ids'].items()}
-        print(sheet, (w, h), os.path.getsize(f'{PAGES}renders-{sheet}-day.webp') // 1024, 'KB')
+        print(sheet, (w, h), os.path.getsize(f'{PAGES}renders-{sheet.replace('+', '-')}-day.webp') // 1024, 'KB')
     json.dump({'sheets': places, 'smoke': smoke}, open(PAGES + 'renders.json', 'w'), indent=1)
 
 
