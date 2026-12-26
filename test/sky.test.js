@@ -655,9 +655,9 @@ describe('Sky Isles: pictures', () => {
     const need = ['isle-home', 'ship', 'ship-side', 'raft', 'captain', 'chest', 'chest-open', 'cage', 'ice', 'shrine', 'sheep', 'campfire', 'merchant', 'egg', 'bar-room', ...SKY.hall.map((_, i) => `hall-${i + 1}`)];
     for (const type of Object.keys(SKY.buildings)) need.push(type, `${type}-2`, `${type}-3`);
     for (const { id, land } of SKY.isles) need.push(`isle-${land}`, `mark-${id}-1`, `mark-${id}-2`, `mark-${id}-3`, `bit-${land}-0`, `bit-${land}-1`);
-    for (const type of SHOPS) for (const part of SKY.shops.parts) for (const n of [1, 2, 3]) need.push(`in-${type}-${part}-${n}`);
-    for (const type of SHOPS) need.push(`in-${type}-shell-1`, `in-${type}-shell-2`);
-    for (const id of HERO_IDS) for (const p of ['idle', 'walk1', 'walk2', 'hit1', 'hit2']) for (const look of ['', '-fine']) need.push(`${id}${look}-front-${p}`, `${id}${look}-back-${p}`);
+    for (const type of SHOPS) for (const part of SKY.shops.parts) need.push(`part-${type}-${part}`);
+    for (const type of SHOPS) for (const n of [1, 2, 3]) need.push(`room-${type}-${n}`);
+    for (const id of HERO_IDS) for (const p of ['idle', 'walk1', 'walk2', 'hit1', 'hit2']) need.push(`${id}-front-${p}`, `${id}-back-${p}`);
     for (const id of HERO_IDS) need.push(`${id}-front-cheer`, `big-${id}`, `big-${id}-fine`);
     for (const k of Object.keys(SKY.pets)) need.push(`pet-${k}`);
     for (const k of Object.keys(SKY.raids.traps.list)) need.push(`trap-${k}`);

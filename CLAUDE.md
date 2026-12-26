@@ -42,11 +42,12 @@
 - **Sky Isles** (`sky.html`) is a page of its own, apart from the other modes: rules in `src/sim/sky/` (numbers in `SKY`
   in `src/sim/config.js`, words in `src/sim/sky/cast.js` and `tales.js`), a 2D-canvas view and its HUD in `src/sky/`, tests in `test/sky.test.js` and `e2e/sky.spec.js`.
   Its pictures are baked from `scripts/sky-art/` into `public/sky/`: after changing them (or the home isle's plots,
-  or cosyKit/cosyModels) run `npm run sky-art` (~1 min) and commit. Finely sculpted heroes (`TRACED` in `scripts/sky-art/traced/heroes.mjs`, so far Gwen) are drawn apart from the rest: after changing one run `node scripts/sky-art/traced/trace.mjs gwen` (~15 min; set `TRACE_WORK` to an empty folder, as finished pictures are kept), then `node scripts/sky-art/traced/heroes.mjs`.
+  or cosyKit/cosyModels) run `npm run sky-art` (~1 min) and commit. The bake only makes what hasn't been painted yet (the ships, clouds, sheep, bear, war hut…).
   Its interface follows the four painted screens in `docs/reference/sky-ui/` and is dressed by `src/skin.css` (after `src/sky.css`): `body.airy` is the pale floating look over your own town, everything else is framed in wood and leather.
   Its pictures are in `src/assets/ui/sky/`: `python3 scripts/sky-art/painted/cut.py [name…]` cuts icons and isles out of those screens, `paint.py` paints wood, leather, paper, skies and the chart, `heroes.py` packs the ten
   painted heroes from `docs/reference/sky-heroes/` (then `node scripts/sky-art/traced/heroes.mjs`), and the `.svg` frames are drawn by hand.
   Buildings and foes painted elsewhere (`docs/reference/sky-renders/building-<id>.webp`, `foe-<id>.webp`; `building-<id>-2.webp` takes over from level 2) replace the baked models: `python3 scripts/sky-art/painted/renders.py [new pictures…]` files and cuts them out (sizes in its tables), then `npm run sky-art`.
+  People, pets, props, shop rooms and trick badges: `python3 scripts/sky-art/painted/folk.py [new pictures…]` (`hero-…` for a painted back, `folk-…`, `set-…`, `rooms-…`, `parts-…`). It bends each hero's one picture into its walking, striking and cheering poses.
   Isles too (`isle-<id>.webp`, and `won-<id>.webp` once they're yours): `python3 scripts/sky-art/painted/isles.py [new pictures…]` takes each apart and rebuilds it with clear, flat ground (what goes where is in `isles_plan.py`; `+isle-home` previews one to `/tmp`), and makes the sky chart's pictures. The clay icons still in use come from `scripts/sky-art/traced/ui.mjs` into `src/assets/ui/soft/`.
   Keep its modules loadable without a bundler (no
   `import.meta.glob`, no CSS imports). See "Sky Isles" in ARCHITECTURE.md.

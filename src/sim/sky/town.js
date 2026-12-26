@@ -16,8 +16,8 @@ export const PARTS = {
   works: { forge: 'Forge', kitchen: 'Oven', curio: 'Workbench', apothecary: 'Cauldron', text: 'Better goods, and more of them' },
   counter: { forge: 'Counter', kitchen: 'Counter', curio: 'Counter', apothecary: 'Counter', text: 'A bigger till, and better prices' },
   window: { forge: 'On show', kitchen: 'Cake stand', curio: 'Window', apothecary: 'Window', text: 'More visitors come to look' },
-  bench: { forge: 'Whetstone', kitchen: 'Tables', curio: 'Polishing wheel', apothecary: 'Herb rack', text: 'Everything made here is better' },
-  store: { forge: 'Store', kitchen: 'Larder', curio: 'Shelves', apothecary: 'Cellar', text: 'Room for more stock' },
+  bench: { forge: 'Anvil', kitchen: 'Tables', curio: 'Thinking sofa', apothecary: 'Herb rack', text: 'Everything made here is better' },
+  store: { forge: 'Tool rack', kitchen: 'Larder', curio: 'Shelves', apothecary: 'Cellar', text: 'Room for more stock' },
   sign: { forge: 'Sign', kitchen: 'Sign', curio: 'Sign', apothecary: 'Sign', text: 'Adds to your renown' },
 };
 /** What a hero's like behind the counter: more people through the door (`draw`), or more from each (`price`). */

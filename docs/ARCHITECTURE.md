@@ -430,7 +430,10 @@ Gwen and the interface are made of soft shapes melted together (`sdf.js`) and th
 `addRenders` in `scripts/sky-art/traced/heroes.mjs` puts those in `sky.json`, and the bake leaves out the models they replace. Nine buildings have a plain picture for level 1 and a grander one for 2 and 3; for the rest, one serves all three levels of a
 building, a little bigger each time. `sky.json` also has `smoke`: where each chimney is, for the puffs `SkyView._smoke` draws.
 
+**Painted people and rooms.** `folk.py` (same folder) makes the heroes' poses by bending the pictures in `docs/reference/sky-heroes/` about their feet (`poses`): a lifted foot, a lean back, a lunge.
+Gwen and Vexa have painted backs; the rest are seen from the front whichever way they go. It also cuts out visitors, pets and props, and the shops' insides: three rooms each (`room-<shop>-<n>`, picked by
+how much has been built: `roomOf` in `pages.js`) and a picture of each part (`part-<shop>-<part>`). `sky.json` has `rooms`: where labels and people go in each room. Fine gear no longer changes a hero's look.
+
 **Painted isles.** `isles.py` (same folder) does the ground. A painted isle has its ship or trees where heroes fight, so it keeps the painting's rock and turf lip, bent to the
 round edge the game counts on, makes flat ground in the same colours with paths and plots where `SKY.home` has them, and stands the cut-out scenery round the back.
-`isles_plan.py` has the cut-outs and where they stand. It writes `isles.json` (each sheet with its group) and the `chart-…` pictures. The goblin boss's isle and
-home in autumn are made out of the other paintings, and Crystal Isle's landmark is still a baked model, till they have their own.
+`isles_plan.py` has the cut-outs and where they stand. It writes `isles.json` (each sheet with its group) and the `chart-…` pictures. Home in autumn is made out of the summer one, and Crystal Isle's landmark is still a baked model, till they have their own.

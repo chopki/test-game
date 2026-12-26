@@ -11,8 +11,8 @@ import { FRIENDS } from '../sim/sky/tales.js';
 import { buyBox, buyCurio, buyFind, canFill, chipIn, collect, collectAll, fillOrder, improve, mind, specialise, swap, tier, tillReady, upgradable } from '../sim/sky/town.js';
 import { onPress } from '../ui/press.js';
 import { STOPS } from '../sim/sky/tour.js';
-import { icon, paint, portrait, season, spell as spellArt } from './art.js';
-import { COIN, COLOUR, TRICK_ART, bar, btn, esc, face, glyph, gold, img, prize, span, thumb } from './bits.js';
+import { icon, paint, portrait, season, trick } from './art.js';
+import { COIN, COLOUR, bar, btn, esc, face, glyph, gold, img, prize, span, thumb } from './bits.js';
 import { PLAY, Stage } from './games.js';
 import { barPage, bookPage, chartPage, chartTap, drawChart, drawShop, nextHero, nextShop, shopPage } from './pages.js';
 import { SHEETS, prepDock } from './sheets.js';
@@ -668,7 +668,7 @@ export class SkyHud {
     const isle = w.scene === 'isle', list = w.heroes.filter((h) => (isle ? ['isle', 'ship'].includes(h.at) : h.at === 'home'));
     const faces = list.map((h) => {
       const know = knowsTrick(h), wait = know ? h.wait4 / trickWait(w, h) : 0, ready = know && w.trickReady(h);
-      return `<button type="button" class="pf ${h.alive ? '' : 'fallen'} ${ready ? 'ready' : ''}" data-act="trick" data-id="${h.id}" style="--guild:${COLOUR[h.id]};--hp:${(h.hp / h.maxHp).toFixed(2)};--wait:${wait.toFixed(2)}" aria-label="${esc(h.name)}${ready ? `: use ${esc(CAST[h.id].trick[0])}` : ''}"><span><img src="${portrait(h.id)}" alt="" draggable="false" /><u></u></span>${know ? `<img class="pt" src="${spellArt(TRICK_ART[h.id])}" alt="" draggable="false" />` : ''}</button>`;
+      return `<button type="button" class="pf ${h.alive ? '' : 'fallen'} ${ready ? 'ready' : ''}" data-act="trick" data-id="${h.id}" style="--guild:${COLOUR[h.id]};--hp:${(h.hp / h.maxHp).toFixed(2)};--wait:${wait.toFixed(2)}" aria-label="${esc(h.name)}${ready ? `: use ${esc(CAST[h.id].trick[0])}` : ''}"><span><img src="${portrait(h.id)}" alt="" draggable="false" /><u></u></span>${know ? `<img class="pt" src="${trick(h.id)}" alt="" draggable="false" />` : ''}</button>`;
     }).join('');
     const tool = (act, id, pic, name, on = false, n = '') => `<button type="button" class="tl ${on ? 'on' : ''}" data-act="${act}" data-id="${id}">${n ? `<q>${n}</q>` : ''}<img src="${icon(pic)}" alt="" draggable="false" />${name}</button>`;
     const potions = Object.values(w.potions).reduce((n, q) => n + q, 0);

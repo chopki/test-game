@@ -562,7 +562,7 @@ export class SkyView {
     if (!h.alive) {
       // Down, but not out: they'll be carried home.
       this.shadow(px, py0, 0.4);
-      this.sprite(`${h.id}${this._fine(h) ? '-fine' : ''}-front-idle`, px - 0.45 * this.scale, py0, { rot: 1.45, alpha: 0.85 });
+      this.sprite(`${h.id}-front-idle`, px - 0.45 * this.scale, py0, { rot: 1.45, alpha: 0.85 });
       return;
     }
     if (this.selected === h.id) this._ring(px, py0, 0.5, '#fff2b8');
@@ -576,13 +576,8 @@ export class SkyView {
     const hop = h.moving ? abs(sin(this.t * 5.2 * PI)) * 0.05 * s : pose === 'cheer' ? abs(sin(this.t * 7)) * 0.16 * s : 0;
     const lunge = strike && h.def.range < 2 ? sin((h.swing / 0.42) * PI) * 0.2 * s * h.face : 0;
     const flip = h.spin > 0 ? sin(this.t * 34) > 0 : h.face < 0;
-    const look = `${h.id}${this._fine(h) ? '-fine' : ''}-${side}-${h.spin > 0 ? 'hit2' : pose}`;
+    const look = `${h.id}-${side}-${h.spin > 0 ? 'hit2' : pose}`;
     this.sprite(look, px + lunge, py0 - hop, { flip, sy: h.moving || strike ? 1 : 1 + 0.012 * sin(this.t * 2.4 + h.id.length * 2), tint: h.hurt < 0.12 ? 0.5 : 0 });
-  }
-
-  /** Is this hero in fine gear (and are the pictures of it in)? */
-  _fine(h) {
-    return Math.max(h.gear.weapon, h.gear.armour) > 1 && this.art.has(`${h.id}-fine-front-idle`);
   }
 
   /** Little wooden folk hop as they walk, and lunge as they strike. */
@@ -659,7 +654,7 @@ export class SkyView {
     const deck = py + 0.27 * k * CT * this.scale;
     const place = (i) => px + s.heading * (-1.35 + i * 0.42) * k * this.scale;
     this.sprite('captain', px - s.heading * 1.85 * k * this.scale, deck - 0.1 * this.scale, { flip, size: k });
-    aboard(w).forEach((h, i) => this.sprite(`${h.id}${this._fine(h) ? '-fine' : ''}-front-idle`, place(i * 1.25), deck + ((i % 2) * 0.12 - 0.02) * this.scale, { flip: i % 3 === 1 ? !flip : flip, size: k * 0.95 }));
+    aboard(w).forEach((h, i) => this.sprite(`${h.id}-front-idle`, place(i * 1.25), deck + ((i % 2) * 0.12 - 0.02) * this.scale, { flip: i % 3 === 1 ? !flip : flip, size: k * 0.95 }));
     this.sprite('ship-side', px, py, { flip, size: k, rot: tilt });
   }
 

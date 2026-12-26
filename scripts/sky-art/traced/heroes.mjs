@@ -22,8 +22,11 @@ function addPainted(atlas, out) {
 const RENDERS = existsSync(`${PAINTED}renders.json`) ? JSON.parse(readFileSync(`${PAINTED}renders.json`, 'utf8')) : { sheets: {}, smoke: {} };
 // Isles taken apart and put together by painted/isles.py: a list of sheets, each with its group.
 const ISLES = existsSync(`${PAINTED}isles.json`) ? JSON.parse(readFileSync(`${PAINTED}isles.json`, 'utf8')) : {};
+// Everyone who walks about, what they find, and the insides of the shops: painted/folk.py.
+const FOLK = existsSync(`${PAINTED}folk.json`) ? JSON.parse(readFileSync(`${PAINTED}folk.json`, 'utf8')) : { sheets: {}, rooms: {} };
+Object.assign(ISLES, FOLK.sheets);
 const rendered = new Set([...Object.values(RENDERS.sheets), ...Object.values(ISLES).map((s) => s.sprites)].flatMap((s) => Object.keys(s)));
-export const isRendered = (id) => rendered.has(id);
+export const isRendered = (id) => rendered.has(id) || id.startsWith('in-') || id.includes('-fine-');
 function addRenders(atlas, out) {
   for (const [sheet, sprites] of Object.entries(RENDERS.sheets)) {
     const name = `renders-${sheet.replace('+', '-')}`, dayOnly = sheet.includes('-day');
@@ -41,6 +44,7 @@ function addRenders(atlas, out) {
     for (const t of dayOnly ? ['day'] : ['day', 'night']) copyFileSync(`${PAINTED}${name}-${t}.webp`, `${out}${name}-${t}.webp`);
   }
   atlas.smoke = RENDERS.smoke;
+  atlas.rooms = FOLK.rooms;
 }
 
 /** Puts their sheets into `out` (public/sky/) and their places into the atlas. */

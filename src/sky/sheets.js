@@ -8,7 +8,7 @@ import { bounty, captainOf, daysOff, planOf, trapsFor } from '../sim/sky/raids.j
 import { canChoose } from '../sim/sky/stats.js';
 import { TREASURES, VISITORS } from '../sim/sky/tales.js';
 import { BOX, SHOPS, backRoom, canFill, findOf, inTills, merchantFriend, minding, partCost, stockMost, tier, tillMost, upgradable, rivalSold } from '../sim/sky/town.js';
-import { portrait, spell as spellArt } from './art.js';
+import { paint, portrait } from './art.js';
 import { COIN, bar, btn, cost, esc, face, glyph, gold, head, img, isleArt, mark, pips, prize, row, skulls, span, tabs, purse, sign, steps, thumb } from './bits.js';
 import { icon } from './art.js';
 
@@ -130,7 +130,7 @@ export const SHEETS = {
   magic(hud, w) {
     const v = hud.game.view, list = Object.entries(SKY.potions.list).filter(([k]) => w.potions[k]);
     return `${head('Magic', `<small>${v.aim ? 'Tap where it should land' : 'Potions work at once'}</small>`)}<div class="sk-kinds">
-      ${w.canCast() ? Object.entries(SKY.spells).map(([k, d]) => { const wait = Math.ceil(w.spells[k]); return `<button type="button" class="${v.aim === k ? 'on' : ''}" data-act="spell" data-id="${k}" ${wait ? 'disabled' : ''}><img src="${spellArt(d.icon)}" alt="" /><b>${d.name}</b><small>${wait ? `${wait} s` : 'Ready'}</small></button>`; }).join('') : ''}
+      ${w.canCast() ? Object.entries(SKY.spells).map(([k, d]) => { const wait = Math.ceil(w.spells[k]); return `<button type="button" class="${v.aim === k ? 'on' : ''}" data-act="spell" data-id="${k}" ${wait ? 'disabled' : ''}><img src="${paint(`spell-${k}`)}" alt="" /><b>${d.name}</b><small>${wait ? `${wait} s` : 'Ready'}</small></button>`; }).join('') : ''}
       ${list.map(([k, d]) => `<button type="button" data-act="drink" data-id="${k}">${bottle(k)}<b>${esc(d.name)}</b><small>×${w.potions[k]}</small></button>`).join('')}</div>${list.length || w.canCast() ? '' : '<p class="sk-note">No spells and no potions. A Wizards’ Tower or an Apothecary would see to that.</p>'}`;
   },
 };

@@ -6,6 +6,8 @@ const PAINTED = new Set(['coin', 'timber', 'crystal', 'star', 'build', 'shops', 
 /** An icon: painted where there is one, or else one of the clay ones sculpted in scripts/sky-art/traced/ui.js. */
 export const icon = (id) => (PAINTED.has(id) ? paint(id) : softUrl(`so-${id}`));
 export const spell = (id) => new URL(`../assets/ui/spells/${id}.webp`, import.meta.url).href;
+/** The badge of a hero's trick. */
+export const trick = (id) => paint(`trick-${id}`);
 /** A hero's face. */
 export const portrait = (id) => paint(`face-${id}`);
 
@@ -20,7 +22,7 @@ export const season = (d = new Date()) => wear.season ?? ['-winter', '-winter', 
 class Atlas {
   constructor(base, atlas) {
     this.base = base;
-    Object.assign(this, { pages: atlas.pages, groups: atlas.groups, dayOnly: atlas.dayOnly, sprites: atlas.sprites, smoke: atlas.smoke ?? {}, widths: {} });
+    Object.assign(this, { pages: atlas.pages, groups: atlas.groups, dayOnly: atlas.dayOnly, sprites: atlas.sprites, smoke: atlas.smoke ?? {}, rooms: atlas.rooms ?? {}, widths: {} });
     this.day = atlas.pages.map(() => null);
     this.night = atlas.pages.map(() => null);
     this.asked = new Set();

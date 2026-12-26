@@ -37,22 +37,23 @@ export function barPage(hud) {
 }
 
 // ---------------------------------------------------------------- a shop, opened up
-/** Where each part's label sits: how far across, and how high (in the pictures' own units), on one storey and on two. */
-const AT = { works: [-1.75, 1.98], counter: [1.62, 1.98], bench: [-1.6, 4.45], store: [1.72, 4.45], sign: [-0.75, 6.35], window: [-1.6, -0.62] };
-const ONE = { bench: [-1.55, 5.15], store: [1.5, 5.15], sign: [-0.75, 3.85] };
 export function shopPage(hud, w) {
   const b = w.building(hud.page.id)[0];
   if (!b) return null;
-  const s = b.shop, on = hud.page.part ?? 'works', two = s.parts.bench + s.parts.store > 0, best = spec(b);
+  const s = b.shop, on = hud.page.part ?? 'works', best = spec(b);
+  const canBetter = (p) => { const c = partCost(b, p); return c && c.need <= w.hall.level && w.canPay(c); };
+  // In the room, a pin on each part: its level, or a ! if it could be better. Its name shows on the one that's chosen.
   const label = (p) => {
-    const l = s.parts[p], c = partCost(b, p), can = c && c.need <= w.hall.level && w.canPay(c), [x, y] = (!two && ONE[p]) || AT[p];
-    return `<button type="button" class="pg-part ${p === on ? 'sel' : ''} ${l ? '' : 'none'}" data-act="part" data-id="${p}" data-x="${x}" data-y="${y}"><span>${can ? mark() : ''}${l ? '' : '+ '}${PARTS[p][b.type]}</span>${l ? pips(l) : ''}</button>`;
+    const l = s.parts[p], name = PARTS[p][b.type];
+    return `<button type="button" class="pg-part ${p === on ? 'sel' : ''} ${l ? '' : 'none'} ${canBetter(p) ? 'can' : ''}" data-act="part" data-id="${p}" aria-label="${esc(name)}${l ? `, level ${l}` : ', not built yet'}"><i>${l || '+'}</i>${p === on ? `<b>${name}</b>` : ''}</button>`;
   };
+  // Under it, all its furniture in a row.
+  const pieces = `<div class="pg-pieces">${SKY.shops.parts.map((p) => `<button type="button" class="${p === on ? 'on' : ''} ${s.parts[p] ? '' : 'none'}" data-act="part" data-id="${p}">${canBetter(p) ? mark() : ''}<img src="${hud.art.picture(`part-${b.type}-${p}`, 120, 104)}" alt="" draggable="false" /><b>${PARTS[p][b.type]}</b>${s.parts[p] ? pips(s.parts[p]) : '<small>New</small>'}</button>`).join('')}</div>`;
   const tab = hud.page.tab ?? 'part';
   return `<div class="pg-shop">${top(esc(b.def.name), best ? `Speciality: ${esc(best.name.toLowerCase())}` : s.parts.works > 1 ? 'Growing nicely' : 'Just opened', { next: w.buildings.filter((q) => q.shop).length > 1 })}
     <div class="pg-house" id="pg-house"><canvas id="pg-canvas"></canvas>${SKY.shops.parts.map(label).join('')}</div>
     <div class="pg-till"><button type="button" data-act="till" data-id="${b.id}" ${s.till >= 1 ? '' : 'disabled'}>${gold(24)}<span><b>Till ${Math.floor(s.till)} of ${tillMost(w, b)}</b>${bar(s.till / tillMost(w, b))}</span></button><span>${s.stock} of ${stockMost(b)} in stock<br /><b>${gold(15)} ${price(b).toFixed(0)} each</b></span></div>
-    <div class="pg-tray">${tabs([['part', 'Upgrade'], ['goods', { forge: 'Gear', kitchen: 'Meals', curio: 'Keepsakes', apothecary: 'Potions' }[b.type]], ['counter', 'Counter']], tab)}<div class="pg-scroll">${tab === 'goods' ? GOODS[b.type](hud, w, b) : tab === 'counter' ? counterTab(hud, w, b) : partTab(w, b, on)}</div></div></div>`;
+    <div class="pg-tray">${tabs([['part', 'Upgrade'], ['goods', { forge: 'Gear', kitchen: 'Meals', curio: 'Keepsakes', apothecary: 'Potions' }[b.type]], ['counter', 'Counter']], tab)}<div class="pg-scroll">${tab === 'goods' ? GOODS[b.type](hud, w, b) : tab === 'counter' ? counterTab(hud, w, b) : pieces + partTab(w, b, on)}</div></div></div>`;
 }
 function partTab(w, b, p) {
   const l = b.shop.parts[p], c = partCost(b, p), S = SKY.shops, name = PARTS[p][b.type];
@@ -83,9 +84,9 @@ const GOODS = {
 export function drawShop(hud, w, t) {
   const box = document.getElementById('pg-house'), c = document.getElementById('pg-canvas'), b = w.building(hud.page.id)[0];
   if (!box || !c || !b) return;
-  const W = box.clientWidth, H = box.clientHeight, d = min(2, window.devicePixelRatio || 1), { parts } = b.shop, two = parts.bench + parts.store > 0;
+  const W = box.clientWidth, H = box.clientHeight, d = min(2, window.devicePixelRatio || 1), { parts } = b.shop;
   if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) Object.assign(c, { width: Math.round(W * d), height: Math.round(H * d) });
-  const g = c.getContext('2d'), k = min(W / 6.35, H / 7.9), ox = W / 2, oy = H - max(0.95 * k, 34);
+  const g = c.getContext('2d'), shape = hud.art.sprites[`room-${b.type}-${roomOf(parts)}`], k = min(W / 6.1, (H - 10) / (shape[4] / shape[7] + 0.7)), ox = W / 2, oy = H - max(0.95 * k, 34);
   g.setTransform(d, 0, 0, d, 0, 0);
   const sky = g.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, '#6fb0c4');
@@ -109,35 +110,34 @@ export function drawShop(hud, w, t) {
     g.drawImage(art.day[page], x, y, sw, sh, -ax * q, -ay * q, sw * q, sh * q);
     g.restore();
   };
-  const C = cos(0.17), S = sin(0.17), at = (x, y, z) => [x, y * C - z * S], up = SKY_UP;
-  const who = (id, x, y, z, pose = 'idle', flip = false, size = 1.12) => put(`${id}-front-${pose}`, ...at(x, y, z), size, flip);
-  const beat = Math.floor(t * 1.6) % 2;
-  put(`in-${b.type}-shell-${two ? 2 : 1}`);
-  if (parts.store) put(`in-${b.type}-store-${parts.store}`);
-  if (parts.bench) put(`in-${b.type}-bench-${parts.bench}`);
-  put(`in-${b.type}-works-${parts.works}`);
-  // Whoever's in: a friend at the works, the keeper at the counter, someone upstairs, customers.
-  const home = w.heroes.filter((h) => h.at === 'home' && h.id !== b.shop.keeper), day = w.day + b.type.length, host = home.length ? home[day % home.length] : null, other = home.length > 1 ? home[(day + 1) % home.length] : null;
-  if (host) who(host.id, -1.15, 0, 0.35, b.type === 'forge' ? (beat ? 'hit1' : 'hit2') : beat && Math.floor(t / 3) % 3 === 0 ? 'cheer' : 'idle');
-  if (b.shop.keeper) who(b.shop.keeper, 1.5, 0, -0.45, Math.floor(t) % 5 === 0 ? 'cheer' : 'idle');
-  put(`in-${b.type}-counter-${parts.counter}`);
-  if (two && other) who(other.id, 0.55, up, 0.3, Math.floor(t / 2) % 4 === 0 ? 'cheer' : 'idle', true);
+  const who = (id, x, y, pose = 'idle', flip = false, size = 1) => put(`${id}-front-${pose}`, x, y, size, flip);
+  const beat = Math.floor(t * 1.6) % 2, n = roomOf(parts), room = art.rooms[`${b.type}-${n}`], base = -0.3;
+  const spot = (i) => [room[i][0], room[i][1] + base];
+  put(`room-${b.type}-${n}`, 0, base);
+  // Whoever's in: a friend at the works, and the keeper by the counter.
+  const home = w.heroes.filter((h) => h.at === 'home' && h.id !== b.shop.keeper), day = w.day + b.type.length, host = home.length ? home[day % home.length] : null;
+  if (host) who(host.id, ...spot('host'), b.type === 'forge' ? (beat ? 'hit1' : 'hit2') : beat && Math.floor(t / 3) % 3 === 0 ? 'cheer' : 'idle', room.host[0] > 0.3);
+  if (b.shop.keeper) who(b.shop.keeper, ...spot('keeper'), Math.floor(t) % 5 === 0 ? 'cheer' : 'idle', room.keeper[0] > 0.6);
+  // Out in front: the sign on one side and the window on the other, and people coming to look.
+  if (parts.sign) put(`part-${b.type}-sign`, -2.35, -0.25, 0.85 + 0.12 * parts.sign);
+  if (parts.window) put(`part-${b.type}-window`, 2.3, -0.3, 0.82 + 0.12 * parts.window);
   const kinds = tier(w).who, crowd = min(3, 1 + parts.window);
   for (let i = 0; i < crowd; i++) {
     const p = ((t * 0.06 + i / crowd) % 1), look = { fisher: 'villager', traveller: 'porter' }[kinds[(day + i) % kinds.length]] ?? kinds[(day + i) % kinds.length];
     // In from the right, a look round, and out again.
-    const x = p < 0.3 ? 3.9 - (p / 0.3) * (3.0 - i * 0.55) : p < 0.72 ? 0.9 + i * 0.55 : 0.9 + i * 0.55 + ((p - 0.72) / 0.28) * (3.0 - i * 0.55), going = p >= 0.3 && p < 0.72;
-    put(`${look}-${going ? 'back' : 'front'}`, ...at(x, going ? 0 : 0.05 * Math.abs(sin(t * 9 + i)), going ? 1.0 : 1.7), 1.25, p < 0.3);
+    const stop = 0.75 + i * 0.55, x = p < 0.3 ? 3.9 - (p / 0.3) * (3.9 - stop) : p < 0.72 ? stop : stop + ((p - 0.72) / 0.28) * (3.9 - stop), going = p >= 0.3 && p < 0.72;
+    put(`${look}-${going ? 'back' : 'front'}`, x, -0.52 + (going ? 0 : 0.05 * Math.abs(sin(t * 9 + i))), 1, p < 0.3);
   }
-  if (parts.window) put(`in-${b.type}-window-${parts.window}`);
-  if (parts.sign) put(`in-${b.type}-sign-${parts.sign}`, 0, two ? 0 : -SKY_UP * C);
   for (const el of box.querySelectorAll('.pg-part')) {
-    const w2 = el.offsetWidth / 2, x = ox + Number(el.dataset.x) * k, y = oy - Number(el.dataset.y) * k * C;
+    const w2 = el.offsetWidth / 2, x = ox + (room[el.dataset.id]?.[0] ?? OUTSIDE[el.dataset.id][0]) * k, y = oy - (room[el.dataset.id] ? room[el.dataset.id][1] + base : OUTSIDE[el.dataset.id][1]) * k;
     el.style.left = `${min(W - w2 - 4, max(w2 + 4, x))}px`;
     el.style.top = `${max(36, min(H - 20, y))}px`;
   }
 }
-const SKY_UP = 2.47;
+/** Where the labels go of what's out in front (the rest are in the sheet: art.rooms). */
+const OUTSIDE = { sign: [-2.35, 0.35], window: [2.3, 0.35] };
+/** Which of the three rooms a shop has: a bigger one once there's something in it, and the grandest when it's nearly all there. */
+const roomOf = (parts) => { const n = Object.values(parts).reduce((q, l) => q + l, 0); return n >= 11 ? 3 : n >= 5 ? 2 : 1; };
 
 // ---------------------------------------------------------------- a hero's page in the book
 export function bookPage(hud, w) {

@@ -102,7 +102,7 @@ test('Sky Isles: building a shop, and seeing off a raid', async ({ page }) => {
   // Inside, make something better.
   await page.locator('#dock-shops').click();
   await page.locator('#sk-body [data-act=shop][data-id=forge]').click();
-  await page.locator('#sk-page [data-act=part][data-id=window]').click();
+  await page.locator('#sk-page .pg-pieces [data-id=window]').click();
   await page.locator('#sk-page [data-act=improve]').click();
   await page.waitForFunction(() => window.sky.world.building('forge')[0].shop.parts.window === 1);
   await page.locator('#sk-page [data-act=closepage]').click();
@@ -249,5 +249,20 @@ test('Sky Isles: the tour goes everywhere, and back to your own game as you left
   await page.locator('#tour [data-act="endtour"]').click();
   await expect(page.locator('#sk-tour')).toBeHidden();
   expect(await world(page, () => [window.sky.world.gold, window.sky.world.heroes.length])).toEqual([1234, 1]);
+  expect(errors).toEqual([]);
+});
+
+test('Sky Isles: a shop shows its room, and any part of it can be chosen', async ({ page }) => {
+  const errors = await open(page);
+  await world(page, () => window.sky.tour('summer'));
+  await page.waitForTimeout(400);
+  for (const id of ['forge', 'kitchen', 'curio', 'apothecary']) {
+    await page.evaluate((k) => window.sky.hud._open({ kind: 'shop', id: k, tab: 'part' }), id);
+    await expect(page.locator('.pg-pieces button')).toHaveCount(6);
+    await page.locator('.pg-pieces [data-id="store"]').click();
+    await expect(page.locator('.pg-about h3')).toContainText(await page.locator('.pg-pieces [data-id="store"] b').innerText());
+    await page.waitForFunction((k) => window.sky.art.has(`room-${k}-3`), id);
+    expect(await page.locator('#pg-house .pg-part').evaluateAll((l) => l.every((b) => { const r = b.getBoundingClientRect(), h = b.parentElement.getBoundingClientRect(); return r.left >= h.left && r.right <= h.right && r.top >= h.top && r.bottom <= h.bottom + 1; }))).toBe(true);
+  }
   expect(errors).toEqual([]);
 });

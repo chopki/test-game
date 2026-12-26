@@ -6,7 +6,6 @@ export const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&am
 export const span = (m) => (m < 1 ? 'a moment' : m < 60 ? `${Math.ceil(m)} min` : m < 1440 ? `${Math.floor(m / 60)} h${Math.round(m % 60) ? ` ${Math.round(m % 60)} min` : ''}` : `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`);
 export const pct = (v) => `${Math.round(v * 100)}%`;
 export const COLOUR = { osric: '#c04a39', gwen: '#5b9140', pip: '#6c5a94', amity: '#d8b25c', merrick: '#c98a2c', bjorn: '#a5603a', rowan: '#64804a', caspian: '#3f6fae', vexa: '#5b4a80', nib: '#7f9a48' };
-export const TRICK_ART = { osric: 'sp-call-to-arms', gwen: 'sp-rain-of-arrows', pip: 'sp-reveal', amity: 'sp-sanctuary', merrick: 'sp-lightning', bjorn: 'sp-rage', rowan: 'sp-resurrect', caspian: 'sp-royal-decree', vexa: 'sp-rain-of-arrows', nib: 'sp-bless' };
 
 export const img = (src, size = 20, cls = '') => `<img class="${cls}" src="${src}" style="width:${size}px;height:${size}px;object-fit:contain" alt="" draggable="false" />`;
 /** A small clay sign, in a line of words or on its own. */
