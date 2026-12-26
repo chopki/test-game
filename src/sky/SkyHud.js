@@ -299,7 +299,7 @@ export class SkyHud {
     if (w.phase === 'evening') return w.evening.games.length > w.evening.played.length ? 'Tap a red dice for a game' : 'A quiet evening';
     if (w.raid?.here) return `${captainOf(w.raid).name} is at the door`;
     const s = w.goal;
-    return s ? [s.goal, s.why, SKY.isles.some((i) => i.id === s.id && s.id !== 'crown') ? paint(`chart-${s.id}`) : s.to === 'sail' ? paint('chart-ship') : icon({ hall: 'build', build: 'build', shops: 'shops', heroes: 'heroes', orders: 'orders' }[s.to] ?? 'chart')] : 'The skies are yours. See what drifts by';
+    return s ? [s.goal, s.why, SKY.isles.some((i) => i.id === s.id) ? paint(`chart-${s.id}`) : s.to === 'sail' ? paint('chart-ship') : icon({ hall: 'build', build: 'build', shops: 'shops', heroes: 'heroes', orders: 'orders' }[s.to] ?? 'chart')] : 'The skies are yours. See what drifts by';
   }
 
   /** A tap on it goes to wherever the goal is. */

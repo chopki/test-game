@@ -1,0 +1,563 @@
+{
+ "isle-home": {
+  "group": "season",
+  "dayOnly": false,
+  "sprites": {
+   "isle-home": [
+    0,
+    0,
+    1326,
+    1246,
+    656.0,
+    513.0,
+    100
+   ]
+  }
+ },
+ "isle-home-autumn": {
+  "group": "season",
+  "dayOnly": false,
+  "sprites": {
+   "isle-home-autumn": [
+    0,
+    0,
+    1326,
+    1246,
+    656.0,
+    513.0,
+    100
+   ]
+  }
+ },
+ "isle-home-winter": {
+  "group": "season",
+  "dayOnly": false,
+  "sprites": {
+   "isle-home-winter": [
+    0,
+    0,
+    1304,
+    1201,
+    652.0,
+    480.0,
+    100
+   ]
+  }
+ },
+ "isle-goblin": {
+  "group": "own",
+  "dayOnly": true,
+  "sprites": {
+   "isle-goblin": [
+    0,
+    0,
+    1146,
+    1233,
+    574.0,
+    593.0,
+    100
+   ]
+  }
+ },
+ "isle-crystal": {
+  "group": "own",
+  "dayOnly": true,
+  "sprites": {
+   "isle-crystal": [
+    0,
+    0,
+    1145,
+    1183,
+    572.0,
+    421.0,
+    100
+   ]
+  }
+ },
+ "isle-frost": {
+  "group": "own",
+  "dayOnly": true,
+  "sprites": {
+   "isle-frost": [
+    0,
+    0,
+    1160,
+    1163,
+    578.0,
+    547.0,
+    100
+   ]
+  }
+ },
+ "isle-dragon": {
+  "group": "own",
+  "dayOnly": true,
+  "sprites": {
+   "isle-dragon": [
+    0,
+    0,
+    1169,
+    1439,
+    597.0,
+    675.0,
+    100
+   ]
+  }
+ },
+ "isle-library": {
+  "group": "own",
+  "dayOnly": true,
+  "sprites": {
+   "isle-library": [
+    0,
+    0,
+    1147,
+    1242,
+    573.0,
+    649.0,
+    100
+   ]
+  }
+ },
+ "isle-wreck": {
+  "group": "own",
+  "dayOnly": true,
+  "sprites": {
+   "isle-wreck": [
+    0,
+    0,
+    1141,
+    1490,
+    571.0,
+    782.0,
+    100
+   ]
+  }
+ },
+ "isle-crown": {
+  "group": "own",
+  "dayOnly": true,
+  "sprites": {
+   "isle-crown": [
+    0,
+    0,
+    1233,
+    1417,
+    623.0,
+    720.0,
+    100
+   ]
+  }
+ },
+ "painted-land-crown": {
+  "group": "land-crown",
+  "dayOnly": true,
+  "sprites": {
+   "bit-crown-0": [
+    0,
+    0,
+    709,
+    734,
+    360.0,
+    310.0,
+    100
+   ],
+   "bit-crown-1": [
+    713,
+    0,
+    709,
+    734,
+    349.0,
+    310.0,
+    100
+   ]
+  }
+ },
+ "painted-land-crystal": {
+  "group": "land-crystal",
+  "dayOnly": true,
+  "sprites": {
+   "bit-crystal-0": [
+    699,
+    0,
+    695,
+    757,
+    347.0,
+    293.0,
+    100
+   ],
+   "bit-crystal-1": [
+    0,
+    0,
+    695,
+    784,
+    348.0,
+    320.0,
+    100
+   ]
+  }
+ },
+ "painted-land-dragon": {
+  "group": "land-dragon",
+  "dayOnly": true,
+  "sprites": {
+   "bit-dragon-0": [
+    0,
+    0,
+    693,
+    707,
+    346.0,
+    242.0,
+    100
+   ],
+   "bit-dragon-1": [
+    697,
+    0,
+    693,
+    707,
+    347.0,
+    242.0,
+    100
+   ]
+  }
+ },
+ "painted-land-frost": {
+  "group": "land-frost",
+  "dayOnly": true,
+  "sprites": {
+   "bit-frost-0": [
+    0,
+    0,
+    694,
+    774,
+    347.0,
+    399.0,
+    100
+   ],
+   "bit-frost-1": [
+    698,
+    0,
+    694,
+    771,
+    347.0,
+    396.0,
+    100
+   ]
+  }
+ },
+ "painted-land-goblin": {
+  "group": "land-goblin",
+  "dayOnly": true,
+  "sprites": {
+   "bit-goblin-0": [
+    698,
+    0,
+    694,
+    623,
+    348.0,
+    233.0,
+    100
+   ],
+   "bit-goblin-1": [
+    0,
+    0,
+    694,
+    626,
+    346.0,
+    236.0,
+    100
+   ]
+  }
+ },
+ "painted-land-library": {
+  "group": "land-library",
+  "dayOnly": true,
+  "sprites": {
+   "bit-library-0": [
+    0,
+    0,
+    696,
+    722,
+    348.0,
+    361.0,
+    100
+   ],
+   "bit-library-1": [
+    700,
+    0,
+    696,
+    682,
+    348.0,
+    321.0,
+    100
+   ]
+  }
+ },
+ "painted-land-wreck": {
+  "group": "land-wreck",
+  "dayOnly": true,
+  "sprites": {
+   "bit-wreck-0": [
+    0,
+    0,
+    692,
+    651,
+    346.0,
+    220.0,
+    100
+   ],
+   "bit-wreck-1": [
+    696,
+    0,
+    692,
+    623,
+    346.0,
+    192.0,
+    100
+   ]
+  }
+ },
+ "painted-tows-1": {
+  "group": "isles",
+  "dayOnly": false,
+  "sprites": {
+   "tow-goblin": [
+    705,
+    655,
+    680,
+    523,
+    340.0,
+    156.0,
+    100
+   ],
+   "tow-crystal": [
+    709,
+    0,
+    659,
+    590,
+    327.0,
+    153.0,
+    100
+   ],
+   "tow-frost": [
+    0,
+    0,
+    705,
+    651,
+    352.0,
+    298.0,
+    100
+   ],
+   "tow-dragon": [
+    0,
+    655,
+    701,
+    573,
+    328.0,
+    212.0,
+    100
+   ]
+  }
+ },
+ "painted-tows-2": {
+  "group": "isles",
+  "dayOnly": false,
+  "sprites": {
+   "tow-library": [
+    0,
+    0,
+    683,
+    577,
+    356.0,
+    212.0,
+    100
+   ],
+   "tow-wreck": [
+    687,
+    0,
+    671,
+    564,
+    343.0,
+    186.0,
+    100
+   ],
+   "tow-crown": [
+    0,
+    581,
+    656,
+    530,
+    328.0,
+    155.0,
+    100
+   ]
+  }
+ },
+ "painted-marks": {
+  "group": "isles",
+  "dayOnly": false,
+  "sprites": {
+   "mark-goblin-1": [
+    892,
+    844,
+    200,
+    307,
+    115.0,
+    272.0,
+    100
+   ],
+   "mark-goblin-2": [
+    1272,
+    480,
+    354,
+    344,
+    197.0,
+    297.0,
+    100
+   ],
+   "mark-goblin-3": [
+    1256,
+    0,
+    383,
+    374,
+    208.0,
+    328.0,
+    100
+   ],
+   "mark-frost-1": [
+    1375,
+    844,
+    270,
+    270,
+    124.0,
+    226.0,
+    100
+   ],
+   "mark-frost-2": [
+    1630,
+    480,
+    314,
+    315,
+    144.0,
+    262.0,
+    100
+   ],
+   "mark-frost-3": [
+    409,
+    480,
+    357,
+    356,
+    164.0,
+    297.0,
+    100
+   ],
+   "mark-dragon-1": [
+    1096,
+    844,
+    275,
+    282,
+    127.0,
+    247.0,
+    100
+   ],
+   "mark-dragon-2": [
+    0,
+    844,
+    340,
+    314,
+    174.0,
+    276.0,
+    100
+   ],
+   "mark-dragon-3": [
+    0,
+    480,
+    405,
+    360,
+    194.0,
+    313.0,
+    100
+   ],
+   "mark-library-1": [
+    614,
+    844,
+    274,
+    313,
+    143.0,
+    286.0,
+    100
+   ],
+   "mark-library-2": [
+    770,
+    480,
+    305,
+    356,
+    159.0,
+    320.0,
+    100
+   ],
+   "mark-library-3": [
+    885,
+    0,
+    367,
+    402,
+    188.0,
+    361.0,
+    100
+   ],
+   "mark-wreck-1": [
+    1079,
+    480,
+    189,
+    356,
+    102.0,
+    323.0,
+    100
+   ],
+   "mark-wreck-2": [
+    660,
+    0,
+    221,
+    414,
+    120.0,
+    376.0,
+    100
+   ],
+   "mark-wreck-3": [
+    0,
+    0,
+    255,
+    476,
+    138.0,
+    434.0,
+    100
+   ],
+   "mark-crown-1": [
+    344,
+    844,
+    266,
+    314,
+    133.0,
+    292.0,
+    100
+   ],
+   "mark-crown-2": [
+    1643,
+    0,
+    306,
+    362,
+    153.0,
+    337.0,
+    100
+   ],
+   "mark-crown-3": [
+    259,
+    0,
+    397,
+    427,
+    189.0,
+    381.0,
+    100
+   ]
+  }
+ }
+}

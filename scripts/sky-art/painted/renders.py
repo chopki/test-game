@@ -150,6 +150,8 @@ def main():
     sheets, smoke = {}, {}
     for f in sorted(os.listdir(REF)):
         kind, name = f.rsplit('.', 1)[0].split('-', 1)
+        if kind not in ('building', 'foe'):
+            continue  # (the isles are isles.py's)
         im = cv2.imread(REF + f)
         if kind == 'building':
             widths, foot, puff = BUILDINGS[name]
@@ -197,4 +199,5 @@ def main():
     json.dump({'sheets': places, 'smoke': smoke}, open(PAGES + 'renders.json', 'w'), indent=1)
 
 
-main()
+if __name__ == '__main__':
+    main()

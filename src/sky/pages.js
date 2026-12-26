@@ -9,7 +9,7 @@ import { gearTimes, armour, every, knowsTrick, might, trickWait } from '../sim/s
 import { TREASURES } from '../sim/sky/tales.js';
 import { KEEPERS, PARTS, SHOPS, gearName, inTills, partCost, price, shortBy, spec, stockMost, tier, tillMost, wants } from '../sim/sky/town.js';
 import { icon, paint } from './art.js';
-import { PAINTED, COIN, COLOUR, bar, btn, cost, esc, face, gearColour, glyph, gold, head, img, mark, pct, pips, row, skulls, span, tabs, isleArt, thumb } from './bits.js';
+import { PAINTED, PAINTED_WON, COIN, COLOUR, bar, btn, cost, esc, face, gearColour, glyph, gold, head, img, mark, pct, pips, row, skulls, span, tabs, isleArt, thumb } from './bits.js';
 import { bottle, doing } from './sheets.js';
 
 /** The full-screen pages: the bar where it all begins, a shop opened up like a doll's house, a hero's page in the book, and the sky chart. */
@@ -207,7 +207,7 @@ export function chartPage(hud, w) {
     const c = captainOf(w.raid), p = planOf(w.raid), n = daysOff(w), hero = w.raid.who === 'corsair';
     about = `<div class="sk-top3">${thumb(hud.art, hero ? 'vexa-front-idle' : c.face, 70)}<div><h3>${esc(c.name)}</h3><p>${esc(p.title)}. ${n ? `${n} ${n === 1 ? 'day' : 'days'} off.` : 'Here!'}</p></div></div><p class="sk-note">${esc(p.text)}</p>${btn('prepare', `${n ? 'Go out and meet them now' : 'Face them'} ${COIN.gold}${bounty(w)}`, { cls: 'wax wide', off: w.phase !== 'day' || w.ship.state !== 'berth' })}<p class="sk-note">${n ? 'Going to meet them early earns a bit more. It takes up one of the day’s trips.' : ''}</p>`;
   } else if (!isle) about = '<p class="sk-note">Nothing in reach just now.</p>';
-  else if (isle.state === 'home') about = `<div class="sk-top3">${isleArt(hud, isle.id, 74)}<div><h3>${esc(isle.def.mark.name)}</h3><p>${esc(isle.def.mark.what)}. It’s ours.</p></div></div>${btn('mark', 'Go and see', { id: isle.id, cls: 'wide' })}`;
+  else if (isle.state === 'home') about = `<div class="sk-top3">${isleArt(hud, isle.id, 74, true)}<div><h3>${esc(isle.def.mark.name)}</h3><p>${esc(isle.def.mark.what)}. It’s ours.</p></div></div>${btn('mark', 'Go and see', { id: isle.id, cls: 'wide' })}`;
   else {
     const near = Boolean(w.sight(isle.id)), f = SKY.weather[forecast(w, isle)], see = w.level('watch'), d = isle.def, haul = Object.entries(d.haul ?? {}).map(([k, n]) => `${COIN[k]}${n}`).join(' ');
     about = near ? `<div class="sk-top3">${isleArt(hud, isle.today ? 'today' : isle.drift ? 'drift' : isle.id, 74)}<div><h3>${esc(d.name)} <span class="sk-hard">${skulls(d.skulls)}</span></h3><p>${isle.today ? `The same for everybody, today only. Best score: ${w.today.best || 'none yet'}${w.today.won ? '' : `. First win: ${COIN.gold}${SKY.today.prize.gold} ${COIN.timber}${SKY.today.prize.timber} ${COIN.crystal}${SKY.today.prize.crystal}`}` : d.fair ? 'Nobody fights at a fair. There’s a prize in the big tent.' : isle.drift ? 'Somewhere new every time.' : esc(w.goal?.id === isle.id ? w.goal.why : `Win it, and it’s ours: ${d.mark.what.toLowerCase()}.`)}</p></div></div>
@@ -280,7 +280,7 @@ export function drawChart(hud, w, t) {
     const [x, y0] = s.at, y = y0 + 0.04 * sin(t * 0.8 + x * 3), size = s.id === 'drift' || s.id === 'today' ? 1.35 : 1.75;
     if (s.near || s.won) {
       if (p.id === s.id) halo(X(x), Y(y), u * size * 0.60);
-      if (PAINTED.includes(s.pic)) draw(painting(`chart-${s.pic}`), X(x), Y(y), u * size); else pic(`tow-${s.pic}`, x, y, size);
+      if (PAINTED.includes(s.pic)) draw(painting(`chart-${s.won && PAINTED_WON.includes(s.pic) ? 'won-' : ''}${s.pic}`), X(x), Y(y), u * size); else pic(`tow-${s.pic}`, x, y, size);
       name(s.name, x, y0 + size * 0.60, p.id === s.id || s.won);
       p.spots.push([s.id, X(x), Y(y), u * size * 0.66]);
     } else for (const [a, b, z, i] of [[0, 0, 2.1, 1], [-0.3, 0.3, 1.5, 2], [0.4, 0.26, 1.6, 1]]) draw(painting(`cloud-${i}`), X(x + a + 0.05 * sin(t * 0.3 + x)), Y(y0 + b), u * z, { alpha: 0.95 });

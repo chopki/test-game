@@ -20,13 +20,22 @@ function addPainted(atlas, out) {
 
 /** Buildings and foes that are painted renders now, not models: see scripts/sky-art/painted/renders.py. */
 const RENDERS = existsSync(`${PAINTED}renders.json`) ? JSON.parse(readFileSync(`${PAINTED}renders.json`, 'utf8')) : { sheets: {}, smoke: {} };
-const rendered = new Set(Object.values(RENDERS.sheets).flatMap((s) => Object.keys(s)));
+// Isles taken apart and put together by painted/isles.py: a list of sheets, each with its group.
+const ISLES = existsSync(`${PAINTED}isles.json`) ? JSON.parse(readFileSync(`${PAINTED}isles.json`, 'utf8')) : {};
+const rendered = new Set([...Object.values(RENDERS.sheets), ...Object.values(ISLES).map((s) => s.sprites)].flatMap((s) => Object.keys(s)));
 export const isRendered = (id) => rendered.has(id);
 function addRenders(atlas, out) {
   for (const [sheet, sprites] of Object.entries(RENDERS.sheets)) {
     const name = `renders-${sheet}`, dayOnly = sheet.endsWith('-day');
     let page = atlas.pages.indexOf(name);
     if (page < 0) (page = atlas.pages.push(name) - 1), (atlas.groups[page] = sheet.replace('-day', ''));
+    if (dayOnly && !atlas.dayOnly.includes(name)) atlas.dayOnly.push(name);
+    for (const [id, place] of Object.entries(sprites)) atlas.sprites[id] = [page, ...place];
+    for (const t of dayOnly ? ['day'] : ['day', 'night']) copyFileSync(`${PAINTED}${name}-${t}.webp`, `${out}${name}-${t}.webp`);
+  }
+  for (const [name, { group, dayOnly, sprites }] of Object.entries(ISLES)) {
+    let page = atlas.pages.indexOf(name);
+    if (page < 0) (page = atlas.pages.push(name) - 1), (atlas.groups[page] = group);
     if (dayOnly && !atlas.dayOnly.includes(name)) atlas.dayOnly.push(name);
     for (const [id, place] of Object.entries(sprites)) atlas.sprites[id] = [page, ...place];
     for (const t of dayOnly ? ['day'] : ['day', 'night']) copyFileSync(`${PAINTED}${name}-${t}.webp`, `${out}${name}-${t}.webp`);

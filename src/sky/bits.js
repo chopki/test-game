@@ -40,6 +40,8 @@ export const prize = (p) => ['gold', 'timber', 'crystal'].filter((k) => p[k]).ma
 export const gearColour = ['#8a6a40', '#3d7a2c', '#2f64a0', '#a4431f'];
 export const giftText = (k) => SKY.keepsakes[k].text;
 /** The isles there are paintings of. */
-export const PAINTED = ['goblin', 'crystal', 'frost', 'dragon', 'library', 'wreck', 'drift', 'today'];
+export const PAINTED = ['goblin', 'crystal', 'frost', 'dragon', 'library', 'wreck', 'crown', 'drift', 'today'];
+/** …and of these once they're won, too. */
+export const PAINTED_WON = ['goblin', 'frost', 'dragon', 'library', 'wreck', 'crown'];
 /** An isle's picture for a card: painted, or for the one that isn't, its model. */
-export const isleArt = (hud, id, size) => `<img class="sk-isle" src="${PAINTED.includes(id) ? paint(`chart-${id}`) : hud.art.picture(`tow-${id}`, 160, 160)}" style="width:${size}px;height:${size}px" alt="" draggable="false" />`;
+export const isleArt = (hud, id, size, won) => `<img class="sk-isle" src="${won && PAINTED_WON.includes(id) ? paint(`chart-won-${id}`) : PAINTED.includes(id) ? paint(`chart-${id}`) : hud.art.picture(`tow-${id}`, 160, 160)}" style="width:${size}px;height:${size}px" alt="" draggable="false" />`;

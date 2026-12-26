@@ -203,30 +203,10 @@ def isle(shot, x0, y0, x1, y1, grow=0):
     return refine(big, fg, 6)
 
 
-def home():
-    """The home isle off the first screen, for the chart, without the isles bridged to it."""
-    x0, y0, x1, y1 = 14, 366, 742, 1100
-    im = SHOTS[1][y0:y1, x0:x1]
-    h, w = im.shape[:2]
-    gc = np.full((h, w), cv2.GC_PR_FGD, np.uint8)
-    gc[:6], gc[-6:], gc[:, :4], gc[:, -4:] = (cv2.GC_BGD,) * 4
-    for a, b, c, d in ((0, 790, 128, 1100), (616, 790, 742, 1100), (0, 366, 210, 480), (560, 366, 742, 470), (0, 700, 40, 1100), (720, 740, 742, 1100), (14, 1040, 260, 1100), (450, 1010, 742, 1100)):
-        gc[b - y0:d - y0, max(0, a - x0):c - x0] = cv2.GC_BGD
-    gc[540 - y0:880 - y0, 90 - x0:650 - x0] = cv2.GC_FGD
-    cv2.grabCut(im, gc, None, np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_MASK)
-    fg = np.isin(gc, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
-    fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-    n, lab, stat, _ = cv2.connectedComponentsWithStats(fg)
-    fg = (lab == 1 + int(np.argmax(stat[1:, cv2.CC_STAT_AREA]))).astype(np.uint8)
-    n, lab, stat, _ = cv2.connectedComponentsWithStats(1 - fg)
-    fg[np.isin(lab, [i for i in range(1, n) if stat[i, cv2.CC_STAT_AREA] < 6000])] = 1
-    core = cv2.erode(fg, np.ones((3, 3), np.uint8), iterations=2)
-    return rgba(bleed(im, core), cv2.GaussianBlur(cv2.erode(fg, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 1.2))
-
 
 ISLES = {
-    'chart-wreck': (4, 340, 218, 474, 346), 'chart-dragon': (4, 112, 360, 230, 476), 'chart-crystal': (4, 286, 700, 452, 852), 'chart-library': (4, 540, 246, 686, 402), 'chart-goblin': (4, 166, 552, 284, 664),
-    'chart-frost': (4, 470, 494, 588, 602), 'chart-drift': (4, 582, 652, 678, 738), 'chart-today': (4, 74, 676, 162, 754), 'chart-ship': (4, 426, 410, 498, 474),
+    # (the isles themselves come from isles.py)
+    'chart-drift': (4, 582, 652, 678, 738), 'chart-today': (4, 74, 676, 162, 754), 'chart-ship': (4, 426, 410, 498, 474),
 }
 
 
@@ -270,8 +250,6 @@ if __name__ == '__main__':
     for n, a in TILES.items():
         if not only or n in only:
             save(n, tile(*a), 200)
-    if not only or 'chart-home' in only:
-        save('chart-home', home(), 380)
     if not only or 'slot-blank' in only:
         save('slot-blank', blank(), 200)
     for n, a in WHOLE.items():
