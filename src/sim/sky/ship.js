@@ -1,15 +1,18 @@
 import { SKY } from '../config.js';
+import { layOut, step } from './expedition.js';
 import { walk } from './move.js';
+import { speed } from './stats.js';
 
 /**
- * The ship: she lies at the jetty, takes a crew aboard, flies to an isle, sets them down, and brings them home, with
- * the isle in tow once it's been cleared.
+ * The ship: she lies at the jetty, takes a party aboard and flies off; the scene changes to the isle (an expedition: see expedition.js); she sets
+ * them down, waits, and brings them home, with the isle in tow once it's won.
  *
- * States: berth → boarding → out → landed → gather → home → landing-home → berth.
+ * States: berth → boarding → leaving → [the isle] → arriving → landed → gather → departing → [home] → homeward → unloading → berth.
  */
-export const aboard = (w) => w.heroes.filter((h) => h.alive && h.at === 'ship');
-
-const ISLE_LAND = (w) => { const i = w.isle(w.ship.dest); return { x: i.x + SKY.ship.landing[0], z: i.z + SKY.ship.landing[1] }; };
+export const aboard = (w) => w.heroes.filter((h) => h.at === 'ship');
+/** Where she lies off the landing islet. */
+export const MOORING = [-2.3, SKY.spotRadius + 4.2];
+const LANDING = [-0.9, SKY.spotRadius * 0.72];
 
 /** The ship's call on a hero: walk to her and hop aboard. True while it holds them. */
 export function orders(w, h, dt) {
@@ -18,120 +21,109 @@ export function orders(w, h, dt) {
     h.goal = 'board';
     h.target = null;
     const [px, pz] = SKY.home.pier;
-    // Along the path to the jetty first, then out along it.
-    const lined = Math.abs(h.x - px) < 0.35 || h.z > SKY.home.r * 0.8;
-    if (walk(h, px, lined ? pz : SKY.home.r * 0.72, h.def.speed * 1.2, dt, 0.25) && lined && h.z > pz - 0.4) h.at = 'ship';
+    const lined = Math.abs(h.x - px) < 0.35 || h.z > SKY.home.r * 0.8; // along the path to the jetty first, then out along it
+    if (walk(h, px, lined ? pz : SKY.home.r * 0.72, speed(h) * 1.5, dt, 0.25) && lined && h.z > pz - 0.4) h.at = 'ship';
     return true;
   }
-  if (h.at === s.dest && s.state === 'gather') {
+  if (h.at === 'isle' && s.state === 'gather') {
     h.goal = 'board';
     h.target = null;
-    const l = ISLE_LAND(w);
-    if (walk(h, l.x, l.z + 0.5, h.def.speed * 1.2, dt, 0.3)) h.at = 'ship';
+    if (step(w, h, { x: LANDING[0], z: LANDING[1], node: 0 }, speed(h) * 1.6, dt, true)) h.at = 'ship';
     return true;
   }
   return false;
+}
+
+const ease = (t) => t * t * (3 - 2 * t);
+/** Slide the ship from `a` to `b` as `p` goes 0 → 1. */
+function glide(s, a, b, p) {
+  const k = ease(Math.min(1, Math.max(0, p)));
+  s.x = a[0] + (b[0] - a[0]) * k;
+  s.z = a[1] + (b[1] - a[1]) * k;
+  if (Math.abs(b[0] - a[0]) > 0.5) s.heading = Math.sign(b[0] - a[0]);
 }
 
 export function updateShip(w, dt) {
-  const s = w.ship;
-  const here = aboard(w);
-  s.timer -= dt;
+  const s = w.ship, S = SKY.ship, berth = SKY.home.berth, [ax, az] = S.away;
+  s.t += dt;
+  const to = (state) => ((s.state = state), (s.t = 0));
   if (s.state === 'boarding') {
-    const ready = w.crewReady();
-    if (here.length && (ready.every((h) => h.at === 'ship') || s.timer <= 0)) {
-      s.state = 'out';
-      s.sent = here.length;
-      w.events.emit('sailed', { isle: w.isle(s.dest), crew: here.length });
-    } else if (!ready.length) s.state = 'landing-home';
-  } else if (s.state === 'out') {
-    const i = w.isle(s.dest);
-    if (fly(s, i.x + SKY.ship.berth[0], i.z + SKY.ship.berth[1], SKY.ship.speed, dt)) {
-      s.state = 'landed';
-      s.timer = 0;
-      w.events.emit('arrived', { isle: i });
-    }
+    const crew = w.crewReady();
+    if (crew.length && crew.every((h) => h.at === 'ship')) {
+      to('leaving');
+      w.events.emit('sailed', { isle: s.isle });
+    } else if (!crew.length) to('unloading');
+  } else if (s.state === 'leaving') {
+    glide(s, berth, [berth[0] + ax, berth[1] + az], (s.t / S.leave) ** 1.5);
+    if (s.t < S.leave) return;
+    // Out of the clouds, somewhere else.
+    w.scene = 'isle';
+    w.marks = [];
+    w.foes = [];
+    w.shots = [];
+    w.exp = layOut(w, s.isle);
+    to('arriving');
+    w.events.emit('scene', { scene: 'isle' });
+  } else if (s.state === 'arriving') {
+    glide(s, [MOORING[0] - ax, MOORING[1] + az * 1.4], MOORING, s.t / S.arrive);
+    if (s.t < S.arrive) return;
+    to('landed');
+    s.next = 0;
+    s.heading = 1;
+    w.events.emit('arrived', { isle: s.isle });
   } else if (s.state === 'landed') {
-    const i = w.isle(s.dest);
-    if (i.state !== 'wild') {
-      s.state = 'gather';
-      s.timer = 25;
-    } else if (!here.length && !w.heroes.some((h) => h.alive && h.at === i.id)) {
-      s.state = 'home'; // nobody left: the captain takes her back
-      w.regroup(i);
-      w.events.emit('beaten', { isle: i });
-    } else if (s.sent > 1 && here.length + w.heroes.filter((h) => h.alive && h.at === i.id).length <= s.sent * SKY.ship.giveUp) {
-      w.recall(); // most of them have fallen: the captain calls the rest back
-      w.events.emit('beaten', { isle: i });
-    } else if (s.timer <= 0) {
-      const next = here.find((h) => h.hp >= h.maxHp * SKY.heroes.back);
-      if (next) ashore(w, next, i.id, ISLE_LAND(w));
-      s.timer = SKY.ship.hop;
-    }
+    const h = aboard(w)[0];
+    if (!h || s.t < s.next) return;
+    s.next = s.t + S.hop;
+    Object.assign(h, { at: 'isle', node: 0, crossing: null, x: LANDING[0], z: LANDING[1], goal: 'march', target: null, retarget: 0 });
   } else if (s.state === 'gather') {
-    const i = w.isle(s.dest);
-    const left = w.heroes.filter((h) => h.alive && h.at === i.id);
-    if (left.length && s.timer > 0) return;
-    for (const h of left) h.at = 'ship';
-    s.state = 'home';
-    if (i.state === 'cleared') {
-      i.state = 'towing';
-      s.towing = i.id;
-      w.events.emit('towing', { isle: i });
-    } else w.regroup(i);
-  } else if (s.state === 'home') {
-    const [bx, bz] = SKY.home.berth;
-    const tow = s.towing && w.isle(s.towing);
-    if (tow) {
-      // The isle comes along behind, and lets go near home to drift to its place on the chain.
-      const d = Math.hypot(s.x - tow.x, s.z - tow.z), pull = 6.2;
-      if (d > pull) (tow.x += ((s.x - tow.x) / d) * (d - pull)), (tow.z += ((s.z - tow.z) / d) * (d - pull));
-      if (Math.hypot(s.x - bx, s.z - bz) < 11) moor(w, tow);
+    if (w.heroes.some((h) => h.alive && h.at === 'isle') && s.t < 30) return;
+    for (const h of w.heroes) if (h.at === 'isle') h.at = 'ship'; // (the fallen are carried)
+    to('departing');
+  } else if (s.state === 'departing') {
+    glide(s, MOORING, [MOORING[0] + ax, MOORING[1] + az], (s.t / S.leave) ** 1.5);
+    if (s.t < S.leave) return;
+    const e = w.exp;
+    w.scene = 'home';
+    w.exp = null;
+    w.foes = [];
+    w.shots = [];
+    w.marks = [];
+    s.tow = e.won && !e.isle.drift ? e.isle.id : null;
+    s.tale = e;
+    to('homeward');
+    w.events.emit('scene', { scene: 'home' });
+  } else if (s.state === 'homeward') {
+    const time = S.arrive * (s.tow ? 2 : 1.2), from = [berth[0] - ax, berth[1] + az * 1.4];
+    glide(s, from, berth, s.t / time);
+    const isle = s.tow && w.isle(s.tow);
+    if (isle) {
+      // The isle comes along behind, then drifts to its place on the chain.
+      if (isle.state !== 'home') Object.assign(isle, { state: 'home', slot: SKY.home.towSlots[w.isles.filter((i) => i.slot).length], x: s.x - 7, z: s.z - 1 });
+      if (s.t < time * 0.6) (isle.x = s.x - 6.5), (isle.z = s.z - 1.5);
     }
-    if (fly(s, bx, bz, SKY.ship.speed * (tow ? SKY.ship.tow + 0.2 : 1.15), dt)) {
-      if (s.towing) moor(w, tow);
-      s.state = 'landing-home';
-      s.timer = 0;
-      w.events.emit('home', { crew: here.length });
-    }
-  } else if (s.state === 'landing-home') {
-    if (!here.length) {
-      s.state = 'berth';
-      if (w.isle(s.dest)?.state !== 'wild') s.dest = null;
-      s.crew = s.crew.filter((id) => w.heroes.some((h) => h.id === id));
-    } else if (s.timer <= 0) {
-      ashore(w, here[0], 'home', { x: SKY.home.pier[0], z: SKY.home.pier[1] - 0.3 });
-      s.timer = SKY.ship.hop * 0.7;
-    }
+    if (s.t < time) return;
+    s.heading = 1;
+    s.next = 0;
+    to('unloading');
+    if (isle) w.events.emit('chained', { isle });
+    s.tow = null;
+    w.homecoming(s.tale);
+    s.tale = null;
+  } else if (s.state === 'unloading') {
+    const h = aboard(w)[0];
+    if (!h) return void to('berth');
+    if (s.t < s.next) return;
+    s.next = s.t + S.hop * 0.8;
+    Object.assign(h, { at: 'home', node: null, crossing: null, x: SKY.home.pier[0] + w.rng.range(-0.2, 0.2), z: SKY.home.pier[1] - 0.3, goal: 'idle', target: null, wait: 0, tx: h.haunt[0], tz: h.haunt[1] });
   }
+}
+
+/** The isles chained to home drift to their places. */
+export function settle(w, dt) {
   for (const i of w.isles) {
-    if (i.state !== 'home' || !i.slot) continue;
+    if (!i.slot || w.ship.tow === i.id) continue;
     i.x += (i.slot[0] - i.x) * Math.min(1, dt * 0.9);
     i.z += (i.slot[1] - i.z) * Math.min(1, dt * 0.9);
   }
-}
-
-function ashore(w, h, at, { x, z }) {
-  Object.assign(h, { at, x: x + w.rng.range(-0.25, 0.25), z, goal: 'idle', target: null, retarget: 0, wait: 0 });
-  h.tx = x + w.rng.range(-1.5, 1.5);
-  h.tz = z - 2;
-}
-
-function moor(w, isle) {
-  const used = w.isles.filter((i) => i.slot).length;
-  isle.state = 'home';
-  isle.slot = SKY.home.towSlots[used];
-  w.ship.towing = null;
-  w.events.emit('chained', { isle });
-}
-
-function fly(s, x, z, speed, dt) {
-  const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz);
-  s.v = Math.min(speed, (s.v ?? 0) + dt * 1.8, 0.5 + d * 1.2); // she gathers way, and slows to come alongside
-  const step = s.v * dt;
-  if (d > 0.4 && Math.abs(dx) > 0.5) s.heading = Math.sign(dx);
-  if (d <= Math.max(step, 0.05)) return (s.x = x), (s.z = z), (s.v = 0), (s.heading = 1), true;
-  s.x += (dx / d) * step;
-  s.z += (dz / d) * step;
-  return false;
 }

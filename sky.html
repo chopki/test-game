@@ -25,13 +25,12 @@
       <div id="intro" class="overlay" hidden>
         <div class="panel dialog intro-dialog">
           <h2>Sky Isles</h2>
-          <p class="intro-objective">Your home floats in the open sky. Build a town, send the ship to win other isles, and hold the Hall when raiders come by night.</p>
+          <p class="intro-objective">A small green isle, adrift in a big sky. One Hall, one old soldier, and something on the stove. Build it up, and see who turns up.</p>
           <ul>
-            <li><strong>Build</strong> on the green plots. Guilds let you hire heroes.</li>
-            <li><strong>Ship:</strong> choose an isle and a crew, then set sail. Whoever stays behind guards home.</li>
-            <li><strong>Targets:</strong> heroes fight for themselves. Tap a foe to mark it 1, 2 or 3, and they’ll go for it first.</li>
-            <li>Clear an isle and the ship tows it home, for good.</li>
-            <li>Beat the dragon on <strong>Dragon Rock</strong> to win.</li>
+            <li>The <strong>herald</strong> at the bottom always says what to aim for. Tap it to go there.</li>
+            <li><strong>Heroes</strong> have minds of their own. Tap one to get to know them.</li>
+            <li>Out on an isle, tap a <strong>sign</strong> to lead the way, a <strong>foe</strong> to mark it, or a <strong>hero’s face</strong> to use their trick.</li>
+            <li>When you go, your isle carries on: gold is put by, and heroes come home from errands with stories.</li>
           </ul>
           <button class="primary" type="button" data-close>Begin</button>
         </div>
@@ -40,28 +39,31 @@
       <div id="menu-box" class="overlay" hidden>
         <div class="panel dialog">
           <h2>Sky Isles</h2>
-          <p>An early version: your progress isn’t saved yet.</p>
+          <p>An early version. Your game is saved in this browser, by day, at home.</p>
           <div class="dialog-buttons">
             <a id="sky-home" class="sky-paper" href="./index.html">Main menu</a>
-            <button type="button" data-new>Start again</button>
+            <button type="button" id="start-again">Start again</button>
             <button class="primary" type="button" data-close>Carry on</button>
           </div>
         </div>
       </div>
 
-      <div id="won" class="overlay" hidden>
-        <div class="panel dialog">
-          <h2>The skies are yours!</h2>
-          <p>The dragon is beaten, and its isle is coming home. You can carry on for as long as you can hold the Hall.</p>
-          <div class="dialog-buttons"><button type="button" data-new>Start again</button><button class="primary" type="button" data-close>Carry on</button></div>
-        </div>
+      <!-- Someone new; a trip's tale; what happened while you were away (filled by SkyHud). -->
+      <div id="meet" class="overlay" hidden>
+        <div class="panel dialog sky-meet"><div id="meet-body"></div><button class="primary" type="button" data-close>Welcome!</button></div>
+      </div>
+      <div id="tale" class="overlay" hidden>
+        <div class="panel dialog sky-meet"><div id="tale-body"></div><button class="primary" type="button" data-close>Good to be home</button></div>
+      </div>
+      <div id="away" class="overlay" hidden>
+        <div class="panel dialog sky-meet"><div id="away-body"></div><button class="primary" type="button" data-close>Lovely</button></div>
       </div>
 
       <div id="over" class="overlay" hidden>
         <div class="panel dialog">
           <h2>The Hall has fallen</h2>
           <p id="over-stats"></p>
-          <button class="primary" type="button" data-new>Play again</button>
+          <button class="primary" type="button" id="last-dawn">Back to the last dawn</button>
         </div>
       </div>
 

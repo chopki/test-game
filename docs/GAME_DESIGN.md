@@ -463,15 +463,28 @@ Balance hasn't been tuned against human play yet.
 
 ## Sky Isles (early version)
 
-Your town stands on a floating isle. By day you build, hire and send the ship to win other isles; by night raiders come.
+Your town stands on a floating isle. It begins with one Hall, one old soldier and something on the stove, and opens up a step at a time
+(`story.js`): the herald always says what to aim for, and nothing is shown before it matters.
 
-- **Town:** 8 plots (4 to begin with, 2 more with a Keep, 2 more with a Citadel). Inn (beds, healing), Market (gold), Forge (damage and
-  armour), Warriors' Hall, Rangers' Lodge, Wizards' Tower (needs a Keep; also gives the Storm and Mend spells), Watchtower.
-- **Ship:** choose an isle and a crew (4, 6 or 8 by Hall level). Whoever stays guards home. It can be called back at any time, and comes back
-  by itself if only a third of the crew are left. Hurt heroes fall back to it to mend.
-- **Isles:** Goblin Isle (+14 gold a minute), Crystal Isle (spells 40% sooner), Frost Pass (2 beds), Dragon Rock (the dragon; +40 gold a minute). A
-  cleared isle is towed home and chained on.
-- **Targets, not bounties:** heroes choose for themselves. Tap a foe to mark it 1, 2 or 3; set which kind to hit first (healers, big
-  beasts, flyers, goblins, buildings); ask for a building or hero to be protected. Marks are free, three at a time.
-- **Win** by beating the dragon; **lose** if the Hall falls. All numbers are in `SKY` in `src/sim/config.js`.
+**The heroes** are the heart of it: eight of them, each a character. All have a trait that shapes how they fight, a trick (learnt at level 2, used by
+themselves or when you tap their face), one of two talents (level 4), a friend they hit harder beside, a favourite errand and a place they like at home.
 
+| Hero | Role | Trait | Trick | Joins |
+| ---- | ---- | ----- | ----- | ----- |
+| Osric, Keeper of the Pot | Shield | Goes for whoever's hitting his friends | Dinner Bell: draws every foe | from the start |
+| Gwen Larkspur | Archer | Each kill makes her shoot harder; fond of flyers | Five at Once | with an Inn |
+| Pip Farthing | Thief | 40% more gold; picks on the weakest | Lift and Twist: behind the toughest foe | caged on Goblin Isle |
+| Amity of the Morning | Healer | Mends before she strikes | Sunlit Prayer | after the first night |
+| Merrick the Mostly Wise | Wizard | His bolts burst | Something Big (one time in four: sheep) | on Crystal Isle |
+| Rowan the Greenmother | Druid | Thorns slow | Hold Still: roots | with an Old Grove |
+| Bjorn Ashmane | Berserker | Never runs; stronger when hurt | Big Spin | in the ice at Frost Pass |
+| Ser Caspian of Dawnmere | Knight | Goes for the biggest | Have At Thee: charges and stuns | with a Citadel |
+
+- **Expeditions:** an isle is a place of its own, islets joined by bridges. Tap a sign to lead the party (3, 4 or 5 by Hall level): camps, chests, shrines, someone
+  to rescue, and the isle's lord on the last. Won isles are towed home for good. Drifting isles are laid out afresh each time and get tougher.
+- **Targets:** heroes choose for themselves. Tap a foe to mark it 1, 2 or 3; set which kind to hit first.
+- **Nights** begin after Goblin Isle. A trip uses up half a day. If the Hall falls, the game goes back to the last save by day.
+- **While you're away** (real time): errands of 10 minutes to 8 hours bring gold, learning, sometimes a keepsake, and a tale; the coffer fills over 8 hours to 12
+  minutes' income (4 more for each Market); a Training Yard teaches everyone at home. Nothing bad ever happens while you're gone.
+- **Keepsakes:** eight small wonders, from chests and errands. Each hero carries one.
+- All numbers are in `SKY` in `src/sim/config.js`.

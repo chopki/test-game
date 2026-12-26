@@ -12,6 +12,10 @@ body {
   touch-action: none;
 }
 
+#hud [hidden] {
+  display: none !important;
+}
+
 .overlay {
   pointer-events: auto;
 }
@@ -43,8 +47,12 @@ body {
 }
 
 .realm-tray .tray-hint {
+  display: block;
+  height: auto;
+  max-height: none;
   overflow: visible;
   white-space: normal;
+  -webkit-line-clamp: none;
 }
 
 .realm-tray .tray-title span {
@@ -206,4 +214,272 @@ body {
 
 .intro-dialog li {
   margin-bottom: 6px;
+}
+
+/* ------------------------------------------------------------------ heroes */
+
+/* The party down the left side: a face, its health round it, and its trick filling as it comes back. */
+.sky-party {
+  position: absolute;
+  left: 6px;
+  top: calc(var(--safe-top) + var(--rb-h) + 58px);
+  display: grid;
+  gap: 7px;
+}
+
+#hud .party-chip {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(#7fd05a calc(var(--hp) * 360deg), #4a3220 0);
+  box-shadow: 0 0 0 2px #33200f, 0 3px 5px #0006;
+}
+
+.party-face {
+  position: absolute;
+  inset: 4px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--guild);
+  object-fit: cover;
+}
+
+.party-trick {
+  position: absolute;
+  right: -9px;
+  bottom: -5px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #f6e7c1;
+  box-shadow: 0 0 0 2px #33200f;
+  filter: grayscale(var(--wait)) brightness(calc(1 - var(--wait) * 0.35));
+}
+
+#hud .party-chip.ready .party-trick {
+  box-shadow: 0 0 0 2px #33200f, 0 0 0 5px #ffd36a;
+}
+
+#hud .party-chip.fallen {
+  filter: grayscale(1) brightness(0.75);
+}
+
+.sky-lord {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-top) + var(--rb-h) + 62px);
+  width: min(210px, 46vw);
+  transform: translateX(-50%);
+  color: #fff2d6;
+  font: 700 15px/1.2 var(--hud);
+  text-align: center;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+}
+
+.sky-lord .sky-bar {
+  display: block;
+  height: 12px;
+}
+
+.sky-lord .sky-bar i {
+  background: #e0503a;
+}
+
+.sky-bar.learn i {
+  background: #6aa7d8;
+}
+
+.chip-new {
+  position: absolute;
+  right: 2px;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #c93a26;
+  color: #fff3d0;
+  box-shadow: 0 0 0 2px #33200f;
+}
+
+.hero-chip {
+  position: relative;
+}
+
+.sky-missing .painted {
+  background: none;
+  filter: brightness(0) opacity(0.5);
+}
+
+.sky-far .card-pic {
+  filter: brightness(0) opacity(0.35);
+}
+
+.hero-head h3 small,
+.sky-meet h2 small {
+  font-weight: 400;
+  font-size: 0.72em;
+}
+
+.hero-bio {
+  margin: 8px 8px 6px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.sky-head {
+  margin: 10px 8px 4px;
+}
+
+.hero-line {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  margin: 6px 8px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.hero-line img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.hero-line p {
+  margin: 0;
+}
+
+.hero-line.dim {
+  opacity: 0.62;
+}
+
+.hero-nums {
+  margin: 8px;
+}
+
+.sky-list {
+  display: grid;
+  gap: 6px;
+}
+
+#hud .sky-wide {
+  width: 100%;
+}
+
+#hud .sky-paper small {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  opacity: 0.8;
+}
+
+.sky-split {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Someone new, a trip's tale, and coming back */
+.sky-meet {
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  text-align: center;
+}
+
+.meet-top {
+  position: relative;
+  height: 170px;
+  margin: -4px 0 6px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 90%, #fff6d8, var(--guild) 78%);
+  box-shadow: inset 0 0 0 3px #33200f55;
+}
+
+.meet-face {
+  position: absolute;
+  left: 4%;
+  bottom: 0;
+  width: 54%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.meet-figure {
+  position: absolute;
+  right: 5%;
+  bottom: 4px;
+  height: 150px;
+}
+
+.sky-meet p {
+  margin: 6px 0;
+  font-size: 15.5px;
+  line-height: 1.38;
+}
+
+.meet-says {
+  font-style: italic;
+  font-weight: 700;
+}
+
+.meet-list {
+  margin: 8px 0 10px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.meet-list li {
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.tale-star {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0;
+  text-align: left;
+}
+
+.tale-star .sky-face {
+  width: 60px;
+  height: 60px;
+}
+
+.tale-list {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tale-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 2px;
+  border-bottom: 1px solid #8a6a4055;
+  font-size: 16px;
+  text-align: left;
+}
+
+.tale-list b {
+  text-align: right;
+}
+
+.away-span {
+  font-weight: 700;
 }

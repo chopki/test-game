@@ -389,17 +389,22 @@ CI runs only the unit tests. The browser tests are slow, so they run on demand: 
 
 ## Sky Isles (`sky.html`)
 
-An early version of what Realm may become: a floating home isle, a ship to carry heroes to other isles, target marks in place of
-bounties. It's a separate page, so nothing in the other modes depends on it, and it doesn't use three.js.
+An early version of what Realm may become: a floating home isle, a cast of eight heroes, and a ship to take them on expeditions to other isles.
+It's a separate page, so nothing in the other modes depends on it, and it doesn't use three.js.
 
 | File | Responsibility |
 | ---- | -------------- |
-| `src/sim/sky/SkyWorld.js` | State, commands (`build`, `hire`, `chooseIsle`, `sail`, `recall`, `mark`, `strikeFirst`, `protect`, `cast`…), nights, fighting, events. No DOM |
-| `src/sim/sky/minds.js` | How heroes think. `score()` is who they'd rather fight: distance, marks, the standing order, who's hitting them, who's to be protected. Badly hurt, they run whatever is marked |
-| `src/sim/sky/foes.js`, `ship.js`, `move.js` | Raiders and camps; the ship's states (berth → boarding → out → landed → gather → home → landing-home); walking |
-| `src/sky/SkyView.js` | Draws it on a 2D canvas, far to near, from baked pictures: a day and a night version of each, blended at dusk. Picks what a tap means |
-| `src/sky/SkyHud.js` | The same bands as RealmHud (same classes, same CSS), with its own trays. The second dock plate is Ship, or Targets while there's a fight |
-| `src/sky.css` | The little it needs beyond the shared styles |
-| `scripts/sky-art/` | `sprites.js` lists every picture; `bake.mjs` renders them in Chromium (WebGL, ink outlines) into `public/sky/` with `sky.json` (sheet, box and foot of each) |
+| `src/sim/sky/SkyWorld.js` | State, commands, nights, fighting, growing, events. No DOM. Two scenes: `home`, and `isle` while an expedition (`exp`) is out; home holds its breath meanwhile |
+| `cast.js` | **Who the heroes are**: names, bios, lines, traits, talents' names, errand tales, banter. No numbers |
+| `minds.js`, `abilities.js`, `stats.js` | How heroes think (`score()`: distance, marks, the standing order, each one's `NATURE`), their tricks (`want` / `can` / `go`), and what level, talent, keepsake and friends add up to |
+| `expedition.js` | Lays an isle out as islets joined by bridges (camps, finds off to the sides, the lord on the last), walks the party over it, and says what's found |
+| `story.js` | How the game opens up: `STEPS`, one goal at a time, and `OPENS`, the step each part of the game appears at |
+| `away.js` | The real clock: errands, the coffer that fills while you're away, training; saving (`toSave` / `fromSave`, only by day at home) |
+| `ship.js`, `foes.js`, `move.js` | The ship's states (berth → boarding → leaving → arriving → landed → gather → departing → homeward → unloading); raiders and camps; walking |
+| `src/sky/main.js` | The loop, input, and the save in `localStorage` (`?save=0` turns it off) |
+| `src/sky/SkyView.js` | Draws either scene on a 2D canvas, far to near, from baked pictures: a day and a night version, blended at dusk (isles' land by day only). Picks what a tap means |
+| `src/sky/SkyHud.js`, `src/sky.css` | The same bands as RealmHud (same classes), its own trays, hero sheets and dialogs. Shows only what the story has opened |
+| `scripts/sky-art/` | `people.js` (the heroes' models and poses), `sprites.js` (every picture), `bake.mjs` (renders them into `public/sky/`, with `sky.json`) |
 
-All places share one flat sky: `x` right, `z` towards the viewer; units carry `at` ('home', an isle's id or 'ship').
+To add a hero: numbers in `SKY.heroes` and `SKY.talents`, words in `cast.js`, a model in `people.js`, a trick in `abilities.js` (or reuse one), and
+a step in `story.js` or an isle's `hero` for how they join. `test/sky.test.js` checks that nobody is missing anything.

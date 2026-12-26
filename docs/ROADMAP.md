@@ -314,10 +314,13 @@ in `src/sim/realm/` so it can be spun out into a game of its own.
 
 ## Sky Isles
 
-- [x] First playable version: home isle, ship and crew, four isles to win, target marks, nights, two spells
-- [ ] Saving
+- [x] First playable version: home isle, ship and crew, isles to win, target marks, nights, two spells
+- [x] A cast of eight heroes with their own models, natures, tricks, talents, friendships and lines
+- [x] A slow opening: one goal at a time
+- [x] Expeditions as places of their own; drifting isles
+- [x] Saving, errands and a coffer that fills while you're away
 - [ ] Sound
 - [ ] Decide whether it takes Realm's place
-- [ ] Rogues, more isles and events on the way
-- [ ] Animated people (they hop for now)
-
+- [ ] Friendships that grow, with scenes of their own
+- [ ] Events along the way (merchants, puzzles, choices)
+- [ ] More for late gold to do

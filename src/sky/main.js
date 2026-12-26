@@ -1,3 +1,4 @@
+import { canSave, comeBack, fromSave, toSave } from '../sim/sky/away.js';
 import { SkyWorld } from '../sim/sky/SkyWorld.js';
 import { loadSprites } from './art.js';
 import { SkyHud } from './SkyHud.js';
@@ -6,6 +7,8 @@ import { SkyView } from './SkyView.js';
 /** Sky Isles: a page of its own (sky.html), with its own rules, pictures and view; the other modes know nothing of it. */
 const STEP = 1 / 30;
 const SPEEDS = [1, 2, 3];
+const KEY = 'hold-the-hall:sky-isles';
+const SAVE_EVERY = 6; // seconds
 
 class SkyGame {
   constructor(art) {
@@ -17,7 +20,9 @@ class SkyGame {
     this.paused = false;
     this.behind = 0;
     this.params = new URLSearchParams(location.search);
-    this.newGame();
+    this.keep = this.params.get('save') !== '0'; // (?save=0: neither load nor save, for the tests)
+    this.sinceSave = 0;
+    this.newGame(this._load());
     this._pointers();
     window.addEventListener('resize', () => this.view.resize());
     window.addEventListener('keydown', (e) => {
@@ -25,18 +30,70 @@ class SkyGame {
       if (e.key === 'f') this.cycleSpeed();
       if (e.key === 'Escape') this.hud.dialog ? this.hud.close() : this.hud.selected ? this.hud.select(null) : this.hud.toggle(null);
     });
+    // Back from another app: whatever built up meanwhile.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.save();
+        this.hiddenAt = Date.now();
+      } else if (this.hiddenAt) {
+        this._welcome(this.hiddenAt);
+        this.hiddenAt = 0;
+      }
+    });
+    window.addEventListener('pagehide', () => this.save());
     this.last = performance.now();
     this.frame = this.frame.bind(this);
     requestAnimationFrame(this.frame);
   }
 
-  newGame() {
+  /** Begin, from a save if there is one. */
+  newGame(save = null) {
     this.world = new SkyWorld({ seed: Number(this.params.get('seed')) || Math.floor(Math.random() * 1e9) });
+    try {
+      if (save && !fromSave(this.world, save)) save = null;
+    } catch (err) {
+      console.warn('That save could not be read', err);
+      this.world = new SkyWorld({ seed: 1 });
+      save = null;
+    }
     this.view.attach(this.world);
     this.hud.attach(this.world);
+    this.isNew = !save;
+    if (save) this._welcome(save.saved);
+    else this.save();
     this.view.zoom = 1;
     this.view.look('home');
     this.paused = false;
+  }
+
+  _welcome(since) {
+    if (!canSave(this.world)) return;
+    const news = comeBack(this.world, since);
+    if (news && (news.gold || news.xp || news.tales.length)) this.hud.away(news);
+    this.save();
+  }
+
+  /** Storage can be missing, full or forbidden: the game goes on without it. */
+  save() {
+    if (!canSave(this.world)) return;
+    this.sinceSave = 0;
+    this.lastSave = JSON.parse(JSON.stringify(toSave(this.world))); // (also where a lost game goes back to)
+    if (!this.keep) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(this.lastSave));
+      this.saved = true;
+    } catch {
+      this.saved = false;
+    }
+  }
+
+  _load() {
+    if (!this.keep) return null;
+    try {
+      return JSON.parse(localStorage.getItem(KEY));
+    } catch {
+      return null;
+    }
   }
 
   togglePause() {
@@ -63,6 +120,8 @@ class SkyGame {
         this.world.update(STEP);
       }
     }
+    this.sinceSave += dt;
+    if (this.sinceSave > SAVE_EVERY) this.save();
     // The view makes room for a tray or a card as it slides in.
     const { inset, want } = this.view;
     if (want) for (const k of ['top', 'bottom']) inset[k] += (want[k] - inset[k]) * Math.min(1, dt * 9);
@@ -128,5 +187,5 @@ const bar = document.getElementById('sky-fill');
 loadSprites('./sky/', (p) => (bar.style.width = `${Math.round(p * 100)}%`)).then((art) => {
   document.getElementById('sky-loading').hidden = true;
   window.sky = new SkyGame(art);
-  if (window.sky.params.get('intro') !== '0') window.sky.hud.open('intro');
+  if (window.sky.isNew && window.sky.params.get('intro') !== '0') window.sky.hud.show('intro');
 }, fail);

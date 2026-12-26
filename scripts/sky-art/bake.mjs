@@ -15,10 +15,10 @@ const PAGE = 2048, GAP = 3;
 
 const code = [
   plain('../../src/render/cosyKit.js'), plain('../../src/render/cosyModels.js'), read('./pieces.js'),
-  `const HOME=${JSON.stringify(SKY.home)},RAID_R=${SKY.raidRadius};`, read('./sprites.js'), read('./render.js'),
+  `const HOME=${JSON.stringify(SKY.home)},RAID_R=${SKY.raidRadius},SPOT_R=${SKY.spotRadius};`, read('./people.js'), read('./sprites.js'), read('./render.js'),
   `window.bake=(id)=>{const s=SPRITES[id];srand(id.length*7+id.charCodeAt(id.length-1));const k=new Kit({ground:false,grain:1.15});k.lights=[];s.build(k);
    let x0=9e9,x1=-9e9,y0=9e9,y1=-9e9;for(let i=0;i<k.n;i++){const q=i*11,x=k.v[q],y=k.v[q+1]*cos(EL)-k.v[q+2]*sin(EL);x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}
-   const m=.05,b={x0:x0-m,x1:x1+m,y0:y0-m,y1:y1+m},o=upload(k),r={w:0,h:0,ax:-b.x0*s.ppu,ay:b.y1*s.ppu,ppu:s.ppu,own:s.page==='own'};window.shots??={};
+   const m=.05,b={x0:x0-m,x1:x1+m,y0:y0-m,y1:y1+m},o=upload(k),r={w:0,h:0,ax:-b.x0*s.ppu,ay:b.y1*s.ppu,ppu:s.ppu,own:s.page==='own',day:/^(isle-(?!home)|bit-)/.test(id)};window.shots??={};
    window.shots[id]=[0,1].map(dusk=>{const c=shoot(o,{...b,ppu:s.ppu,el:EL,dusk,sh:s.sh,ink:s.ink});r.w=c.width;r.h=c.height;return c});return r};
    window.sheet=(w,h,list,i,q)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');for(const[id,X,Y]of list)x.drawImage(window.shots[id][i],X,Y);return c.toDataURL('image/webp',q)};
    window.ids=Object.keys(SPRITES);window.EL_=EL;`,
@@ -37,19 +37,23 @@ for (const id of ids) info[id] = await p.evaluate((id) => window.bake(id), id);
 
 mkdirSync(out, { recursive: true });
 if (!only.length) rmSync(out, { recursive: true }), mkdirSync(out);
+// (Expeditions are by day, so their land has no night pictures.)
+const atlas = { pages: [], dayOnly: [], sprites: {} };
 const save = async (name, w, h, list) => {
-  for (const [i, t] of ['day', 'night'].entries()) writeFileSync(`${out}${name}-${t}.webp`, Buffer.from((await p.evaluate(([...a]) => window.sheet(...a), [w, h, list, i, 0.9])).split(',')[1], 'base64'));
+  const day = list.every(([id]) => info[id].day);
+  if (day) atlas.dayOnly.push(name);
+  for (const [i, t] of (day ? ['day'] : ['day', 'night']).entries()) writeFileSync(`${out}${name}-${t}.webp`, Buffer.from((await p.evaluate(([...a]) => window.sheet(...a), [w, h, list, i, 0.9])).split(',')[1], 'base64'));
 };
-const atlas = { pages: [], sprites: {} };
+
 const put = (id, page, x, y) => { const { w, h, ax, ay, ppu } = info[id]; const r = (n) => Math.round(n * 10) / 10; atlas.sprites[id] = [page, x, y, w, h, r(ax), r(ay), ppu]; };
 for (const id of ids.filter((id) => info[id].own)) { atlas.pages.push(id); put(id, atlas.pages.length - 1, 0, 0); await save(id, info[id].w, info[id].h, [[id, 0, 0]]); }
 // The rest on shelves, tallest first.
 let list = [], x = 0, y = 0, shelf = 0, n = 0;
 const flush = async () => { if (!list.length) return; atlas.pages.push(`sheet-${++n}`); for (const [id, X, Y] of list) put(id, atlas.pages.length - 1, X, Y); await save(`sheet-${n}`, PAGE, y + shelf, list); list = []; x = y = shelf = 0; };
-for (const id of ids.filter((id) => !info[id].own).sort((a, c) => info[c].h - info[a].h)) {
+for (const id of ids.filter((id) => !info[id].own).sort((a, c) => info[c].day - info[a].day || info[c].h - info[a].h)) {
   const { w, h } = info[id];
-  if (x + w > PAGE) { x = 0; y += shelf + GAP; shelf = 0; }
-  if (y + h > PAGE) await flush();
+  if (x + w > PAGE) (x = 0), (y += shelf + GAP), (shelf = 0);
+  if (y + h > PAGE || (list.length && info[list[0][0]].day !== info[id].day)) await flush();
   list.push([id, x, y]); x += w + GAP; shelf = Math.max(shelf, h);
 }
 await flush();

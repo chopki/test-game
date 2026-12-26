@@ -1,0 +1,180 @@
+import { SKY } from '../config.js';
+import { HERO_IDS } from './cast.js';
+import { walk } from './move.js';
+
+/**
+ * An expedition: an isle as a place of its own. Islets joined by bridges: the landing, camps along the way, finds off to the sides, and the
+ * isle's lord on the last. The party goes where the player points (a tap on an islet it can see), and sees to whatever is there by itself.
+ */
+export function layOut(w, isle) {
+  const { rng } = w;
+  const def = isle.def;
+  const nodes = [], edges = [];
+  const put = (x, z, r, kind, more = {}) => nodes.push({ i: nodes.length, x, z, r, kind, art: Math.floor(rng.next() * 2), seen: false, reached: false, done: false, ...more }) - 1;
+  const clear = (x, z, r) => nodes.every((n) => Math.hypot(n.x - x, n.z - z) > n.r + r + 1.1);
+  const S = SKY.spotRadius, R = SKY.raidRadius;
+  put(0, 0, S, 'landing', { seen: true, reached: true, done: true });
+  let side = rng.next() < 0.5 ? -1 : 1, z = 0, last = 0;
+  const main = [];
+  for (const camp of def.path) {
+    z -= rng.range(9.6, 10.4);
+    const n = put(side * rng.range(1.8, 4.2), z, S, 'camp', { camp });
+    edges.push([last, n]);
+    main.push(n);
+    last = n;
+    side = -side;
+  }
+  const end = put(0, z - 12.6, R, 'lord', { camp: def.lord });
+  edges.push([last, end]);
+  // Finds hang off the islets on the way, wherever there's room.
+  for (const kind of def.sides) {
+    const spots = [];
+    for (const m of [0, ...main]) for (const s of [-1, 1]) for (const dz of [-3.2, 0, 2.6]) {
+      const x = nodes[m].x + s * 9.2, zz = nodes[m].z + dz;
+      if (clear(x, zz, S) && edges.filter((e) => e.includes(m)).length < 4) spots.push([m, x, zz]);
+    }
+    if (!spots.length) continue;
+    // (A lost hero is never right by the landing.)
+    const [m, x, zz] = rng.pick(kind === 'hero' && spots.some((q) => q[0]) ? spots.filter((q) => q[0]) : spots);
+    const guarded = kind === 'hero' || (kind === 'chest' && rng.next() < 0.45);
+    edges.push([m, put(x, zz, S, kind, { camp: guarded ? def.path[0].slice(0, 2) : [] })]);
+  }
+  const e = { isle, land: def.land, nodes, edges, goal: 0, back: 0, pace: 1.8, won: false, lost: false, auto: false, t: 0, tally: { gold: 0, slain: 0, found: [], by: {}, xp: 0 } };
+  for (const n of nodes) {
+    const list = n.camp ?? [];
+    list.forEach((type, i) => {
+      const a = -Math.PI / 2 + (i - (list.length - 1) / 2) * 0.75, r = n.r * (n.kind === 'lord' ? (i ? 0.5 : 0.3) : 0.42);
+      const f = w.spawn(type, 'isle', n.x + Math.cos(a) * r, n.z + Math.sin(a) * r * 0.9 - 0.3, def.tough);
+      f.node = n.i;
+      f.awake = false;
+    });
+  }
+  reveal(e, 0);
+  return e;
+}
+
+export const joined = (e, i) => e.edges.filter((q) => q.includes(i)).map((q) => (q[0] === i ? q[1] : q[0]));
+
+function reveal(e, i) {
+  for (const n of joined(e, i)) e.nodes[n].seen = true;
+}
+
+/** Where a bridge meets islet `a` on its way to `b`. */
+export function bridgeEnd(e, a, b, k = 0.88) {
+  const p = e.nodes[a], q = e.nodes[b], d = Math.hypot(q.x - p.x, q.z - p.z);
+  return [p.x + ((q.x - p.x) / d) * p.r * k, p.z + ((q.z - p.z) / d) * p.r * k];
+}
+
+/** The next islet on the way from `a` to `b`, over islets that can be seen. */
+export function next(e, a, b) {
+  const from = { [b]: b }, queue = [b];
+  while (queue.length) {
+    const n = queue.shift();
+    if (n === a) return from[a];
+    for (const m of joined(e, n)) if (!(m in from) && (e.nodes[m].seen || m === a)) (from[m] = n), queue.push(m);
+  }
+  return null;
+}
+
+/** Take `u` a step towards `to` ({ x, z, node }), over bridges where need be; true once it's there. */
+export function step(w, u, to, pace, dt, alone = false) {
+  const e = w.exp;
+  if (u.crossing !== null) {
+    if (walk(u, ...bridgeEnd(e, u.crossing, u.node, 0.8), pace, dt, 0.15)) (u.node = u.crossing), (u.crossing = null), arrive(w, u);
+    return false;
+  }
+  if (u.node === to.node) return walk(u, to.x, to.z, pace, dt, 0.18);
+  const n = next(e, u.node, to.node);
+  if (n === null) return true;
+  const [bx, bz] = bridgeEnd(e, u.node, n, 0.8);
+  if (!walk(u, bx, bz, pace, dt, 0.5)) return false;
+  // At a bridge, wait for the rest: nobody walks into a camp alone.
+  const behind = w.party().some((q) => q !== u && q.node === u.node && q.crossing === null && q.goal !== 'flee' && Math.hypot(q.x - bx, q.z - bz) > 2.1);
+  u.patience = (u.patience ?? 0) + dt;
+  if (!alone && behind && u.patience < 5) return (u.moving = false), false;
+  u.patience = 0;
+  u.crossing = n;
+  u.bound = to;
+  return false;
+}
+
+/** The first foot on an islet: what's next to it comes into view. */
+function arrive(w, u) {
+  const e = w.exp, n = e.nodes[u.node];
+  if (n.reached) return;
+  n.reached = true;
+  reveal(e, n.i);
+  w.events.emit('reached', { node: n });
+}
+
+/** Send the party to islet `i`. */
+export function pointTo(w, i) {
+  const e = w.exp, n = e?.nodes[i];
+  if (!n?.seen || w.ship.state !== 'landed' || next(e, e.goal, i) === null) return false;
+  if (e.nodes[e.goal].done) e.back = e.goal;
+  e.goal = i;
+  w.events.emit('pointed', { node: n });
+  return true;
+}
+
+/** Where the party could usefully go next: islets in sight not yet seen to, the nearest first, the lord's last. */
+export const choices = (e) => e.nodes.filter((n) => n.seen && !n.done && joined(e, n.i).some((q) => e.nodes[q].done)).sort((a, b) => (a.kind === 'lord') - (b.kind === 'lord') || Math.hypot(a.x - e.nodes[e.goal].x, a.z - e.nodes[e.goal].z) - Math.hypot(b.x - e.nodes[e.goal].x, b.z - e.nodes[e.goal].z));
+
+export function updateExpedition(w, dt) {
+  const e = w.exp;
+  e.t += dt;
+  const party = w.party();
+  if (party.length) e.pace = Math.min(...party.map((h) => h.def.speed)) * 1.3;
+  for (const n of e.nodes) {
+    if (n.done || !n.reached) continue;
+    if (w.foes.some((f) => f.alive && f.node === n.i)) continue;
+    const here = party.filter((h) => h.node === n.i && h.crossing === null);
+    if (!here.length) continue;
+    n.quiet = (n.quiet ?? 0) + dt;
+    if (n.quiet < 0.9) continue;
+    n.done = true;
+    find(w, n, here);
+  }
+  const all = w.heroes.filter((h) => h.at === 'isle' || h.at === 'ship');
+  if (!e.won && !e.lost && w.ship.state === 'landed' && all.filter((h) => h.alive).length <= Math.floor(all.length * SKY.giveUp)) {
+    e.lost = true;
+    w.events.emit('beaten', { isle: e.isle });
+    w.recall();
+  }
+  if (e.auto && !e.won && e.nodes[e.goal].done && party.every((h) => h.hp > h.maxHp * 0.7)) {
+    const [n] = choices(e);
+    if (n) pointTo(w, n.i);
+  }
+}
+
+function find(w, n, here) {
+  const e = w.exp;
+  const h = here[Math.floor(w.rng.next() * here.length)];
+  if (n.kind === 'camp') {
+    w.say(h, 'win');
+    for (const q of here) q.cheer = 1.1;
+  } else if (n.kind === 'shrine') {
+    for (const q of w.heroes) if (q.at === 'isle') Object.assign(q, { hp: q.maxHp, alive: true, node: q.alive ? q.node : n.i, crossing: q.alive ? q.crossing : null, x: q.alive ? q.x : n.x, z: q.alive ? q.z : n.z + 0.8 });
+    w.events.emit('shrine', { node: n });
+  } else if (n.kind === 'chest') {
+    const [a, b] = SKY.chest.gold;
+    const gold = Math.round(w.rng.range(a, b) * (e.isle.def.tough ?? 1));
+    w.earn(gold, n);
+    const keepsake = w.rng.next() < SKY.chest.keepsake ? w.findKeepsake() : null;
+    w.events.emit('chest', { node: n, gold, keepsake });
+  } else if (n.kind === 'hero' && !w.hero(e.isle.def.hero)) w.join(e.isle.def.hero, { at: 'isle', node: n.i, x: n.x, z: n.z + 0.5 });
+}
+
+/** The lord has fallen: the rest scatter, and the isle is won. */
+export function win(w) {
+  const e = w.exp;
+  e.won = true;
+  for (const f of w.foes) if (f.alive && f.node === e.nodes.find((n) => n.kind === 'lord').i) Object.assign(f, { alive: false, gone: 0 });
+  const lord = e.nodes.find((n) => n.kind === 'lord');
+  lord.done = lord.reached = true;
+  e.goal = lord.i;
+  const { def } = e.isle;
+  w.earn(def.loot, lord);
+  for (const h of w.party()) h.cheer = 3;
+  if (def.hero && HERO_IDS.includes(def.hero) && !w.hero(def.hero)) w.join(def.hero, { at: 'isle', node: lord.i, x: lord.x + 1, z: lord.z + 1.5 }); // (walked past the cage? they've let themselves out)
+}
