@@ -429,3 +429,8 @@ Gwen and the interface are made of soft shapes melted together (`sdf.js`) and th
 `scripts/sky-art/painted/renders.py` cuts them out, keeps the shadow of buildings, makes their dusk look (windows stay lit) and packs `renders-<group>` sheets;
 `addRenders` in `scripts/sky-art/traced/heroes.mjs` puts those in `sky.json`, and the bake leaves out the models they replace. One picture serves all three levels of a
 building, a little bigger each time. `sky.json` also has `smoke`: where each chimney is, for the puffs `SkyView._smoke` draws.
+
+**Painted isles.** `isles.py` (same folder) does the ground. A painted isle has its ship or trees where heroes fight, so it keeps the painting's rock and turf lip, bent to the
+round edge the game counts on, makes flat ground in the same colours with paths and plots where `SKY.home` has them, and stands the cut-out scenery round the back.
+`isles_plan.py` has the cut-outs and where they stand. It writes `isles.json` (each sheet with its group) and the `chart-…` pictures. The goblin and frost bosses' isles and
+home in autumn are made out of the other paintings, and Crystal Isle's landmark is still a baked model, till they have their own.
