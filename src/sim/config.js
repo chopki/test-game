@@ -900,6 +900,9 @@ export const SKY = {
   startingGold: 60,
   /** A day is so many trips, then an evening in town. The first days are shorter, so the first evening comes soon. */
   trips: [1, 2, 3],
+  /** The tour (src/sim/sky/tour.js): how far along its worlds are. */
+  tour: { day: 40, gold: 6000, timber: 200, crystal: 120, xp: 6000, purse: 80, till: 60,
+    lord: { goblin: 6, crystal: 3, frost: 2, dragon: 0.8, library: 0.6, wreck: 0.22, crown: 0.09 } }, // (how much of each lord there is to beat, so that a fight lasts about half a minute)
   raidRadius: 5.6, // the last islet, where an isle's lord waits
   spotRadius: 3.4, // the islets on the way there
   home: {

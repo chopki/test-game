@@ -229,3 +229,25 @@ test('Sky Isles: the bars and buttons fit the screen, and have their pictures', 
   expect(await world(page, () => window.sky.view.zoom)).toBeGreaterThan(zoom);
   expect(errors).toEqual([]);
 });
+
+test('Sky Isles: the tour goes everywhere, and back to your own game as you left it', async ({ page }) => {
+  const errors = await open(page, 'seed=3&intro=0');
+  await page.locator('[data-act="begin-with"]').click();
+  await dismiss(page);
+  await world(page, () => { window.sky.world.gold = 1234; window.sky.save(); });
+  await page.locator('#sk-cog').click();
+  await page.locator('#sky-tour').click();
+  for (const id of ['winter', 'raid', 'wreck', 'summer']) {
+    await page.locator(`#tour [data-id="${id}"]`).click();
+    await expect(page.locator('#sk-tour')).toBeVisible();
+    expect(await world(page, () => window.sky.world.scene)).toBe(id === 'wreck' ? 'isle' : 'home');
+    await page.waitForTimeout(900);
+    await dismiss(page);
+    if (id === 'raid') await page.locator('#sk-page [data-act="closepage"]').click();
+    await page.locator('#sk-tour').click();
+  }
+  await page.locator('#tour [data-act="endtour"]').click();
+  await expect(page.locator('#sk-tour')).toBeHidden();
+  expect(await world(page, () => [window.sky.world.gold, window.sky.world.heroes.length])).toEqual([1234, 1]);
+  expect(errors).toEqual([]);
+});

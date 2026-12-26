@@ -50,6 +50,7 @@
   Isles too (`isle-<id>.webp`, and `won-<id>.webp` once they're yours): `python3 scripts/sky-art/painted/isles.py [new pictures…]` takes each apart and rebuilds it with clear, flat ground (what goes where is in `isles_plan.py`; `+isle-home` previews one to `/tmp`), and makes the sky chart's pictures. The clay icons still in use come from `scripts/sky-art/traced/ui.mjs` into `src/assets/ui/soft/`.
   Keep its modules loadable without a bundler (no
   `import.meta.glob`, no CSS imports). See "Sky Isles" in ARCHITECTURE.md.
+  **To look at anything late in the game, use the tour** (`src/sim/sky/tour.js`, menu > Take the tour, or `sky.tour('wreck')` in the console): grown-up towns, a raid, and a party at each lord's door. It never touches the save.
 - Painted 2D art (hero portraits, crest, landscapes) and concept sheets for new models are made in Gemini
   from the prompt pack in `art/gemini/` (start at its README). Never reuse or rename an entry's ID: it's the image's
   file name. `scripts/import-gemini-art.py` turns them into `src/assets/ui/` files (looked up in `src/ui/gameArt.js`)

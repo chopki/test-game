@@ -9,8 +9,9 @@ export const spell = (id) => new URL(`../assets/ui/spells/${id}.webp`, import.me
 /** A hero's face. */
 export const portrait = (id) => paint(`face-${id}`);
 
-/** What the home isle wears, by the real calendar. */
-export const season = (d = new Date()) => ['-winter', '-winter', '', '', '', '', '', '', '-autumn', '-autumn', '-autumn', '-winter'][d.getMonth()];
+/** What the home isle wears, by the real calendar (or, on the tour, whatever `wear.season` says). */
+export const wear = { season: null };
+export const season = (d = new Date()) => wear.season ?? ['-winter', '-winter', '', '', '', '', '', '', '-autumn', '-autumn', '-autumn', '-winter'][d.getMonth()];
 
 /**
  * The baked pictures (public/sky/, from `npm run sky-art`). Sheets in the 'core' group are loaded before the game starts; the rest the first

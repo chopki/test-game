@@ -1,6 +1,7 @@
 import { canSave, comeBack, fromSave, toSave } from '../sim/sky/away.js';
 import { SkyWorld } from '../sim/sky/SkyWorld.js';
-import { loadSprites } from './art.js';
+import { tourWorld } from '../sim/sky/tour.js';
+import { loadSprites, wear } from './art.js';
 import { SkyHud } from './SkyHud.js';
 import { Sound } from './sound.js';
 import { SkyView } from './SkyView.js';
@@ -58,15 +59,41 @@ class SkyGame {
       this.world = new SkyWorld({ seed: 1 });
       save = null;
     }
-    this.view.attach(this.world);
-    this.sound.attach(this.world);
-    this.hud.attach(this.world);
+    this._attach();
     this.isNew = !save;
     if (save) this._welcome(save.saved);
     else this.save();
     this.view.zoom = 1;
     this.view.look('home');
     this.paused = false;
+  }
+
+  _attach() {
+    this.view.attach(this.world);
+    this.sound.attach(this.world);
+    this.hud.attach(this.world);
+  }
+
+  /** Off round the tour (sim/sky/tour.js), to one of its stops. Your own game is put away first, and nothing here is kept. */
+  tour(id) {
+    this.save();
+    const { world, stop } = tourWorld(id, 1 + Math.floor(Math.random() * 1e6));
+    this.touring = stop;
+    wear.season = stop.season ?? null;
+    this.world = world;
+    this._attach();
+    this.view.zoom = 1;
+    this.view.look(stop.kind === 'lord' ? 'ship' : 'home');
+    this.paused = false;
+    this.behind = 0;
+    this.hud.toured(stop);
+  }
+
+  /** Back to your own game, as you left it. */
+  endTour() {
+    this.touring = null;
+    wear.season = null;
+    this.newGame(this._load());
   }
 
   /** The choice at the bar. */
@@ -78,7 +105,7 @@ class SkyGame {
   }
 
   _welcome(since) {
-    if (!canSave(this.world)) return;
+    if (this.touring || !canSave(this.world)) return;
     const news = comeBack(this.world, since);
     if (news && (news.gold || news.xp || news.tales.length || news.post.length)) this.hud.away(news);
     this.save();
@@ -86,7 +113,7 @@ class SkyGame {
 
   /** Storage can be missing, full or forbidden: the game goes on without it. */
   save() {
-    if (!canSave(this.world)) return;
+    if (this.touring || !canSave(this.world)) return;
     this.sinceSave = 0;
     if (!this.keep) return;
     try {

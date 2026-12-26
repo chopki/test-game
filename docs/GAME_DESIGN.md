@@ -467,6 +467,9 @@ Your town stands on a floating isle. It begins in a tavern, with one hero of you
 top always says what to aim for, and nothing is shown before it matters. The story is 21 steps, about two to three hours; drifting isles, today's isle, deeds
 and the shops go on after it. All numbers are in `SKY` in `src/sim/config.js`.
 
+**The tour** (from the tavern or the menu) shows what's ahead without getting there: a grown-up town in summer, in the snow or of an evening, a raid about to land, and a strong
+party at each lord's door. Nothing in it is kept, and your own game is as you left it.
+
 **The day.** One, then two, then three **trips** a day (by Hall level), then an **evening** by the fire: heroes do their shopping, two games are on offer, friends have a
 word, and "Good night" brings the rents in. Nothing runs on a clock, and nothing attacks unasked.
 

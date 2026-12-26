@@ -522,6 +522,45 @@ body:not(.airy) #hud .res.ren:not(:has(small)) b { font-size: 11.5px; }
   border-radius: 0 13px 13px 0;
 }
 
+#hud .sk-tour {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--safe-top, 0px) + 206px);
+  left: 0;
+  min-width: 48px;
+  height: 34px;
+  padding: 0 11px 1px 9px;
+  border: 0;
+  border-radius: 0 13px 13px 0;
+  background: linear-gradient(#d6563f, #b23c2b);
+  box-shadow: 0 3px 8px #3a2a1c4d, inset 0 1px #ff9c84;
+  color: #fff6e4;
+  font: 700 14px/1 var(--hud);
+  pointer-events: auto;
+}
+
+/* the tour's stops */
+.sky-tour { max-width: 440px; }
+.tour-stops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+#hud .tour-stop {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  gap: 7px;
+  min-height: 60px;
+  padding: 4px 7px 4px 4px;
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(#fffaf0, #f7ebd3);
+  box-shadow: 0 0 0 1.5px #dcc39a, 0 2px 4px #6b401c33;
+  color: var(--ink);
+  text-align: left;
+}
+#hud .tour-stop.on { background: linear-gradient(#fff3cf, #f8dfa4); box-shadow: 0 0 0 2px #d79a3a, 0 2px 4px #6b401c40; }
+.tour-stop img { width: 52px; height: 52px; object-fit: contain; }
+.tour-stop b { display: block; font: 700 14px/1.12 var(--hud); }
+.tour-stop small { display: block; margin-top: 2px; font: 500 12px/1.1 var(--hud); opacity: 0.75; }
+
 .sk-journal img { display: block; width: 38px; height: 38px; margin: auto; object-fit: contain; }
 
 #hud .sk-trip {
@@ -1291,11 +1330,13 @@ body.page-chart .sk-top { visibility: visible; z-index: 7; }
   .pg-figure { background-size: 100% auto; }
 }
 
-@media (width <= 385px) {
+@media (width <= 415px) {
   .res { gap: 2px; padding: 0 7px 0 4px; font-size: 14px; }
   #hud .res .gl { width: 29px !important; height: 29px !important; }
   .sk-res { gap: 5px; }
   .airy .res.ren { padding-right: 5px; font-size: 10.5px; letter-spacing: -0.01em; }
+  .airy .res.ren.one { flex: 1 0 auto; }
+  .airy #hud .res.ren.one b { overflow: visible; font-size: 9.5px; letter-spacing: -0.02em; }
   .res.ren { padding: 0 18px 2px; font-size: 12.5px; }
   .airy .sk-res { gap: 4px; }
   .airy .res:not(.ren) { padding: 0 6px 0 4px; }

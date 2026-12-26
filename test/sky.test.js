@@ -9,11 +9,12 @@ import { choices, joined } from '../src/sim/sky/expedition.js';
 import { bondLevel, sceneReady, seeScene } from '../src/sim/sky/friends.js';
 import { GAMES, played } from '../src/sim/sky/games.js';
 import { chooseTarget } from '../src/sim/sky/minds.js';
-import { bounty, lookOut, post, raidersLeft, setTrap } from '../src/sim/sky/raids.js';
+import { bounty, lookOut, post, prepare, raidersLeft, setTrap } from '../src/sim/sky/raids.js';
 import { SKILLS, canLearn, pointsLeft } from '../src/sim/sky/skills.js';
 import { SkyWorld } from '../src/sim/sky/SkyWorld.js';
 import { armour, blow, maxHp } from '../src/sim/sky/stats.js';
 import { STEPS } from '../src/sim/sky/story.js';
+import { STOPS, tourWorld } from '../src/sim/sky/tour.js';
 import { CAPTAINS, CHOICES, FRIENDS, LETTERS, TREASURES } from '../src/sim/sky/tales.js';
 import { PARTS, SHOPS, canFill, chipIn, collectAll, fillOrder, improve, inTills, mind, renown, rivalCalls, rivalDone, specialise, takeOrders, tier, tradeFor, wants } from '../src/sim/sky/town.js';
 
@@ -663,5 +664,28 @@ describe('Sky Isles: pictures', () => {
     for (const c of Object.values(CAPTAINS)) if (c.face !== 'corsair') need.push(c.face);
     const missing = need.filter((id) => !atlas.sprites[id]);
     expect(missing).toEqual([]);
+  });
+});
+
+describe('the tour', () => {
+  it('has a stop for every lord, and a party that can win there', () => {
+    expect(STOPS.filter((s) => s.kind === 'lord').map((s) => s.id)).toEqual(SKY.isles.map((i) => i.id));
+    for (const s of STOPS.filter((q) => q.kind === 'lord')) {
+      for (const seed of [1, 2, 3]) {
+        const { world: w } = tourWorld(s.id, seed);
+        expect(w.scene, s.id).toBe('isle');
+        expect(new Set(w.foes.map((f) => w.exp.nodes[f.node].kind)), s.id).toEqual(new Set(['lord']));
+        run(w, 150, () => w.exp.won || w.exp.lost);
+        expect(w.exp.won, `${s.id}, ${seed}`).toBe(true);
+      }
+    }
+  });
+  it('has a grown-up town by day and of an evening, and a raid to see off', () => {
+    const { world: w } = tourWorld('summer');
+    expect(w.phase).toBe('day');
+    expect(w.isles.filter((i) => i.state === 'home').length).toBe(SKY.isles.length - 1);
+    expect(w.buildings.length).toBeGreaterThan(12);
+    expect(tourWorld('evening').world.phase).toBe('evening');
+    expect(prepare(tourWorld('raid').world)).toBe(true);
   });
 });

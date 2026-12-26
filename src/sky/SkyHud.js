@@ -10,6 +10,7 @@ import { canChoose, knowsTrick, trickWait } from '../sim/sky/stats.js';
 import { FRIENDS } from '../sim/sky/tales.js';
 import { buyBox, buyCurio, buyFind, canFill, chipIn, collect, collectAll, fillOrder, improve, mind, specialise, swap, tier, tillReady, upgradable } from '../sim/sky/town.js';
 import { onPress } from '../ui/press.js';
+import { STOPS } from '../sim/sky/tour.js';
 import { icon, paint, portrait, season, spell as spellArt } from './art.js';
 import { COIN, COLOUR, TRICK_ART, bar, btn, esc, face, glyph, gold, img, prize, span, thumb } from './bits.js';
 import { PLAY, Stage } from './games.js';
@@ -44,6 +45,7 @@ export class SkyHud {
       <div class="sk-line"><button type="button" class="sk-toast" id="sk-toast" hidden aria-live="polite"><span id="sk-toast-pic"></span><span id="sk-toast-text"></span></button>
         <span class="sk-tools"><button type="button" class="sk-round" id="sk-speed" aria-label="Game speed" hidden>1×</button><button type="button" class="sk-round" id="sk-pause" aria-label="Pause" hidden></button></span></div>
       <button type="button" class="sk-journal" id="sk-journal" aria-label="Your deeds" hidden><img src="${paint('journal')}" alt="" draggable="false" /></button>
+      <button type="button" class="sk-tour" id="sk-tour" hidden>Tour</button>
       <button type="button" class="sk-trip" id="sk-trip" hidden><span><img src="${paint('chart-ship')}" alt="" draggable="false" /></span><b>Airship Expedition</b></button>
       <div class="sk-zoom" id="sk-zoom" hidden><button type="button" data-zoom="1.3" aria-label="Closer"><i class="ic plus"></i></button><button type="button" data-zoom="0.77" aria-label="Further off"><i class="ic minus"></i></button></div>
       <div class="sk-lord" id="sk-lord" hidden><b></b><span class="sk-bar"><u></u></span></div>
@@ -51,7 +53,7 @@ export class SkyHud {
       <section class="sk-page" id="sk-page" hidden></section>`);
     document.body.classList.add('bands');
     const act = (e) => this._act(e.target.closest?.('[data-act]'));
-    for (const id of ['sk-body', 'sk-dock', 'sk-page', 'choice-body', 'game-ask-body']) onPress($(id), act);
+    for (const id of ['sk-body', 'sk-dock', 'sk-page', 'choice-body', 'game-ask-body', 'tour-body']) onPress($(id), act);
     onPress($('sk-top'), () => this.world.open('deeds') && this.world.scene === 'home' && ((this.tab = 'name'), this.toggle('orders', true)));
     onPress($('sk-toast'), () => this._toast());
     onPress($('sk-journal'), () => ((this.tab = 'deeds'), this.toggle('orders', true), (this.tab = 'deeds')));
@@ -73,6 +75,8 @@ export class SkyHud {
       setTimeout(() => (delete b.dataset.sure, (b.textContent = 'Start again')), 3500);
     });
     onPress($('sky-help'), () => this.open('intro'));
+    onPress($('sky-tour'), () => this._tour());
+    onPress($('sk-tour'), () => this._tour());
     this._chartDrag();
   }
 
@@ -86,6 +90,8 @@ export class SkyHud {
     this.world = world;
     this._last = {};
     this.queue = [];
+    if (this.dialog) this.close();
+    $('sk-tour').hidden = !this.game.touring;
     this.stage?.stop();
     this.stage = null;
     this.closeSheet();
@@ -166,6 +172,22 @@ export class SkyHud {
     this.dialog = null;
     this._next();
     if (was === 'tale') this.game.save();
+  }
+
+  /** Everywhere the tour stops, and the way back. */
+  _tour() {
+    const pic = { summer: 'chart-home', winter: 'chart-won-frost', evening: 'chart-won-library', raid: 'chart-ship' };
+    $('tour-body').innerHTML = `<div class="tour-stops">${STOPS.map((s) => `<button type="button" class="tour-stop ${this.game.touring?.id === s.id ? 'on' : ''}" data-act="tour" data-id="${s.id}"><img src="${paint(pic[s.id] ?? `chart-${s.id}`)}" alt="" draggable="false" /><span><b>${esc(s.name)}</b>${s.where ? `<small>${esc(s.where)}</small>` : ''}</span></button>`).join('')}</div>${this.game.touring ? btn('endtour', 'Back to my own game', { cls: 'wide' }) : ''}`;
+    this.open('tour');
+  }
+
+  /** At a stop on the tour. */
+  toured(stop) {
+    this.art.want('far');
+    this.art.want('isles');
+    if (stop.kind === 'lord') this.art.want(`land-${this.world.exp.land}`), this.news(`${stop.name}, on ${stop.where}. Tap a hero’s face to use their trick`, 'danger');
+    else if (stop.kind === 'raid') (this.page = { kind: 'chart', id: 'raid' }), this.show('note', () => this._raidNote(this.world.raid, 'They’re here'));
+    else this.news('Look round: tap anything. The Tour tab takes you somewhere else', 'info');
   }
 
   _note(html) {
@@ -415,6 +437,9 @@ export class SkyHud {
       skip: () => (played(w, id, null), this.close()),
       // pages
       closepage: () => (this.page = null),
+      tour: () => (this.close(), this.game.tour(id)),
+      endtour: () => (this.close(), this.game.endTour()),
+      opentour: () => this._tour(),
       nextpage: () => this._open({ ...p, id: p.kind === 'book' ? nextHero(w, p.id) : nextShop(w, p.id), node: null, errands: false }),
       pick: () => (p.id = id),
       'begin-with': () => { this.page = null; this.game.begin(id); },
@@ -586,7 +611,7 @@ export class SkyHud {
     const e = w.exp, mats = w.mats.timber || w.mats.crystal || w.step > 1;
     const right = isle ? `<span class="res ren"><b>${esc(e.isle.def.name)}</b><small>${{ arriving: 'Coming in to land', gather: 'Back to the ship', departing: 'Homeward' }[w.ship.state] ?? (e.won ? 'Won!' : `${e.nodes.filter((n) => n.done && n.kind !== 'landing').length}/${e.nodes.length - 1}`)}</small></span>`
       : w.phase === 'raid' ? `<span class="res ren hp"><b>${SKY.hall[w.hall.level - 1].name}</b>${bar(w.hall.hp / w.hall.maxHp)}</span>`
-      : `<span class="res ren">${glyph('star', 20)}<b>${t.name}</b>${bar(t.part)}</span>`;
+      : `<span class="res ren ${/ /.test(t.name) ? '' : 'one'}">${glyph('star', 20)}<b>${t.name}</b>${bar(t.part)}</span>`;
     this._html('sk-top', 'top', `${res(gold(21), Math.floor(w.gold), 'Gold')}${mats && !fight ? res(COIN.timber, w.mats.timber, 'Timber') + res(COIN.crystal, w.mats.crystal, 'Crystal') : ''}${right}`);
     for (const [id, on] of [['sk-speed', fight], ['sk-pause', fight]]) if ($(id).hidden === on) $(id).hidden = !on;
     const key = `${this.game.speed}${this.game.paused}`;
