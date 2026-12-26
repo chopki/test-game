@@ -197,3 +197,21 @@ test('Sky Isles: is kept, and carries on while you are away', async ({ page }) =
   expect(await world(page, () => window.sky.world.building('kitchen').length)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('Sky Isles: the bars and buttons fit the screen, and have their pictures', async ({ page }) => {
+  const errors = await open(page, 'seed=3&intro=0&save=0&first=gwen');
+  await later(page, 12);
+  await expect(page.locator('#sk-dock .sl')).toHaveCount(6);
+  const bad = () => page.evaluate(() => [...document.querySelectorAll('#hud button, #hud .res, #hud .dish')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width && !el.closest('.sk-chips, .sk-body, .pg-scroll') && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1);
+  }).map((el) => el.id || el.className).concat([...document.querySelectorAll('#hud img')].filter((i) => i.offsetWidth && i.complete && !i.naturalWidth).map((i) => i.src)));
+  await page.waitForTimeout(600);
+  expect(await bad()).toEqual([]);
+  for (const page2 of [{ kind: 'book', id: 'gwen' }, { kind: 'chart' }]) {
+    await page.evaluate((p) => window.sky.hud._open(p), page2);
+    await page.waitForTimeout(900);
+    expect(await bad()).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});

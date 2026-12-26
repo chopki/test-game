@@ -10,7 +10,7 @@ import { canChoose, knowsTrick, trickWait } from '../sim/sky/stats.js';
 import { FRIENDS } from '../sim/sky/tales.js';
 import { buyBox, buyCurio, buyFind, canFill, chipIn, collect, collectAll, fillOrder, improve, mind, specialise, swap, tier, tillReady, upgradable } from '../sim/sky/town.js';
 import { onPress } from '../ui/press.js';
-import { hud as art, icon, portrait, season, spell as spellArt } from './art.js';
+import { icon, portrait, season, spell as spellArt } from './art.js';
 import { COIN, COLOUR, TRICK_ART, bar, btn, esc, face, glyph, gold, img, prize, span, thumb } from './bits.js';
 import { PLAY, Stage } from './games.js';
 import { barPage, bookPage, chartPage, chartTap, drawChart, drawShop, nextHero, nextShop, shopPage } from './pages.js';
@@ -23,7 +23,7 @@ import { SHEETS, prepDock } from './sheets.js';
  */
 const $ = (id) => document.getElementById(id);
 /** The plates at the bottom, by day and of an evening: key, words, icon, and what must have opened first. */
-const DOCK = [['build', 'Build', 'ui-btn-build', 'build'], ['shops', 'Shops', 'ui-btn-sell', 'shops'], ['heroes', 'Heroes', 'ui-btn-heroes', 'heroes'], ['orders', 'Orders', 'ui-btn-spells', 'deeds'], ['chart', 'Chart', 'in-explore', 'chart']];
+const DOCK = [['build', 'Build', 'build', 'build'], ['shops', 'Shops', 'shops', 'shops'], ['heroes', 'Heroes', 'heroes', 'heroes'], ['orders', 'Orders', 'orders', 'deeds'], ['chart', 'Chart', 'chart', 'chart']];
 const PAGES = { bar: barPage, shop: shopPage, book: bookPage, chart: chartPage };
 
 export class SkyHud {
@@ -42,7 +42,7 @@ export class SkyHud {
     root.insertAdjacentHTML('afterbegin', `
       <header class="sk-top" id="sk-top"></header>
       <div class="sk-line"><button type="button" class="sk-toast" id="sk-toast" hidden aria-live="polite"><span id="sk-toast-pic"></span><span id="sk-toast-text"></span></button>
-        <span class="sk-tools"><button type="button" class="sk-round" id="sk-speed" aria-label="Game speed" hidden>1×</button><button type="button" class="sk-round" id="sk-pause" aria-label="Pause" hidden></button><button type="button" class="sk-round" id="sk-cog" aria-label="Menu"><img src="${art('ui-icon-gear')}" alt="" draggable="false" /></button></span></div>
+        <span class="sk-tools"><button type="button" class="sk-round" id="sk-speed" aria-label="Game speed" hidden>1×</button><button type="button" class="sk-round" id="sk-pause" aria-label="Pause" hidden></button><button type="button" class="sk-round" id="sk-cog" aria-label="Menu"><img src="${icon('gear')}" alt="" draggable="false" /></button></span></div>
       <div class="sk-lord" id="sk-lord" hidden><b></b><span class="sk-bar"><u></u></span></div>
       <div class="sk-bottom" id="sk-bottom"><section class="sk-sheet" id="sk-sheet" hidden><button type="button" class="sk-grab" id="sk-grab" aria-label="Close"></button><div class="sk-body" id="sk-body"></div></section><nav class="sk-dock" id="sk-dock" aria-label="Commands"></nav></div>
       <section class="sk-page" id="sk-page" hidden></section>`);
@@ -272,7 +272,7 @@ export class SkyHud {
     if (!cry && this._last.toast === text) return;
     this._last.toast = text;
     el.className = `sk-toast ${mood}`;
-    $('sk-toast-pic').innerHTML = img(icon({ good: 'seal-good', warn: 'seal-bad', danger: 'seal-threat' }[mood] ?? 'seal-neutral'), 22);
+    $('sk-toast-pic').innerHTML = img(icon({ good: 'good', warn: 'warn', danger: 'danger' }[mood] ?? 'tell'), 30);
     $('sk-toast-text').textContent = text;
     el.hidden = false;
     if (!cry) return;
@@ -566,7 +566,7 @@ export class SkyHud {
     this._html('sk-top', 'top', `${res(gold(21), Math.floor(w.gold), 'Gold')}${mats && !fight ? res(COIN.timber, w.mats.timber, 'Timber') + res(COIN.crystal, w.mats.crystal, 'Crystal') : ''}${right}`);
     for (const [id, on] of [['sk-speed', fight], ['sk-pause', fight]]) if ($(id).hidden === on) $(id).hidden = !on;
     const key = `${this.game.speed}${this.game.paused}`;
-    if (this._last.time !== key) (this._last.time = key), ($('sk-speed').textContent = `${this.game.speed}×`), ($('sk-pause').innerHTML = `<img src="${art(this.game.paused ? 'ui-btn-play' : 'ui-btn-pause')}" alt="" draggable="false" />`);
+    if (this._last.time !== key) (this._last.time = key), ($('sk-speed').textContent = `${this.game.speed}×`), ($('sk-pause').innerHTML = `<img src="${icon(this.game.paused ? 'play' : 'pause')}" alt="" draggable="false" />`);
   }
 
   _lord() {
@@ -604,10 +604,10 @@ export class SkyHud {
       const busy = w.ship.state !== 'berth', night = w.phase === 'evening';
       const list = DOCK.filter((d) => w.open(d[3]) && !(night && d[0] === 'build'));
       const nudge = !this.sheet && !this.page && w.phase === 'day' && !busy ? w.goal?.to : null;
-      const slot = ([key, name, pic]) => { const n = this._badge(w, key); return `<button type="button" class="sl ${this.sheet === key ? 'on' : ''} ${nudge === key ? 'nudge' : ''}" data-act="dock" data-id="${key}" id="dock-${key}" aria-expanded="${this.sheet === key}">${n ? `<q class="${n === '!' ? 'ex' : ''}">${n}</q>` : ''}<img src="${icon(pic)}" alt="" draggable="false" /><b>${name}</b></button>`; };
+      const slot = ([key, name, pic]) => { const n = this._badge(w, key); return `<button type="button" class="sl ${this.sheet === key ? 'on' : ''} ${nudge === key ? 'nudge' : ''}" data-act="dock" data-id="${key}" id="dock-${key}" aria-expanded="${this.sheet === key}">${n ? `<q class="${n === '!' ? 'ex' : ''}">${n}</q>` : ''}<span class="dish"><img src="${icon(pic)}" alt="" draggable="false" /></span><b>${name}</b></button>`; };
       const pipsLeft = night ? '' : `<span class="trips">${Array.from({ length: Math.max(w.tripsMost, w.tripsLeft) }, (_, i) => `<i class="${i < w.tripsLeft ? 'on' : ''}"></i>`).join('')}</span>`;
-      const go = busy ? `<span class="sl sail busy"><img src="${icon('ui-btn-ship')}" alt="" /><b>${{ boarding: 'Aboard!', leaving: 'Away', homeward: 'Coming', unloading: 'Home' }[w.ship.state] ?? ''}</b></span>`
-        : `<button type="button" class="sl sail ${night ? 'night' : ''} ${this.sheet === 'sail' || this.sheet === 'evening' ? 'on' : ''} ${nudge === 'sail' ? 'nudge' : ''}" data-act="dock" data-id="sail" id="dock-sail"><img src="${icon(night ? 'res-day-dial' : w.raid?.here ? 'bk-defend' : 'ui-btn-ship')}" alt="" draggable="false" /><b>${night ? 'Evening' : w.raid?.here ? 'To arms' : 'Sail'}</b>${pipsLeft}</button>`;
+      const go = busy ? `<span class="sl sail busy"><span class="dish"><img src="${icon('sail')}" alt="" /></span><b>${{ boarding: 'Aboard!', leaving: 'Away', homeward: 'Coming', unloading: 'Home' }[w.ship.state] ?? ''}</b></span>`
+        : `<button type="button" class="sl sail ${night ? 'night' : ''} ${this.sheet === 'sail' || this.sheet === 'evening' ? 'on' : ''} ${nudge === 'sail' ? 'nudge' : ''}" data-act="dock" data-id="sail" id="dock-sail"><span class="dish"><img src="${icon(night ? 'moon' : w.raid?.here ? 'arms' : 'sail')}" alt="" draggable="false" />${pipsLeft}</span><b>${night ? 'Evening' : w.raid?.here ? 'To arms' : 'Sail'}</b></button>`;
       html = `<div class="slots" style="--n:${list.length + 1}">${list.map(slot).join('')}${go}</div>`;
     }
     if (this._html('sk-dock', 'dock', html)) el.className = `sk-dock ${cls}`;
@@ -622,7 +622,7 @@ export class SkyHud {
     }).join('');
     const tool = (act, id, pic, name, on = false, n = '') => `<button type="button" class="tl ${on ? 'on' : ''}" data-act="${act}" data-id="${id}">${n ? `<q>${n}</q>` : ''}<img src="${icon(pic)}" alt="" draggable="false" />${name}</button>`;
     const potions = Object.values(w.potions).reduce((n, q) => n + q, 0);
-    return `<div class="faces ${list.length > 5 ? 'many' : ''}">${faces}</div><div class="tools">${tool('dock', 'targets', 'ui-btn-targets', 'Targets', this.sheet === 'targets')}${w.canCast() || potions ? tool('dock', 'magic', 'ui-btn-spells', 'Magic', this.sheet === 'magic', potions || '') : ''}${isle && w.ship.state === 'landed' ? tool('auto', '', 'in-explore', w.exp.auto ? 'By themselves' : 'You lead', w.exp.auto) + tool('recall', '', 'in-home', w.exp.won ? 'Sail home' : 'Go home', w.exp.won) : ''}</div>`;
+    return `<div class="faces ${list.length > 5 ? 'many' : ''}">${faces}</div><div class="tools">${tool('dock', 'targets', 'targets', 'Targets', this.sheet === 'targets')}${w.canCast() || potions ? tool('dock', 'magic', 'magic', 'Magic', this.sheet === 'magic', potions || '') : ''}${isle && w.ship.state === 'landed' ? tool('auto', '', 'lead', w.exp.auto ? 'By themselves' : 'You lead', w.exp.auto) + tool('recall', '', 'home', w.exp.won ? 'Sail home' : 'Go home', w.exp.won) : ''}</div>`;
   }
 
   _sheet(w) {
@@ -703,6 +703,6 @@ export class SkyHud {
     const now = performance.now();
     if (now - (this._measured ?? 0) < 120) return;
     this._measured = now;
-    this.game.view.want = { top: 58, bottom: Math.min(window.innerHeight - $(window.innerWidth < 900 ? 'sk-bottom' : 'sk-dock').getBoundingClientRect().top, window.innerHeight * 0.66) }; // (sheets are at the side on a wide screen)
+    this.game.view.want = { top: 64, bottom: Math.min(window.innerHeight - $(window.innerWidth < 900 ? 'sk-bottom' : 'sk-dock').getBoundingClientRect().top, window.innerHeight * 0.66) }; // (sheets are at the side on a wide screen)
   }
 }

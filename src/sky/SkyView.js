@@ -11,7 +11,7 @@ const clamp = (v, a, b) => min(b, max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const SHIP = 0.68; // her size beside the picture she was baked at
 /** What a sign over an islet promises. */
-const SIGNS = { camp: 'in-fight', chest: 'in-greed', hero: 'in-explore', shrine: 'res-heart', lord: 'bk-fear', choice: 'ui-btn-spells', book: 'ui-btn-spells' };
+const SIGNS = { camp: 'blade', chest: 'chest', hero: 'lead', shrine: 'heart', lord: 'crown', choice: 'die', book: 'book' };
 /** How high up a building's small mark sits. */
 const HIGH = { hall: 4.1, inn: 2.7, forge: 2.4, market: 1.4, wizards: 3.9, watch: 2.9, bandstand: 2.5, nursery: 1.7, library: 2.7 };
 const picture = (url) => Object.assign(new Image(), { src: url });
@@ -37,7 +37,7 @@ export class SkyView {
     this.placing = null; // a building being placed: its type
     this.aim = null; // a spell being cast
     this.selected = null;
-    this.icons = { flee: picture(icon('in-flee')), protect: picture(icon('bk-defend')), coin: picture(icon('res-gold')), ...Object.fromEntries(Object.entries(SIGNS).map(([k, id]) => [k, picture(icon(id))])) };
+    this.icons = { ...Object.fromEntries(['coin', 'warn', 'die', 'pin', 'pin-lord', 'mark'].map((id) => [`so-${id}`, picture(icon(id))])), flee: picture(icon('boot')), protect: picture(icon('heroes')), ...Object.fromEntries(Object.entries(SIGNS).map(([k, id]) => [k, picture(icon(id))])) };
     this.wipe = 0; // how far the clouds have closed: 0 open, 1 shut
     this.scene = 'home';
     this.clouds = Array.from({ length: 26 }, (_, i) => ({ x: ((i * 7919) % 97) / 97, y: ((i * 104729) % 89) / 89, s: 0.7 + ((i * 31) % 10) / 9, d: i % 3, id: `cloud-${1 + (i % 2)}` }));
@@ -289,23 +289,8 @@ export class SkyView {
   /** The small marks over the town: ! for something that could be made better, a coin for a till worth emptying, a dice for a game. */
   _marks(w) {
     if (w.phase !== 'day' && w.phase !== 'evening') return;
-    const { g } = this, r = clamp(0.32 * this.scale, 9, 12);
-    const dot = (px, py, fill, img, text) => {
-      g.fillStyle = fill;
-      g.strokeStyle = '#33200f';
-      g.lineWidth = 1.8;
-      g.beginPath();
-      g.arc(px, py, r, 0, PI * 2);
-      g.fill();
-      g.stroke();
-      if (img?.complete && img.naturalWidth) g.drawImage(img, px - r * 0.68, py - r * 0.68, r * 1.36, r * 1.36);
-      if (!text) return;
-      g.fillStyle = '#33200f';
-      g.font = `800 ${r * 1.6}px Alegreya, Georgia, serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(text, px, py + r * 0.1);
-    };
+    const r = clamp(0.32 * this.scale, 9, 12);
+    const dot = (px, py, id) => this._icon(this.icons[id], px, py, r * 2.5);
     if (w.time !== this.markedAt) {
       // (Worked out a few times a second, not each frame.)
       if (!this.markWait || (this.markWait -= 1) <= 0) (this.markWait = 12), (this.marked = w.buildings.map((b) => [b, upgradable(w, b), Boolean(tillReady(w, b))])), (this.markedIsles = w.isles.filter((i) => { const c = w.markCost(i); return c && c.need <= w.hall.level && w.canPay(c); }));
@@ -314,25 +299,16 @@ export class SkyView {
     for (const [b, up, till] of this.marked ?? []) {
       if ((!up || w.phase !== 'day') && !till) continue;
       const [px, py] = this.toScreen(b.x, b.z, (HIGH[b.type] ?? 2.6) + this.bob(0));
-      if (up && w.phase === 'day') dot(px - (till ? r * 1.1 : 0), py, '#f0b52f', null, '!');
-      if (till) dot(px + (up ? r * 1.1 : 0), py, '#fbeecb', this.icons.coin);
+      if (up && w.phase === 'day') dot(px - (till ? r * 1.1 : 0), py, 'so-warn');
+      if (till) dot(px + (up ? r * 1.1 : 0), py, 'so-coin');
     }
-    if (w.phase === 'day') for (const i of this.markedIsles ?? []) { const [px, py] = this.toScreen(i.x, i.z + SKY.home.isle.mark[1], 2.6); dot(px, py, '#f0b52f', null, '!'); }
+    if (w.phase === 'day') for (const i of this.markedIsles ?? []) { const [px, py] = this.toScreen(i.x, i.z + SKY.home.isle.mark[1], 2.6); dot(px, py, 'so-warn'); }
     // Who's up for a game?
     if (w.evening) for (const q of w.evening.games) {
       const h = w.hero(q.host);
       if (!h || w.evening.played.includes(q.id)) continue;
       const [px, py] = this.toScreen(h.x, h.z, 1.75);
-      const R0 = r * 1.35, y = py - 3 * abs(sin(this.t * 2.4));
-      g.fillStyle = '#c0392b';
-      g.strokeStyle = '#33200f';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.arc(px, y, R0, 0, PI * 2);
-      g.fill();
-      g.stroke();
-      g.fillStyle = '#fff2d6';
-      for (const [dx, dy] of [[-0.35, -0.35], [0.35, 0.35], [0, 0], [0.35, -0.35], [-0.35, 0.35]]) { g.beginPath(); g.arc(px + dx * R0, y + dy * R0, R0 * 0.15, 0, PI * 2); g.fill(); }
+      this._icon(this.icons['so-die'], px, py - 3 * abs(sin(this.t * 2.4)), r * 3.2);
     }
   }
 
@@ -447,19 +423,10 @@ export class SkyView {
       const [x0, y0] = this.toScreen(n.x, n.z, 1.9);
       const r = clamp(0.62 * this.scale, 21, 30), px = clamp(x0, x0 < this.w / 2 ? 78 : 30, this.w - r - 8), py = clamp(y0 - 5 * abs(sin(this.t * 2.6)), this.inset.top + 62, this.h - this.inset.bottom - r * 1.7);
       this.signs.push([n.i, px, py, r]);
-      g.lineJoin = 'round';
-      g.fillStyle = '#f6e7c1';
-      g.strokeStyle = n.kind === 'lord' ? '#a83220' : '#5a3a1c';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.arc(px, py, r, PI * 0.62, PI * 2.38);
-      g.lineTo(px, py + r * 1.55);
-      g.closePath();
-      g.fill();
-      g.stroke();
+      this._icon(this.icons[n.kind === 'lord' ? 'so-pin-lord' : 'so-pin'], px, py + r * 0.28, r * 2.9);
       const fog = e.weather === 'fog' && n.kind !== 'lord', img = this.icons[e.isle.def.fair && n.kind === 'lord' ? 'chest' : n.kind];
       if (fog) (g.fillStyle = '#5a3a1c'), (g.font = `800 ${r * 1.3}px Alegreya, Georgia, serif`), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText('?', px, py + 1);
-      else if (img?.complete && img.naturalWidth) g.drawImage(img, px - r * 0.72, py - r * 0.72, r * 1.44, r * 1.44);
+      else if (img?.complete && img.naturalWidth) this._icon(img, px, py, r * 1.55);
     }
   }
 
@@ -771,37 +738,21 @@ export class SkyView {
     }
   }
 
+  /** One of the clay icons, `size` across, with its middle at (px, py). */
+  _icon(img, px, py, size) {
+    if (img?.complete && img.naturalWidth) this.g.drawImage(img, px - size / 2, py - size / 2, size, size);
+  }
+
   _badge(img, px, py) {
-    if (!img.complete || !img.naturalWidth) return;
-    const z = clamp(0.55 * this.scale, 18, 34);
-    this.g.drawImage(img, px - z / 2, py - z, z, z);
+    const z = clamp(0.6 * this.scale, 20, 38);
+    this._icon(img, px, py - z / 2, z);
   }
 
   /** A red seal with the mark's number, pointing down at its foe. */
   _mark(px, py, n) {
     const { g } = this;
     const r = clamp(0.36 * this.scale, 12, 19), y = py - r * 1.7 - 2 * abs(sin(this.t * 4));
-    g.lineJoin = 'round';
-    g.strokeStyle = '#33200f';
-    g.lineWidth = 2.6;
-    g.fillStyle = '#f7cf6a';
-    g.beginPath();
-    g.moveTo(px, y + r * 1.75);
-    g.lineTo(px - r * 0.62, y + r * 0.7);
-    g.lineTo(px + r * 0.62, y + r * 0.7);
-    g.closePath();
-    g.fill();
-    g.stroke();
-    g.fillStyle = '#c93a26';
-    g.beginPath();
-    g.arc(px, y, r, 0, PI * 2);
-    g.fill();
-    g.stroke();
-    g.strokeStyle = '#f7cf6a';
-    g.lineWidth = 1.7;
-    g.beginPath();
-    g.arc(px, y, r * 0.78, 0, PI * 2);
-    g.stroke();
+    this._icon(this.icons['so-mark'], px, y + r * 0.28, r * 2.9);
     g.fillStyle = '#fff3d0';
     g.font = `800 ${r * 1.15}px Alegreya, Georgia, serif`;
     g.textAlign = 'center';
@@ -848,15 +799,16 @@ export class SkyView {
       g.globalAlpha = min(1, u.speech.t * 3);
       g.lineJoin = 'round';
       g.beginPath();
-      g.roundRect(x, y, bw, bh, 9);
+      g.roundRect(x, y, bw, bh, 14);
       g.moveTo(clamp(px - 6, x + 8, x + bw - 20), y + bh);
       g.lineTo(clamp(px, x + 8, x + bw - 8), y + bh + 9);
       g.lineTo(clamp(px + 6, x + 20, x + bw - 8), y + bh);
-      g.strokeStyle = '#4a3018';
-      g.lineWidth = 3.4;
-      g.stroke();
-      g.fillStyle = u.foe ? '#f2d3bd' : '#fbf0d2';
+      g.shadowColor = 'rgba(58,30,12,.5)';
+      g.shadowBlur = 7 * this.dpr;
+      g.shadowOffsetY = 2 * this.dpr;
+      g.fillStyle = u.foe ? '#f6d2ba' : '#fdf1d3';
       g.fill();
+      g.shadowColor = 'transparent';
       g.fillStyle = '#33200f';
       lines.forEach((l, i) => g.fillText(l, x + 9, y + 7 + size * (0.55 + i * 1.15)));
       g.globalAlpha = 1;

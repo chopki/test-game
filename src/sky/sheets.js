@@ -49,7 +49,7 @@ export const SHEETS = {
     if (m) rows.push(row({ pic: thumb(hud.art, w.merchant ? 'merchant' : 'market', 54), title: `Market${upgradable(w, m) ? mark() : ''}`, sub: w.merchant ? 'The travelling merchant’s here' : `The merchant calls ${soon(w.merchantDay - w.day)}`, act: 'look', id: m.id }));
     const more = SHOPS.filter((t) => w.canBuild(t));
     return `${head('Your shops', total ? btn('collect', `Collect all ${gold(17)} ${total}`, { cls: 'small' }) : '<small>Tills fill while you’re away</small>')}${rows.join('')}
-      ${more.length ? row({ pic: img(icon('ui-btn-build'), 34, 'sk-pad'), title: 'Room for one more', sub: more.map((t) => SKY.buildings[t].name).join(', '), act: 'open', id: 'build', cls: 'card' }) : ''}`;
+      ${more.length ? row({ pic: `<span class="sk-pad">${glyph('build', 32)}</span>`, title: 'Room for one more', sub: more.map((t) => SKY.buildings[t].name).join(', '), act: 'open', id: 'build', cls: 'card' }) : ''}`;
   },
 
   // ---------------------------------------------------------------- heroes
@@ -91,7 +91,7 @@ export const SHEETS = {
       ${row({ pic: thumb(hud.art, isle ? (isle.drift || isle.today ? `bit-${isle.def.land}-0` : `tow-${isle.id}`) : 'tow-goblin', 54), title: isle ? `${esc(isle.def.name)} ${skulls(isle.def.skulls)}` : 'Where to?', sub: isle ? weather(w, isle) : 'Look at the chart', act: 'chart', cls: 'card' })}
       ${w.level('kitchen') ? row({ pic: glyph('meal', 34), title: w.meal ? esc(SKY.meals.list[w.meal.id].name) : 'Nobody’s eaten', sub: w.meal ? `${esc(SKY.meals.list[w.meal.id].text)}. ${w.meal.trips} ${w.meal.trips === 1 ? 'trip' : 'trips'} left` : 'Cook something first?', act: 'shop', id: 'kitchen' }) : ''}
       ${w.stats.trips > 3 ? `<button type="button" class="sk-check" data-act="helm" aria-pressed="${hud.helm}"><i>${hud.helm ? '✓' : ''}</i> Take the helm yourself: a smooth flight gives the party a better start</button>` : ''}
-      ${btn('sail', `${img(icon('ui-btn-ship'), 28)} Set sail`, { cls: 'wax wide big', off: Boolean(w.stuck) })}
+      ${btn('sail', `${glyph('sail', 30)} Set sail`, { cls: 'wax wide big', off: Boolean(w.stuck) })}
       ${w.step >= 2 ? btn('day', `${glyph('moon', 18)} Call it a day`, { cls: 'plain wide' }) : ''}`;
   },
 
@@ -134,7 +134,7 @@ export const SHEETS = {
       ${list.map(([k, d]) => `<button type="button" data-act="drink" data-id="${k}">${bottle(k)}<b>${esc(d.name)}</b><small>×${w.potions[k]}</small></button>`).join('')}</div>${list.length || w.canCast() ? '' : '<p class="sk-note">No spells and no potions. A Wizards’ Tower or an Apothecary would see to that.</p>'}`;
   },
 };
-export const bottle = (k, size = 44) => `<svg class="gl" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="#33200f" stroke-width="1.3" stroke-linejoin="round"><path d="M9.5 3h5v5l4.5 9.500c.9 2-.2 3.5-2 3.500H7c-1.8 0-2.9-1.5-2-3.500L9.5 8z" fill="#e8f0ea"/><path d="M6.8 14h10.400l1.6 3.700c.7 1.7-.2 3-1.8 3H7c-1.6 0-2.5-1.3-1.8-3z" fill="${{ mend: '#ff8aa0', sneeze: '#c58bff', bang: '#ffa23a', zest: '#ffe04a' }[k]}"/><rect x="9" y="1.5" width="6" height="2.5" rx="1" fill="#b27c48"/></svg>`;
+export const bottle = (k, size = 44) => glyph(k, size);
 
 const weather = (w, isle) => {
   if (!w.level('watch')) return isle.today ? 'The same isle for everyone, today only' : isle.drift ? 'Somewhere new every time' : 'Nobody knows what it’s like till you get there';

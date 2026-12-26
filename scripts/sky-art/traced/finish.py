@@ -1,5 +1,5 @@
 """Turns a traced picture (raw light, see trace.c) into a see-through PNG: tone, a little denoising, and a soft dark edge so it reads against grass.
-finish.py in.raw out.png W H edge(px)"""
+finish.py in.raw out.png W H edge(px) [warm]: `warm` is lamplight, for the interface"""
 import sys
 
 import cv2
@@ -9,6 +9,8 @@ src, out, w, h, edge = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[
 a = np.fromfile(src, np.float32).reshape(h, w, 4)
 al = np.clip(a[..., 3], 0, 1)
 c = a[..., :3] * 0.72
+if len(sys.argv) > 6:
+    c = c * np.array([1.05, 0.93, 0.76], np.float32)
 c = np.clip((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0, 1)
 lum = (c @ np.array([0.3, 0.59, 0.11], np.float32))[..., None]
 c = np.clip(lum + (c - lum) * 1.1, 0, 1) ** (1 / 2.2)

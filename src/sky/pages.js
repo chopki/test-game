@@ -16,7 +16,7 @@ import { bottle, doing } from './sheets.js';
 const { sin, cos, min, max, PI } = Math;
 const short = (h) => esc((h.name ?? h).replace('Ser ', ''));
 const bigOf = (hud, id, h = null) => hud.art.picture(`big-${id}${h && max(h.gear.weapon, h.gear.armour) > 1 ? '-fine' : ''}`, 420, 560);
-const top = (title, sub, { back = true, next = false } = {}) => `<header class="pg-top">${back ? '<button type="button" class="sk-round" data-act="closepage" aria-label="Back">‹</button>' : '<i></i>'}<div><h2>${title}</h2><small>${sub}</small></div>${next ? '<button type="button" class="sk-round" data-act="nextpage" aria-label="Next">›</button>' : '<i></i>'}</header>`;
+const top = (title, sub, { back = true, next = false } = {}) => `<header class="pg-top">${back ? `<button type="button" class="sk-round" data-act="closepage" aria-label="Back"><img src="${icon('back')}" alt="" /></button>` : '<i></i>'}<div><h2>${title}</h2><small>${sub}</small></div>${next ? `<button type="button" class="sk-round" data-act="nextpage" aria-label="Next"><img src="${icon('next')}" alt="" /></button>` : '<i></i>'}</header>`;
 
 // ---------------------------------------------------------------- the bar: who does the story begin with?
 const BAR = { osric: ['Warrior', [5, 1, 2]], gwen: ['Ranger', [2, 5, 4]], merrick: ['Wizard', [1, 4, 1]] };
@@ -160,7 +160,7 @@ function storyTab(hud, w, h, c, T) {
     return `${head(`Send ${short(h)} on an errand`, btn('noerrand', 'Back', { cls: 'small' }))}<p class="sk-note">${full ? 'Everyone who can be spared is out already.' : 'Errands run on the real clock, whether the game’s open or not.'}</p>${Object.entries(SKY.errands).map(([k, d]) => { const g = errandGives(w, h, k); return row({ pic: `<b class="sk-time">${span(d.minutes)}</b>`, title: `${esc(d.name)}${g.loved ? ` ${glyph('heart', 16)}` : ''}`, sub: `${g.gold} gold, ${g.xp} xp${g.timber ? `, ${g.timber} timber` : ''}${g.crystal ? `, ${g.crystal} crystal` : ''}${g.keepsake ? g.keepsake >= 1 ? ', and a keepsake' : `, ${pct(g.keepsake)} chance of a keepsake` : ''}${g.loved ? '. A favourite: half as much again' : ''}`, act: 'errand', id: k, off: full, cls: 'card' }); }).join('')}`;
   }
   return `<p class="sk-bio">${esc(c.bio)}</p>
-    ${line(img(icon('ui-btn-heroes'), 34), c.trait[0], c.trait[1])}
+    ${line(glyph('heroes', 32), c.trait[0], c.trait[1])}
     ${line(img(spellArt(TRICK_ART[h.id]), 36), `Trick: ${c.trick[0]}`, knowsTrick(h) ? `${c.trick[1]} Every ${Math.round(trickWait(w, h))} seconds.` : `${c.trick[1]} Learnt at level ${SKY.growth.ability}.`, !knowsTrick(h))}
     ${h.treasure === 2 ? line(glyph('star', 32), T.name, T.found) : w.open('treasures') && h.level >= 5 ? `${row({ pic: glyph('star', 32), title: 'Something they’re looking for', sub: esc(T.quest), below: bar((h.done[T.what] ?? 0) / T.n), right: `${Math.floor(h.done[T.what] ?? 0)}/${T.n}` })}` : line(glyph('star', 32), 'Something they’re looking for', 'They’ll tell you, once they know you better (level 5).', true)}
     <div class="sk-nums"><span>Health<b>${Math.ceil(h.hp)}/${h.maxHp}</b></span><span>Might<b>${Math.round(might(w, h))}</b></span><span>A blow every<b>${every(w, h).toFixed(1)}s</b></span><span>Shrugs off<b>${pct(armour(w, h))}</b></span></div>
@@ -214,7 +214,7 @@ export function drawChart(hud, w, t) {
   const W = box.clientWidth, H = box.clientHeight, d = min(2, window.devicePixelRatio || 1), p = hud.page;
   if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) Object.assign(c, { width: Math.round(W * d), height: Math.round(H * d) });
   const g = c.getContext('2d'), u = min(W / 7.6, H / 7), { art } = hud;
-  p.pan ??= [0, 2.4];
+  p.pan ??= [0, 2.05];
   const X = (x) => W / 2 + (x - p.pan[0]) * u, Y = (y) => H / 2 + (y + p.pan[1]) * u * 0.92;
   g.setTransform(d, 0, 0, d, 0, 0);
   // old paper, with a sea of cloud painted on it
@@ -260,9 +260,6 @@ export function drawChart(hud, w, t) {
   }
   // you are here
   if (w.ship.state === 'berth') pic('ship', 0.75, 1.25, 0.42);
-  g.strokeStyle = '#8a6236';
-  g.lineWidth = 6;
-  g.strokeRect(3, 3, W - 6, H - 6);
 }
 export const chartTap = (hud, x, y) => hud.page.spots?.map(([id, a, b, r]) => [id, Math.hypot(a - x, b - y) / r]).filter(([, q]) => q < 1).sort((a, b) => a[1] - b[1])[0]?.[0] ?? null;
 

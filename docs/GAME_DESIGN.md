@@ -513,3 +513,7 @@ the Training Yard teaches. Nothing bad ever happens while you're gone.
 **Company:** every fifth drifting isle is a **fair**, where nobody fights; **Mr Grimble** sets up against anybody famous, and pays up when he's outsold; a full Shipyard sends whoever's idle out as a **second crew**; and the **Sky King** asks a legend for one thing, once.
 
 **Deeds** are a list of things worth doing once, each with a small prize.
+
+### Look
+
+Heroes and interface are being redone as finely sculpted, matt figures (Gwen is the first). The interface is what she'd carry: stitched leather with gold piping, plump clay buttons, padded cards and clay icons. No black outlines and no square corners: the leather comes round the corners of the view, buttons are pills, and commands sit in round dishes. Red is for going ahead, green for the tab you're on, gold for what's chosen.

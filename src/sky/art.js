@@ -1,8 +1,9 @@
 import { CAST } from '../sim/sky/cast.js';
 
 /** Where Sky Isles' interface pictures are. (Plain URLs, so the page also runs as it is, without a bundler.) */
-export const icon = (id) => new URL(`../assets/ui/icons/${id}.webp`, import.meta.url).href;
-export const hud = (id) => new URL(`../assets/ui/hud/${id}.webp`, import.meta.url).href;
+const softUrl = (id) => new URL(`../assets/ui/soft/${id}.webp`, import.meta.url).href;
+/** The clay icons, sculpted in scripts/sky-art/traced/ui.js. */
+export const icon = (id) => softUrl(`so-${id}`);
 export const spell = (id) => new URL(`../assets/ui/spells/${id}.webp`, import.meta.url).href;
 const portraitUrl = (id) => new URL(`../assets/ui/portraits/${id}.webp`, import.meta.url).href;
 

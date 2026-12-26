@@ -416,3 +416,7 @@ Pictures belong to groups: `core` loads before the game starts, the rest (each l
 
 To add a hero: numbers in `SKY.heroes`, words in `cast.js`, paths in `skills.js`, a treasure and letters in `tales.js`, a model in `people.js`, a trick in `abilities.js` (or reuse one), and
 a step in `story.js` or an isle's `hero` for how they join. To add a shop part or building: `SKY.shops` / `SKY.buildings`, words in `town.js`, pictures in `scripts/sky-art/`. `test/sky.test.js` checks that nothing is missing.
+
+### The sculpted pictures (`scripts/sky-art/traced/`)
+
+Gwen and the interface are made of soft shapes melted together (`sdf.js`) and thin sheets of cloth (`sheet.js`), then lit by a small path tracer (`trace.c`, built with gcc) and finished in `finish.py`. `gwen.js` is posed by its `STANCE` table; `trace.mjs` draws every pose and `heroes.mjs` adds the sheets to the atlas (`npm run sky-art` does so too). `ui.js` holds the interface: `FRAMES` are nine-slices for `src/soft.css`, `ICONS` are looked up by `icon()` in `src/sky/art.js`. All of it is drawn beforehand, so it costs a phone nothing.
