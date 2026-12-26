@@ -146,6 +146,15 @@ test('Sky Isles: every sheet and page opens, and every game can be played', asyn
     await world(page, `window.sky.hud._open({ kind: 'shop', id: '${id}' })`);
     for (let i = 0; i < 3; i++) await page.locator('#sk-page [data-act=tab]').nth(i).click();
   }
+  // The chart, with a fair on it, seen from an Observatory.
+  await world(page, () => {
+    const w = window.sky.world;
+    w.build('watch', 6);
+    w.building('watch')[0].level = 3;
+    w.drifts = 4;
+    window.sky.hud._open({ kind: 'chart', id: 'drift' });
+  });
+  await expect(page.locator('#sk-page')).toContainText('The Drifting Fair');
   await world(page, () => window.sky.hud._open({ kind: 'book', id: 'osric' }));
   await page.locator('#sk-page [data-act=tab][data-id=skills]').click();
   await page.locator('#sk-page [data-act=node]').first().click();
