@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-/** Sky Isles (sky.html): the opening, an expedition, saving, and time away, by the interface alone. */
+/** Sky Isles (sky.html): the bar, the first trip, an evening, a shop, a raid, saving, and time away, by the interface alone. */
 async function open(page, query = 'seed=3&intro=0&save=0') {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -10,68 +10,167 @@ async function open(page, query = 'seed=3&intro=0&save=0') {
 }
 const spot = (page, x, z, y = 0) => page.evaluate(([x, z, y]) => window.sky.view.toScreen(x, z, y), [x, z, y]);
 const world = (page, fn) => page.evaluate(fn);
+/** Read and close whatever has come up. */
+async function dismiss(page) {
+  for (let i = 0; i < 12; i++) {
+    const id = await world(page, () => window.sky.hud.dialog);
+    if (!id) return;
+    if (id === 'choice') await page.locator('#choice [data-act]:not([disabled])').first().click();
+    else await page.locator(`#${id} [data-close]`).first().click();
+    await page.waitForTimeout(80);
+  }
+}
+/** Start the clock and the story a good way on, with this many friends. */
+const later = (page, step, gold = 3000) => page.evaluate(([step, gold]) => {
+  const g = window.sky, w = g.world;
+  Object.assign(w, { step, gold, day: 6, tripsLeft: 2, tripsToday: 1 });
+  Object.assign(w.mats, { timber: 90, crystal: 60 });
+  for (const id of ['osric', 'pip', 'amity', 'merrick']) if (!w.hero(id)) w.join(id, { quiet: true });
+  for (const h of w.heroes) w.learn(h, 400);
+  g.hud.queue = [];
+  g.hud.close();
+}, [step, gold]);
 
 test('Sky Isles opens from the main menu', async ({ page }) => {
   await page.goto('/?menu=1');
   await page.locator('#menu-sky').click();
   await page.waitForFunction(() => window.sky?.world);
-  await page.locator('#intro [data-close]').click();
-  await expect(page.locator('#intro')).toBeHidden();
+  await expect(page.locator('#sk-page')).toContainText('Who’s buying the drinks?');
 });
 
-test('Sky Isles: the opening, and winning Goblin Isle', async ({ page }) => {
+test('Sky Isles: choosing who to be, and winning Goblin Isle', async ({ page }) => {
   test.setTimeout(240_000);
   const errors = await open(page);
-  // One thing at a time: only Build is there to begin with.
-  await expect(page.locator('.dock-slot:visible')).toHaveCount(1);
-  await page.locator('#dock-build').click();
-  await page.waitForTimeout(700); // (the view makes room for the tray)
-  await page.locator('[data-act=place][data-id=inn]').click();
-  await page.mouse.click(...(await spot(page, 3.4, -0.9, 0.3)));
-  await expect(page.locator('#meet')).toContainText('Gwen');
-  await page.locator('#meet [data-close]').click();
-
+  await page.locator('#sk-page [data-act=pick][data-id=merrick]').click();
+  await expect(page.locator('#sk-page')).toContainText('Start with Merrick');
+  await page.locator('#sk-page [data-act=begin-with]').click();
+  // Only what's there yet is shown.
+  await expect(page.locator('#sk-dock .sl')).toHaveCount(2);
   await page.locator('#dock-heroes').click();
-  await page.locator('.hero-chip[data-id=gwen]').click();
-  await expect(page.locator('#info')).toContainText('Keeping score');
-  await page.locator('#info .info-close').click();
+  await page.locator('#sk-body [data-act=hero][data-id=merrick]').click();
+  await expect(page.locator('#sk-page')).toContainText('Merrick');
+  await page.locator('#sk-page [data-act=closepage]').click();
 
-  await page.locator('#dock-ship').click();
-  await page.locator('[data-act=chart]').click();
-  await page.locator('[data-act=isle][data-id=goblin]').click();
-  for (let i = 0; i < 2; i++) await page.locator('#rb-speed').click();
-  await page.locator('[data-act=sail]').click();
+  // Somebody wants to come along.
+  await page.locator('#dock-sail').click();
+  await page.locator('#sk-body [data-act=sail]').click();
+  await expect(page.locator('#meet')).toContainText('Bjorn');
+  await dismiss(page);
+  for (let i = 0; i < 40 && !(await world(page, () => window.sky.world.scene === 'isle')); i++) await page.waitForTimeout(500);
+  for (let i = 0; i < 2; i++) await page.locator('#sk-speed').click();
+  await expect(page.locator('.pf')).toHaveCount(2);
   await page.waitForFunction(() => window.sky.world.ship.state === 'landed' && window.sky.world.party().length === 2, null, { timeout: 60_000 });
-  await expect(page.locator('.party-chip')).toHaveCount(2);
 
   // Lead them from sign to sign till the king falls.
-  for (let i = 0; i < 90 && !(await world(page, () => window.sky.world.exp?.won || window.sky.world.scene === 'home')); i++) {
-    if (await page.locator('#meet').isVisible()) await page.locator('#meet [data-close]').click(); // (Pip, out of his cage)
+  for (let i = 0; i < 110 && !(await world(page, () => window.sky.world.exp?.won || window.sky.world.scene === 'home')); i++) {
+    await dismiss(page);
     const sign = await world(page, () => {
       const w = window.sky.world;
-      if (!w.exp.nodes[w.exp.goal].done || w.party().some((h) => h.hp < h.maxHp * 0.7)) return null;
+      if (!w.exp?.nodes[w.exp.goal].done || w.party().some((h) => h.hp < h.maxHp * 0.7)) return null;
       window.sky.view.look('party');
       return window.sky.view.signs?.[0] ?? null;
     });
     if (sign) await page.mouse.click(sign[1], sign[2]);
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1200);
   }
   expect(await world(page, () => window.sky.world.exp?.won)).toBe(true);
-  while (await page.locator('#meet').isVisible()) await page.locator('#meet [data-close]').click();
-  await page.locator('#dock-recall').click();
+  await dismiss(page);
+  await page.locator('#sk-dock [data-act=recall]').click();
   await expect(page.locator('#tale')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('#tale')).toContainText('Goblin Isle won');
-  await page.locator('#tale [data-close]').click();
-  await expect(page.locator('#dock-realm')).toBeVisible();
+  await dismiss(page);
+
+  // The day's done: an evening at home, then the morning, and something to build.
+  await expect(page.locator('#dock-sail')).toContainText('Evening', { timeout: 20_000 });
+  await dismiss(page);
+  await page.locator('#dock-sail').click();
+  await page.locator('#sk-body [data-act=morning]').click();
+  await expect(page.locator('#dock-build')).toBeVisible();
+  expect(await world(page, () => window.sky.world.day)).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test('Sky Isles: building a shop, and seeing off a raid', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = await open(page, 'seed=3&intro=0&save=0&first=gwen');
+  await later(page, 11);
+  await page.locator('#dock-build').click();
+  await page.locator('#sk-body [data-act=place][data-id=forge]').click();
+  await page.waitForTimeout(900); // (the view makes room for the sheet)
+  await page.mouse.click(...(await spot(page, 3.4, -0.9, 0.3)));
+  await page.waitForFunction(() => window.sky.world.building('forge').length === 1);
+  // Inside, make something better.
+  await page.locator('#dock-shops').click();
+  await page.locator('#sk-body [data-act=shop][data-id=forge]').click();
+  await page.locator('#sk-page [data-act=part][data-id=window]').click();
+  await page.locator('#sk-page [data-act=improve]').click();
+  await page.waitForFunction(() => window.sky.world.building('forge')[0].shop.parts.window === 1);
+  await page.locator('#sk-page [data-act=closepage]').click();
+
+  // Somebody's on the chart; go out and meet them.
+  await world(page, () => {
+    const w = window.sky.world;
+    Object.assign(w, { nextRaid: w.day });
+    w.callItADay();
+  });
+  await dismiss(page);
+  await page.locator('#dock-sail').click();
+  await page.locator('#sk-body [data-act=morning]').click();
+  await expect(page.locator('#note')).toContainText('Seen on the chart');
+  await dismiss(page);
+  await page.locator('#dock-chart').click();
+  await world(page, () => (window.sky.hud.page.id = 'raid'));
+  await page.locator('#sk-page [data-act=prepare]').click();
+  await page.locator('#sk-dock [data-act=begin]').click();
+  for (let i = 0; i < 2; i++) await page.locator('#sk-speed').click();
+  await expect(page.locator('#note')).toContainText('You saw them off', { timeout: 100_000 });
+  expect(errors).toEqual([]);
+});
+
+test('Sky Isles: every sheet and page opens, and every game can be played', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = await open(page, 'seed=3&intro=0&save=0&first=osric');
+  await later(page, 18);
+  await world(page, () => {
+    const w = window.sky.world;
+    w.hall.level = 3; // (room for them all)
+    ['forge', 'kitchen', 'curio', 'apothecary', 'market'].forEach((t, i) => w.build(t, i + 1));
+  });
+  for (const key of ['build', 'shops', 'heroes', 'orders']) {
+    await page.locator(`#dock-${key}`).click();
+    await expect(page.locator('#sk-sheet')).toBeVisible();
+    await page.locator(`#dock-${key}`).click();
+    await expect(page.locator('#sk-sheet')).toBeHidden();
+  }
+  for (const id of ['forge', 'kitchen', 'curio', 'apothecary']) {
+    await world(page, `window.sky.hud._open({ kind: 'shop', id: '${id}' })`);
+    for (let i = 0; i < 3; i++) await page.locator('#sk-page [data-act=tab]').nth(i).click();
+  }
+  await world(page, () => window.sky.hud._open({ kind: 'book', id: 'osric' }));
+  await page.locator('#sk-page [data-act=tab][data-id=skills]').click();
+  await page.locator('#sk-page [data-act=node]').first().click();
+  await page.locator('#sk-page [data-act=learn]').click();
+  await page.waitForFunction(() => window.sky.world.hero('osric').skills[0] === 1);
+  await page.locator('#sk-page [data-act=closepage]').click();
+  for (const id of ['fishing', 'cups', 'targets', 'pot', 'bubbles', 'wrestle', 'rhyme', 'storm']) {
+    await world(page, `window.sky.hud._play('${id}', () => null)`);
+    const box = await page.locator('#game-stage').boundingBox();
+    for (let i = 0; i < 6; i++) await page.mouse.click(box.x + box.width * (0.2 + 0.12 * i), box.y + box.height * 0.6);
+    await page.waitForTimeout(400);
+    await world(page, () => window.sky.hud.stage.end(0.5));
+    await expect(page.locator('#game-over')).toBeVisible();
+    await page.locator('#game [data-close]').click();
+  }
   expect(errors).toEqual([]);
 });
 
 test('Sky Isles: is kept, and carries on while you are away', async ({ page }) => {
-  const errors = await open(page, 'seed=3&intro=0');
+  const errors = await open(page, 'seed=3&intro=0&first=osric');
   await world(page, () => {
     const g = window.sky, w = g.world;
-    Object.assign(w, { step: 4, gold: 100 });
+    Object.assign(w, { step: 8, gold: 400 });
     w.join('gwen', { quiet: true });
+    w.build('kitchen', 1);
     w.hero('gwen').errand = { kind: 'map', ends: Date.now() - 1000 };
     w.hero('gwen').at = 'errand';
     // As if it had been closed three hours ago.
@@ -84,7 +183,8 @@ test('Sky Isles: is kept, and carries on while you are away', async ({ page }) =
   await page.waitForFunction(() => window.sky?.world);
   await expect(page.locator('#away')).toContainText('While you were away');
   await expect(page.locator('#away')).toContainText('Gwen charted nine new isles');
+  await expect(page.locator('#away')).toContainText('In the shops’ tills');
   await page.locator('#away [data-close]').click();
-  expect(await world(page, () => window.sky.world.gold)).toBeGreaterThan(200);
+  expect(await world(page, () => window.sky.world.building('kitchen').length)).toBe(1);
   expect(errors).toEqual([]);
 });

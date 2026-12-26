@@ -1,0 +1,271 @@
+import { SKY } from '../sim/config.js';
+import { errandGives, errandRoom, errandsOut, minutesLeft } from '../sim/sky/away.js';
+import { CAST, HERO_IDS } from '../sim/sky/cast.js';
+import { forecast } from '../sim/sky/expedition.js';
+import { friendsOf } from '../sim/sky/friends.js';
+import { bounty, captainOf, daysOff, planOf } from '../sim/sky/raids.js';
+import { SKILLS, canLearn, pointsLeft } from '../sim/sky/skills.js';
+import { gearTimes, armour, every, knowsTrick, might, trickWait } from '../sim/sky/stats.js';
+import { TREASURES } from '../sim/sky/tales.js';
+import { KEEPERS, PARTS, SHOPS, gearName, inTills, partCost, price, shortBy, spec, stockMost, tier, tillMost, wants } from '../sim/sky/town.js';
+import { icon, spell as spellArt } from './art.js';
+import { COIN, COLOUR, TRICK_ART, bar, btn, cost, esc, face, gearColour, glyph, gold, head, img, mark, pct, pips, row, skulls, span, tabs, thumb } from './bits.js';
+import { bottle, doing } from './sheets.js';
+
+/** The full-screen pages: the bar where it all begins, a shop opened up like a doll's house, a hero's page in the book, and the sky chart. */
+const { sin, cos, min, max, PI } = Math;
+const short = (h) => esc((h.name ?? h).replace('Ser ', ''));
+const bigOf = (hud, id, h = null) => hud.art.picture(`big-${id}${h && max(h.gear.weapon, h.gear.armour) > 1 ? '-fine' : ''}`, 420, 560);
+const top = (title, sub, { back = true, next = false } = {}) => `<header class="pg-top">${back ? '<button type="button" class="sk-round" data-act="closepage" aria-label="Back">‹</button>' : '<i></i>'}<div><h2>${title}</h2><small>${sub}</small></div>${next ? '<button type="button" class="sk-round" data-act="nextpage" aria-label="Next">›</button>' : '<i></i>'}</header>`;
+
+// ---------------------------------------------------------------- the bar: who does the story begin with?
+const BAR = { osric: ['Warrior', [5, 1, 2]], gwen: ['Ranger', [2, 5, 4]], merrick: ['Wizard', [1, 4, 1]] };
+export function barPage(hud) {
+  const on = hud.page.id ?? 'gwen', c = CAST[on], [role, n] = BAR[on];
+  hud.art.want('bar');
+  hud.art.want('book');
+  return `<div class="pg-bar"><div class="pg-room"><img class="pg-back" src="${hud.art.picture('bar-room', 1330, 800)}" alt="" />
+    <div class="pg-title"><h2>Who’s buying the drinks?</h2><small>Choose the hero your story starts with</small></div>
+    <div class="pg-three">${Object.keys(BAR).map((id) => `<button type="button" class="${id === on ? 'on' : ''}" data-act="pick" data-id="${id}"><img src="${bigOf(hud, id)}" alt="" draggable="false" /><span><b>${CAST[id].name}</b><small>${BAR[id][0]}</small></span></button>`).join('')}</div></div>
+    <div class="pg-tray"><h3>${c.name}, the ${role.toLowerCase()}</h3><p class="sk-says">“${esc(c.bar)}”</p>
+      <div class="pg-nums">${['Toughness', 'Reach', 'Speed'].map((t, i) => `<span>${t}${pips(n[i], 5)}</span>`).join('')}</div>
+      <p><b>Plays like:</b> ${esc(c.plays)}</p>${btn('begin-with', `Start with ${c.name}`, { id: on, cls: 'wax wide big' })}</div></div>`;
+}
+
+// ---------------------------------------------------------------- a shop, opened up
+/** Where each part's label sits: how far across, and how high (in the pictures' own units), on one storey and on two. */
+const AT = { works: [-1.75, 1.98], counter: [1.62, 1.98], bench: [-1.6, 4.45], store: [1.72, 4.45], sign: [-0.75, 6.35], window: [-1.6, -0.62] };
+const ONE = { bench: [-1.55, 5.15], store: [1.5, 5.15], sign: [-0.75, 3.85] };
+export function shopPage(hud, w) {
+  const b = w.building(hud.page.id)[0];
+  if (!b) return null;
+  const s = b.shop, on = hud.page.part ?? 'works', two = s.parts.bench + s.parts.store > 0, best = spec(b);
+  const label = (p) => {
+    const l = s.parts[p], c = partCost(b, p), can = c && c.need <= w.hall.level && w.canPay(c), [x, y] = (!two && ONE[p]) || AT[p];
+    return `<button type="button" class="pg-part ${p === on ? 'sel' : ''} ${l ? '' : 'none'}" data-act="part" data-id="${p}" data-x="${x}" data-y="${y}"><span>${l ? '' : '+ '}${PARTS[p][b.type]}</span>${l ? pips(l) : ''}${can ? mark() : ''}</button>`;
+  };
+  const tab = hud.page.tab ?? 'part';
+  return `<div class="pg-shop">${top(esc(b.def.name), best ? `Speciality: ${esc(best.name.toLowerCase())}` : s.parts.works > 1 ? 'Growing nicely' : 'Just opened', { next: w.buildings.filter((q) => q.shop).length > 1 })}
+    <div class="pg-house" id="pg-house"><canvas id="pg-canvas"></canvas>${SKY.shops.parts.map(label).join('')}</div>
+    <div class="pg-till"><button type="button" data-act="till" data-id="${b.id}" ${s.till >= 1 ? '' : 'disabled'}>${gold(24)}<span><b>Till ${Math.floor(s.till)} of ${tillMost(w, b)}</b>${bar(s.till / tillMost(w, b))}</span></button><span>${s.stock} of ${stockMost(b)} in stock<br /><b>${gold(15)} ${price(b).toFixed(0)} each</b></span></div>
+    <div class="pg-tray">${tabs([['part', 'Upgrade'], ['goods', { forge: 'Gear', kitchen: 'Meals', curio: 'Keepsakes', apothecary: 'Potions' }[b.type]], ['counter', 'Counter']], tab)}<div class="pg-scroll">${tab === 'goods' ? GOODS[b.type](hud, w, b) : tab === 'counter' ? counterTab(hud, w, b) : partTab(w, b, on)}</div></div></div>`;
+}
+function partTab(w, b, p) {
+  const l = b.shop.parts[p], c = partCost(b, p), S = SKY.shops, name = PARTS[p][b.type];
+  const now = { works: (n) => (n ? `Makes ${SKY.gear.names[n]} goods, ${S.make[n - 1]} each trip` : ''), counter: (n) => `The till holds ${Math.round(S.till[n] * S.dearer[b.type])}`, window: (n) => (n ? `${pct(S.draw[n])} more visitors` : 'Nothing to see from the path'), bench: (n) => (n ? `Everything made here is ${pct(S.bench * n)} better` : 'Not built yet'), store: (n) => `Room for ${S.stock[n]} goods`, sign: (n) => (n ? `+${S.renown[n]} renown` : 'Nobody knows you’re here') }[p];
+  return `<div class="pg-about"><h3>${name} ${pips(l)}</h3><p>${esc(PARTS[p].text)}. <b>${now(l)}.</b></p>${c ? `<p>${glyph('up', 16)} ${now(l + 1)}.</p>${btn('improve', `${l ? 'Upgrade' : 'Build it'} ${cost(w, c)}`, { id: `${b.id}/${p}`, cls: 'wax wide', off: c.need > w.hall.level || !w.canPay(c) })}${c.need > w.hall.level ? `<p class="sk-note">Needs a ${SKY.hall[c.need - 1].name}.</p>` : ''}` : '<p class="sk-note">As good as it gets.</p>'}</div>`;
+}
+function counterTab(hud, w, b) {
+  const s = b.shop, list = SKY.shops.specs[b.type];
+  return `${head('Who’s minding it?')}<div class="sk-chips">${w.heroes.map((h) => `<button type="button" class="sk-chip ${s.keeper === h.id ? 'on' : ''}" data-act="keeper" data-id="${b.id}/${s.keeper === h.id ? '' : h.id}" ${h.at === 'home' ? '' : 'disabled'}>${face(h.id, 48)}<b>${short(h)}</b></button>`).join('')}</div>
+    <p class="sk-note">${s.keeper ? esc(KEEPERS[s.keeper].text) : 'Somebody behind the counter sells more. They can’t go sailing while they’re there.'}</p>
+    ${head('What it’s best at')}${s.parts.works >= 3 ? `<div class="sk-list2">${list.map((q) => `<button type="button" class="${s.spec === q.id ? 'on' : ''}" data-act="spec" data-id="${b.id}/${q.id}" ${s.spec && s.spec !== q.id && w.gold < SKY.shops.respec ? 'disabled' : ''}><b>${esc(q.name)}</b><small>${esc(q.text)}${s.spec && s.spec !== q.id ? `. ${SKY.shops.respec}g to change` : ''}</small></button>`).join('')}</div>` : `<p class="sk-note">Once the ${PARTS.works[b.type].toLowerCase()} is at level three, choose: ${list.map((q) => esc(q.name.toLowerCase())).join(', or ')}.</p>`}`;
+}
+const GOODS = {
+  forge: (hud, w) => `<p class="sk-note">Heroes buy their own, of an evening, from their wages. You can always lend a hand.</p>${w.heroes.map((h) => {
+    const it = wants(w, h), lack = it ? shortBy(w, h) : 0;
+    return row({ pic: face(h.id, 46), title: short(h), sub: !it ? 'Has the best there is' : `Wants a ${gearName(h.id, it.what, it.grade)}${it.can ? '' : '. Your forge isn’t up to it yet'}`, right: it?.can ? btn('chip', lack ? `Chip in ${COIN.gold}${lack}` : 'Tell them to', { id: h.id, cls: 'small', off: w.gold < lack || h.at !== 'home' }) : '', below: it ? bar(h.purse / it.cost) : '' });
+  }).join('')}`,
+  kitchen: (hud, w, b) => `${w.meal ? `<p class="sk-note">On the table: <b>${esc(SKY.meals.list[w.meal.id].name)}</b>, for ${w.meal.trips} more ${w.meal.trips === 1 ? 'trip' : 'trips'}.</p>` : '<p class="sk-note">A meal does the whole party good for a few trips.</p>'}${Object.entries(SKY.meals.list).map(([k, m]) => (w.recipes.includes(k) ? row({ pic: glyph('meal', 34), title: esc(m.name), sub: esc(m.text), right: btn('cook', `Cook ${COIN.gold}${m.cost}`, { id: k, cls: 'small', off: w.gold < m.cost }) }) : row({ pic: glyph('meal', 34), title: 'Something new', sub: `Needs ${esc(m.from)}`, cls: 'dim' }))).join('')}${b.shop.parts.bench ? '' : ''}`,
+  curio: (hud, w) => {
+    const all = [...w.keepsakes, ...w.heroes.map((h) => h.keepsake).filter(Boolean)];
+    return `${w.curio.some((q) => !q.sold) ? `${head('In the window today')}${w.curio.map((q, i) => (q.sold ? '' : row({ pic: glyph('gem', 32), title: esc(SKY.keepsakes[q.k].name), sub: esc(SKY.keepsakes[q.k].text), right: btn('curio', `${COIN.gold}${q.cost}`, { id: i, cls: 'small', off: w.gold < q.cost }) }))).join('')}` : '<p class="sk-note">Nothing new in the window till tomorrow.</p>'}
+      ${head('Polish a keepsake', '<small>It works half as well again</small>')}${all.map((k) => { const c = w.polishCost(k), n = w.polished[k] ?? 0, h = w.heroes.find((q) => q.keepsake === k); return row({ pic: glyph('gem', 32), title: `${esc(SKY.keepsakes[k].name)} ${pips(n, 2)}`, sub: `${esc(SKY.keepsakes[k].text)}${h ? `. ${short(h)} has it` : ''}`, right: c ? btn('polish', cost(w, c), { id: k, cls: 'small', off: !w.canPay(c) || w.level('curio') < c.works }) : '' }); }).join('') || '<p class="sk-note">No keepsakes yet.</p>'}`;
+  },
+  apothecary: (hud, w) => `<p class="sk-note">Take them out and use them yourself, in a fight. You can carry ${w.potionsMost} of each.</p>${Object.entries(SKY.potions.list).map(([k, p]) => { const n = w.potions[k] ?? 0, ok = w.level('apothecary') >= p.works; return row({ pic: bottle(k, 36), title: `${esc(p.name)} <small>${n}/${w.potionsMost}</small>`, sub: ok ? esc(p.text) : `Needs a level ${p.works} cauldron`, cls: ok ? '' : 'dim', right: ok ? btn('brew', `Brew ${COIN.gold}${w.potionCost(k)}`, { id: k, cls: 'small', off: n >= w.potionsMost || w.gold < w.potionCost(k) }) : '' }); }).join('')}`,
+};
+
+/** Draw the inside of the shop, and put the labels where its parts are. */
+export function drawShop(hud, w, t) {
+  const box = document.getElementById('pg-house'), c = document.getElementById('pg-canvas'), b = w.building(hud.page.id)[0];
+  if (!box || !c || !b) return;
+  const W = box.clientWidth, H = box.clientHeight, d = min(2, window.devicePixelRatio || 1), { parts } = b.shop, two = parts.bench + parts.store > 0;
+  if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) Object.assign(c, { width: Math.round(W * d), height: Math.round(H * d) });
+  const g = c.getContext('2d'), k = min(W / 6.35, H / 7.9), ox = W / 2, oy = H - max(0.95 * k, 34);
+  g.setTransform(d, 0, 0, d, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#6fb0c4');
+  sky.addColorStop(1, '#d9e6d0');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#a9bf5c';
+  g.beginPath();
+  g.ellipse(W / 2, oy + 0.2 * k, W, 0.62 * k, 0, PI, PI * 2);
+  g.fill();
+  g.fillRect(0, oy + 0.18 * k, W, H);
+  g.fillStyle = '#cbb48a';
+  for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(((i * 0.618) % 1) * W, oy + (0.42 + ((i * 0.37) % 0.42)) * k, 0.13 * k, 0.05 * k, 0, 0, PI * 2); g.fill(); }
+  const { art } = hud;
+  const put = (id, dx = 0, dy = 0, size = 1, flip = false) => {
+    if (!art.has(id)) return;
+    const [page, x, y, sw, sh, ax, ay, ppu] = art.sprites[id], q = (k / ppu) * size;
+    g.save();
+    g.translate(ox + dx * k, oy - dy * k);
+    if (flip) g.scale(-1, 1);
+    g.drawImage(art.day[page], x, y, sw, sh, -ax * q, -ay * q, sw * q, sh * q);
+    g.restore();
+  };
+  const C = cos(0.17), S = sin(0.17), at = (x, y, z) => [x, y * C - z * S], up = SKY_UP;
+  const who = (id, x, y, z, pose = 'idle', flip = false, size = 1.12) => put(`${id}-front-${pose}`, ...at(x, y, z), size, flip);
+  const beat = Math.floor(t * 1.6) % 2;
+  put(`in-${b.type}-shell-${two ? 2 : 1}`);
+  if (parts.store) put(`in-${b.type}-store-${parts.store}`);
+  if (parts.bench) put(`in-${b.type}-bench-${parts.bench}`);
+  put(`in-${b.type}-works-${parts.works}`);
+  // Whoever's in: a friend at the works, the keeper at the counter, someone upstairs, customers.
+  const home = w.heroes.filter((h) => h.at === 'home' && h.id !== b.shop.keeper), day = w.day + b.type.length, host = home.length ? home[day % home.length] : null, other = home.length > 1 ? home[(day + 1) % home.length] : null;
+  if (host) who(host.id, -1.15, 0, 0.35, b.type === 'forge' ? (beat ? 'hit1' : 'hit2') : beat && Math.floor(t / 3) % 3 === 0 ? 'cheer' : 'idle');
+  if (b.shop.keeper) who(b.shop.keeper, 1.5, 0, -0.45, Math.floor(t) % 5 === 0 ? 'cheer' : 'idle');
+  put(`in-${b.type}-counter-${parts.counter}`);
+  if (two && other) who(other.id, 0.55, up, 0.3, Math.floor(t / 2) % 4 === 0 ? 'cheer' : 'idle', true);
+  const kinds = tier(w).who, crowd = min(3, 1 + parts.window);
+  for (let i = 0; i < crowd; i++) {
+    const p = ((t * 0.06 + i / crowd) % 1), look = { fisher: 'villager', traveller: 'porter' }[kinds[(day + i) % kinds.length]] ?? kinds[(day + i) % kinds.length];
+    // In from the right, a look round, and out again.
+    const x = p < 0.3 ? 3.9 - (p / 0.3) * (3.0 - i * 0.55) : p < 0.72 ? 0.9 + i * 0.55 : 0.9 + i * 0.55 + ((p - 0.72) / 0.28) * (3.0 - i * 0.55), going = p >= 0.3 && p < 0.72;
+    put(`${look}-${going ? 'back' : 'front'}`, ...at(x, going ? 0 : 0.05 * Math.abs(sin(t * 9 + i)), going ? 1.0 : 1.7), 1.25, p < 0.3);
+  }
+  if (parts.window) put(`in-${b.type}-window-${parts.window}`);
+  if (parts.sign) put(`in-${b.type}-sign-${parts.sign}`, 0, two ? 0 : -SKY_UP * C);
+  for (const el of box.querySelectorAll('.pg-part')) {
+    const w2 = el.offsetWidth / 2, x = ox + Number(el.dataset.x) * k, y = oy - Number(el.dataset.y) * k * C;
+    el.style.left = `${min(W - w2 - 4, max(w2 + 4, x))}px`;
+    el.style.top = `${max(20, min(H - 20, y))}px`;
+  }
+}
+const SKY_UP = 2.47;
+
+// ---------------------------------------------------------------- a hero's page in the book
+export function bookPage(hud, w) {
+  const h = w.hero(hud.page.id);
+  if (!h) return null;
+  hud.art.want('book');
+  const c = CAST[h.id], tab = hud.page.tab ?? 'story', G = SKY.growth, next = G.xp[h.level - 1], prev = G.xp[h.level - 2] ?? 0, pts = pointsLeft(h), k = SKY.keepsakes[h.keepsake], T = TREASURES[h.id];
+  const slot = (cls, pic, name, sub, colour = '') => `<button type="button" class="pg-slot ${cls}" data-act="tab" data-id="gear">${pic}<b>${name}</b><i style="${colour ? `color:${colour}` : ''}">${sub}</i></button>`;
+  const gearSlot = (cls, what, pic) => slot(cls, pic, what === 'weapon' ? 'Weapon' : 'Armour', h.gear[what] ? SKY.gear.names[h.gear[what]] : 'their own', gearColour[h.gear[what]]);
+  return `<div class="pg-book" style="--guild:${COLOUR[h.id]}">${top(short(h), `${c.role} · Level ${h.level} · ${esc(doing(w, h))}`, { next: w.heroes.length > 1 })}
+    <div class="pg-figure"><img src="${bigOf(hud, h.id, h)}" alt="" draggable="false" />
+      ${gearSlot('s1', 'weapon', glyph('blade', 26))}${gearSlot('s2', 'armour', glyph('cloak', 26))}
+      ${slot('s3', glyph('gem', 26), k ? esc(k.name) : 'Keepsake', k ? 'carried' : 'none')}
+      ${h.treasure === 2 ? slot('s4', glyph('star', 26), esc(T.name), 'treasure', '#a4431f') : slot('s4', glyph('paw', 26), h.pet ? SKY.pets[h.pet].name : 'Company', h.pet ? 'follows' : 'nobody yet')}
+      ${w.open('gear') ? `<span class="pg-purse">${gold(17)} ${Math.floor(h.purse)} in their purse</span>` : ''}</div>
+    ${tabs([['story', 'Story'], ['skills', 'Skills', pts > 0 && h.skills.some((_, i) => canLearn(h, i)) ? pts : 0], ['gear', 'Gear'], ['friends', 'Friends']], tab)}
+    <div class="pg-scroll">${tab === 'story' ? `<div class="sk-stat"><span>${next ? 'Next level' : 'As good as they get'}</span>${bar(next ? (h.xp - prev) / (next - prev) : 1, 'xp')}<small>${next ? `${Math.floor(h.xp - prev)}/${next - prev}` : ''}</small></div>${storyTab(hud, w, h, c, T)}` : tab === 'skills' ? skillsTab(hud, w, h, pts) : tab === 'gear' ? gearTab(hud, w, h) : friendsTab(hud, w, h)}</div></div>`;
+}
+function storyTab(hud, w, h, c, T) {
+  const line = (pic, title, text, dim) => row({ pic, title: esc(title), sub: esc(text), cls: dim ? 'dim' : '' });
+  const home = h.at === 'home' && w.scene === 'home' && w.phase === 'day' && w.ship.state === 'berth';
+  if (hud.page.errands) {
+    const full = errandsOut(w).length >= errandRoom(w);
+    return `${head(`Send ${short(h)} on an errand`, btn('noerrand', 'Back', { cls: 'small' }))}<p class="sk-note">${full ? 'Everyone who can be spared is out already.' : 'Errands run on the real clock, whether the game’s open or not.'}</p>${Object.entries(SKY.errands).map(([k, d]) => { const g = errandGives(w, h, k); return row({ pic: `<b class="sk-time">${span(d.minutes)}</b>`, title: `${esc(d.name)}${g.loved ? ` ${glyph('heart', 16)}` : ''}`, sub: `${g.gold} gold, ${g.xp} xp${g.timber ? `, ${g.timber} timber` : ''}${g.crystal ? `, ${g.crystal} crystal` : ''}${g.keepsake ? g.keepsake >= 1 ? ', and a keepsake' : `, ${pct(g.keepsake)} chance of a keepsake` : ''}${g.loved ? '. A favourite: half as much again' : ''}`, act: 'errand', id: k, off: full, cls: 'card' }); }).join('')}`;
+  }
+  return `<p class="sk-bio">${esc(c.bio)}</p>
+    ${line(img(icon('ui-btn-heroes'), 34), c.trait[0], c.trait[1])}
+    ${line(img(spellArt(TRICK_ART[h.id]), 36), `Trick: ${c.trick[0]}`, knowsTrick(h) ? `${c.trick[1]} Every ${Math.round(trickWait(w, h))} seconds.` : `${c.trick[1]} Learnt at level ${SKY.growth.ability}.`, !knowsTrick(h))}
+    ${h.treasure === 2 ? line(glyph('star', 32), T.name, T.found) : w.open('treasures') && h.level >= 5 ? `${row({ pic: glyph('star', 32), title: 'Something they’re looking for', sub: esc(T.quest), below: bar((h.done[T.what] ?? 0) / T.n), right: `${Math.floor(h.done[T.what] ?? 0)}/${T.n}` })}` : line(glyph('star', 32), 'Something they’re looking for', 'They’ll tell you, once they know you better (level 5).', true)}
+    <div class="sk-nums"><span>Health<b>${Math.ceil(h.hp)}/${h.maxHp}</b></span><span>Might<b>${Math.round(might(w, h))}</b></span><span>A blow every<b>${every(w, h).toFixed(1)}s</b></span><span>Shrugs off<b>${pct(armour(w, h))}</b></span></div>
+    <div class="sk-two">${home && w.open('errands') ? btn('errands', 'Send on an errand', { cls: 'wax' }) : h.errand ? `<p class="sk-note">Back in ${span(minutesLeft(w, h))}.</p>` : ''}${['home', 'isle'].includes(h.at) ? btn('find', 'Find them', { id: h.id }) : ''}</div>`;
+}
+function skillsTab(hud, w, h, pts) {
+  const P = SKILLS[h.id], at = hud.page.node ?? null, [a, b] = at ? at.split('/').map(Number) : [];
+  const s = at ? P[a].skills[b] : null, got = at && h.skills[a] > b, nextOne = at && h.skills[a] === b;
+  return `<div class="pg-paths">${P.map((p, i) => `<div><h4>${esc(p.name)}</h4>${p.skills.map((q, j) => `<button type="button" class="pg-node ${h.skills[i] > j ? 'got' : h.skills[i] === j && canLearn(h, i) ? 'next' : 'shut'} ${at === `${i}/${j}` ? 'sel' : ''}" data-act="node" data-id="${i}/${j}"><i>${h.skills[i] > j ? '✓' : SKY.skillCost[j]}</i><span>${esc(q.title)}</span></button>`).join('')}</div>`).join('')}</div>
+    <div class="sk-card pg-skill">${s ? `<h4>${esc(s.title)}</h4><small>${esc(s.text)}.</small>${got ? '' : btn('learn', nextOne ? `Learn it: ${SKY.skillCost[b]} ${SKY.skillCost[b] > 1 ? 'points' : 'point'}` : 'Learn the one above first', { id: `${h.id}/${a}`, cls: 'wax wide', off: !nextOne || !canLearn(h, a) })}` : `<h4>${pts} ${pts === 1 ? 'point' : 'points'} to spend</h4><small>${P.map((p) => `<b>${esc(p.name)}</b>: ${esc(p.about.charAt(0).toLowerCase() + p.about.slice(1))}`).join('. ')}.</small>`}</div>
+    <div class="sk-two"><p class="sk-note">${s ? `${pts} ${pts === 1 ? 'point' : 'points'} left` : 'One with each level up to 10, and one for each book they read.'}</p>${h.skills.some(Boolean) ? btn('unlearn', 'Start again, free', { id: h.id, cls: 'small', off: w.scene !== 'home' }) : ''}</div>`;
+}
+function gearTab(hud, w, h) {
+  const it = wants(w, h), lack = it ? shortBy(w, h) : 0, G = SKY.gear, t = gearTimes(w, h), home = w.scene === 'home';
+  const has = (what) => { const n = h.gear[what]; return row({ pic: glyph(what === 'weapon' ? 'blade' : 'cloak', 32), title: `<span style="color:${gearColour[n]}">${gearName(h.id, what, n).replace(/^./, (q) => q.toUpperCase())}</span>`, sub: n ? (what === 'weapon' ? `+${pct(G.weapon[n] * t)} might` : `${pct(G.armour[n] * t)} less harm, +${pct(G.health[n] * t)} health`) : 'What they came with', right: pips(n) }); };
+  const k = h.keepsake, spare = w.keepsakes;
+  return `${has('weapon')}${has('armour')}
+    ${it ? row({ pic: gold(30), title: `Saving for a ${gearName(h.id, it.what, it.grade)}`, below: bar(h.purse / it.cost), sub: it.can ? `${Math.floor(h.purse)} of ${it.cost}` : `${it.cost} gold, once your Smithy can make one`, right: it.can ? btn('chip', lack ? `Chip in ${COIN.gold}${lack}` : 'Tell them to', { id: h.id, cls: 'small', off: w.gold < lack || h.at !== 'home' }) : '', cls: 'card' }) : w.level('forge') ? '' : '<p class="sk-note">With a Smithy in town they’ll buy better, out of their wages.</p>'}
+    ${head('Keepsake', k ? btn('carry', 'Put it back', { id: `${h.id}/`, cls: 'small', off: !home }) : '')}${k ? row({ pic: glyph('gem', 32), title: `${esc(SKY.keepsakes[k].name)} ${pips(w.polished[k] ?? 0, 2)}`, sub: esc(SKY.keepsakes[k].text) }) : ''}
+    ${spare.map((q) => row({ pic: glyph('gem', 28), title: esc(SKY.keepsakes[q].name), sub: esc(SKY.keepsakes[q].text), act: home ? 'carry' : '', id: `${h.id}/${q}` })).join('') || (k ? '' : '<p class="sk-note">Nothing spare. Look in chests, and send someone to hunt for relics.</p>')}
+    ${w.pets.length ? `${head('Company')}${w.pets.map((p) => { const o = w.heroes.find((q) => q.pet === p); return row({ pic: thumb(hud.art, `pet-${p}`, 44), title: SKY.pets[p].name, sub: `${esc(SKY.pets[p].text)}${o && o !== h ? `. Lives with ${short(o)}` : ''}`, act: 'pet', id: `${h.id}/${o === h ? '' : p}`, cls: o === h ? 'card' : '' }); }).join('')}` : ''}`;
+}
+function friendsTab(hud, w, h) {
+  const hearts = (n) => `<span class="pg-hearts">${[0, 1, 2].map((i) => `<i class="${i < n ? '' : 'off'}">${glyph('heart', 18)}</i>`).join('')}</span>`;
+  return `<p class="sk-note">They grow closer by travelling together, and sitting up of an evening. Side by side, friends hit harder.</p>${friendsOf(w, h.id).map((f) => {
+    const step = SKY.bonds.steps[f.level], d = f.pair.duet;
+    return f.known ? `<div class="sk-card">${row({ pic: face(f.id, 46), title: `${short(CAST[f.id])} ${hearts(f.level)}`, sub: f.level < 3 ? (f.level ? `+${pct(SKY.bonds.might[f.level])} might together` : 'Getting to know each other') : `<b>${esc(d.name)}</b>: ${esc(d.text.charAt(0).toLowerCase() + d.text.slice(1))}`, below: f.level < 3 ? bar(f.points / step) : '' })}${f.level ? `<div class="sk-list2 thin">${f.pair.scenes.slice(0, f.level).map(([t], i) => `<button type="button" data-act="scene" data-id="${f.pair.pair.join('+')}/${i}"><b>${esc(t)}</b></button>`).join('')}</div>` : ''}</div>` : row({ pic: `<span class="sk-face sk-who" style="width:46px;height:46px"></span>`, title: 'Somebody they’ve yet to meet', cls: 'dim' });
+  }).join('')}`;
+}
+
+// ---------------------------------------------------------------- the sky chart
+export function chartPage(hud, w) {
+  const id = hud.page.id ?? (w.raid ? 'raid' : w.sight(w.ship.dest)?.id ?? w.sights[0]?.id), isle = w.isles.find((i) => i.id === id) ?? w.sight(id);
+  let about;
+  if (id === 'raid' && w.raid) {
+    const c = captainOf(w.raid), p = planOf(w.raid), n = daysOff(w), hero = w.raid.who === 'corsair';
+    about = `<div class="sk-top3">${thumb(hud.art, hero ? 'vexa-front-idle' : c.face, 70)}<div><h3>${esc(c.name)}</h3><p>${esc(p.title)}. ${n ? `${n} ${n === 1 ? 'day' : 'days'} off.` : 'Here!'}</p></div></div><p class="sk-note">${esc(p.text)}</p>${btn('prepare', `${n ? 'Go out and meet them now' : 'Face them'} ${COIN.gold}${bounty(w)}`, { cls: 'wax wide', off: w.phase !== 'day' || w.ship.state !== 'berth' })}<p class="sk-note">${n ? 'Going to meet them early earns a bit more. It takes up one of the day’s trips.' : ''}</p>`;
+  } else if (!isle) about = '<p class="sk-note">Nothing in reach just now.</p>';
+  else if (isle.state === 'home') about = `<div class="sk-top3">${thumb(hud.art, `mark-${isle.id}-${isle.level}`, 70)}<div><h3>${esc(isle.def.mark.name)}</h3><p>${esc(isle.def.mark.what)}. It’s ours.</p></div></div>${btn('mark', 'Go and see', { id: isle.id, cls: 'wide' })}`;
+  else {
+    const near = Boolean(w.sight(isle.id)), f = SKY.weather[forecast(w, isle)], see = w.level('watch'), d = isle.def, haul = Object.entries(d.haul ?? {}).map(([k, n]) => `${COIN[k]}${n}`).join(' ');
+    about = near ? `<div class="sk-top3">${thumb(hud.art, isle.drift || isle.today ? `bit-${d.land}-0` : `tow-${isle.id}`, 70)}<div><h3>${esc(d.name)} ${skulls(d.skulls)}</h3><p>${isle.today ? `The same for everybody, today only. Best score: ${w.today.best || 'none yet'}${w.today.won ? '' : `. First win: ${COIN.gold}${SKY.today.prize.gold} ${COIN.timber}${SKY.today.prize.timber} ${COIN.crystal}${SKY.today.prize.crystal}`}` : isle.drift ? 'Somewhere new every time.' : esc(w.goal?.id === isle.id ? w.goal.why : `Win it, and it’s ours: ${d.mark.what.toLowerCase()}.`)}</p></div></div>
+      <p class="sk-note">${see ? `<b>${f.name}.</b> ${f.text} ` : ''}${see ? `Its lord: ${esc(SKY.foes[d.lord[0]].name)}. ` : ''}${see > 1 ? `On the way: ${d.path.length} camps, ${d.sides.map((q) => ({ hero: 'someone lost', chest: 'a chest', shrine: 'a spring', choice: 'something odd', book: 'a book' })[q]).join(', ')}.` : ''} ${haul ? `Good for ${haul}` : ''}</p>
+      ${btn('course', w.ship.dest === isle.id ? 'Get the ship ready' : 'Set course', { id: isle.id, cls: 'wax wide' })}` : `<h3>Beyond the mist</h3><p class="sk-note">You can just make out the shape of something. Not yet.</p>`;
+  }
+  return `<div class="pg-chart">${top('The sky chart', 'Drag to look about')}<div class="pg-sky" id="pg-sky"><canvas id="pg-map"></canvas></div><div class="pg-tray" data-kind="${id}">${about}</div></div>`;
+}
+export function drawChart(hud, w, t) {
+  const box = document.getElementById('pg-sky'), c = document.getElementById('pg-map');
+  if (!box || !c) return;
+  const W = box.clientWidth, H = box.clientHeight, d = min(2, window.devicePixelRatio || 1), p = hud.page;
+  if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) Object.assign(c, { width: Math.round(W * d), height: Math.round(H * d) });
+  const g = c.getContext('2d'), u = min(W / 7.6, H / 7), { art } = hud;
+  p.pan ??= [0, 2.4];
+  const X = (x) => W / 2 + (x - p.pan[0]) * u, Y = (y) => H / 2 + (y + p.pan[1]) * u * 0.92;
+  g.setTransform(d, 0, 0, d, 0, 0);
+  // old paper, with a sea of cloud painted on it
+  g.fillStyle = '#e9d6a6';
+  g.fillRect(0, 0, W, H);
+  const cloud = (x, y, s, a) => { g.globalAlpha = a; g.fillStyle = '#fbf3dc'; g.beginPath(); for (const [q, r, z] of [[0, 0, 0.6], [0.6, 0.12, 0.44], [-0.6, 0.12, 0.44], [0.2, -0.24, 0.4], [1.05, 0.24, 0.26], [-1.05, 0.24, 0.26]]) { g.moveTo(x + q * s + z * s, y + r * s); g.arc(x + q * s, y + r * s, z * s, 0, PI * 2); } g.fill(); g.globalAlpha = 1; };
+  for (let i = 0; i < 26; i++) { const x = ((i * 0.618) % 1) * 13 - 6.5 + 0.15 * sin(t * 0.2 + i), y = -((i * 0.377) % 1) * 11.5 + 1.8; cloud(X(x), Y(y), u * (0.34 + ((i * 0.23) % 0.3)), 0.75); }
+  g.strokeStyle = 'rgba(122,82,48,.35)';
+  g.lineWidth = 1.5;
+  for (let i = 0; i < 9; i++) { g.beginPath(); for (let j = 0; j <= 14; j++) g[j ? 'lineTo' : 'moveTo'](X(-7 + j), Y(1.6 - i * 1.35 + 0.18 * sin(j * 1.3 + i * 2))); g.stroke(); }
+  p.spots = [];
+  const spots = [];
+  for (const i of w.isles) spots.push({ id: i.id, at: i.def.at, pic: `tow-${i.id}`, near: Boolean(w.sight(i.id)), won: i.state === 'home', name: i.state === 'home' ? i.def.mark.name : i.def.name });
+  if (w.open('drift')) spots.push({ id: 'drift', at: [2.7 + 0.25 * sin(t * 0.3), -0.35 + 0.12 * cos(t * 0.4)], pic: `bit-${w.drift().def.land}-0`, near: true, name: 'Drifting Isle' });
+  if (w.open('today')) spots.push({ id: 'today', at: [-2.8, -0.1 + 0.08 * sin(t * 0.5)], pic: `bit-${w.todays().def.land}-1`, near: true, name: 'Today’s Isle' });
+  // the way there
+  g.setLineDash([7, 6]);
+  g.lineCap = 'round';
+  for (const s of spots) if (s.won || s.id === p.id || s.id === w.ship.dest) { g.strokeStyle = s.won ? 'rgba(90,120,60,.7)' : '#a8442f'; g.lineWidth = s.won ? 2 : 3; g.lineDashOffset = s.won ? 0 : -t * 14; g.beginPath(); g.moveTo(X(0), Y(0.7)); g.quadraticCurveTo(X(s.at[0] * 0.2), Y(s.at[1] * 0.6), X(s.at[0]), Y(s.at[1])); g.stroke(); }
+  g.setLineDash([]);
+  g.lineDashOffset = 0;
+  const pic = (id, x, y, size, o = {}) => { if (!art.has(id)) return; const [page, sx, sy, sw, sh] = art.sprites[id], q = (size * u) / sw; g.save(); g.globalAlpha = o.alpha ?? 1; g.translate(X(x), Y(y)); if (o.flip) g.scale(-1, 1); g.drawImage(art.day[page], sx, sy, sw, sh, (-sw * q) / 2, (-sh * q) / 2, sw * q, sh * q); g.restore(); g.globalAlpha = 1; };
+  const name = (text, x, y, c = '#3a2717') => { g.font = `800 ${Math.max(12, u * 0.27)}px Alegreya, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#f6e9c6'; g.strokeText(text, X(x), Y(y)); g.fillStyle = c; g.fillText(text, X(x), Y(y)); };
+  pic(`isle-home${hud.season}`, 0, 0.75, 1.9);
+  pic(`hall-${w.hall.level}`, 0, 0.35, 0.62);
+  name('Home', 0, 1.75);
+  for (const s of spots.sort((a, b) => a.at[1] - b.at[1])) {
+    const [x, y] = s.at, size = s.id === 'drift' || s.id === 'today' ? 1.0 : 1.25;
+    if (s.near || s.won) {
+      if (p.id === s.id) { g.strokeStyle = '#a8442f'; g.lineWidth = 3; g.beginPath(); g.ellipse(X(x), Y(y), u * size * 0.62, u * size * 0.52, 0, 0, PI * 2); g.stroke(); }
+      pic(s.pic, x, y, size);
+      if (s.won) pic(`mark-${s.id}-${w.isle(s.id).level}`, x, y - 0.42, 0.5);
+      name(s.name, x, y + size * 0.62, s.won ? '#4f6a2a' : '#8a2c17');
+      p.spots.push([s.id, X(x), Y(y), u * size * 0.7]);
+    } else for (const [a, b, z] of [[0, 0, 0.6], [-0.35, 0.12, 0.46], [0.36, 0.1, 0.46]]) cloud(X(x + a), Y(y + b), u * z, 0.96);
+  }
+  if (w.raid) {
+    // Whoever's coming, a bit nearer each day.
+    const k = Math.min(1, daysOff(w) / SKY.raids.notice), s = w.raid.side === 'west' ? -1 : 1, x = s * (1.3 + 2.0 * k), y = 1.2 + 0.4 * k + 0.05 * sin(t * 1.5);
+    pic('raft', x, y, 0.72, { flip: s > 0 });
+    name(captainOf(w.raid).name, x, y + 0.62, '#a8201a');
+    p.spots.push(['raid', X(x), Y(y), u * 0.6]);
+  }
+  // you are here
+  if (w.ship.state === 'berth') pic('ship', 0.75, 1.25, 0.42);
+  g.strokeStyle = '#8a6236';
+  g.lineWidth = 6;
+  g.strokeRect(3, 3, W - 6, H - 6);
+}
+export const chartTap = (hud, x, y) => hud.page.spots?.map(([id, a, b, r]) => [id, Math.hypot(a - x, b - y) / r]).filter(([, q]) => q < 1).sort((a, b) => a[1] - b[1])[0]?.[0] ?? null;
+
+export const nextHero = (w, id) => { const L = HERO_IDS.filter((q) => w.hero(q)); return L[(L.indexOf(id) + 1) % L.length]; };
+export const nextShop = (w, id) => { const L = SHOPS.filter((q) => w.level(q)); return L[(L.indexOf(id) + 1) % L.length]; };
+export { inTills };

@@ -39,12 +39,24 @@ export function prepare(w) {
   w.traps = [];
   w.visitors.forEach((v) => (v.state = 'out'));
   const s = w.raid.side === 'west' ? -1 : 1, home = w.heroes.filter((h) => h.at === 'home');
+  const taken = [];
   home.sort((a, b) => a.def.range - b.def.range).forEach((h, i) => {
-    const back = h.def.range > 2, row = i % 4;
-    h.post = [s * (back ? 2.2 : 4.0), 0.4 + row * 1.15 + (back ? 0.4 : 0)];
+    const back = h.def.range > 2;
+    h.post = clearing(w, s * (back ? 1.4 : 3.2), 2.2 + (i % 4) * 0.9, taken);
+    taken.push(h.post);
   });
   w.events.emit('prepare', { raid: w.raid });
   return true;
+}
+/** The nearest open ground to a spot: not in a building, nor on somebody's toes. */
+function clearing(w, x, z, taken = []) {
+  const far = (px, pz, list, d) => list.every(([a, b]) => Math.hypot(px - a, pz - b) >= d), walls = w.buildings.map((b) => [b.x, b.z]);
+  let best = null, bd = Infinity;
+  for (let i = -11; i <= 11; i++) for (let j = -2; j <= 11; j++) {
+    const px = i * 0.5, pz = j * 0.5, d = Math.hypot(px - x, pz - z);
+    if (d < bd && Math.hypot(px, pz) < SKY.home.r * 0.84 && far(px, pz, walls, 1.45) && far(px, pz, [SKY.home.hall], 2.4) && far(px, pz, taken, 0.95)) (best = [px, pz]), (bd = d);
+  }
+  return best ?? [x, z];
 }
 const onGround = (x, z) => { const d = Math.hypot(x, z), r = SKY.home.r * 0.88; return d > r ? [(x / d) * r, (z / d) * r] : [x, z]; };
 export function post(w, id, x, z) {
@@ -150,6 +162,7 @@ function win(w) {
   const { raid } = w, gold = bounty(w);
   w.stats.raids++;
   w.earn(gold, w.hall);
+  w.haul({ timber: R.timber + raid.n }, w.hall);
   let after = null;
   if (raid.who !== 'fleet') {
     const c = CAPTAINS[raid.who];

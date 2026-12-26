@@ -17,7 +17,7 @@ import { canLearn } from './skills.js';
 import { armour, forget, gives, maxHp } from './stats.js';
 import { STEPS, open, updateStory } from './story.js';
 import { TREASURES } from './tales.js';
-import { finishShopping, merchantCalls, mind, minding, newShop, payWages, spec, startEvening, stockMost, takeOrders, tradeFor, updateVisitors } from './town.js';
+import { finishShopping, merchantCalls, mind, minding, newShop, payWages, spec, startEvening, stockCurio, stockMost, takeOrders, tradeFor, updateVisitors } from './town.js';
 
 /**
  * Sky Isles: the state and rules of the game. Like World, it's plain JS with no DOM or drawing: `update(dt)` moves it on, the command methods
@@ -83,6 +83,7 @@ export class SkyWorld {
     this.merchant = null;
     this.merchantDay = 0;
     this.boxDay = 0;
+    this.curio = []; // what the Curio Shop has today
     this.visitors = [];
     this.visitWait = 6;
     this.raid = null;
@@ -266,6 +267,7 @@ export class SkyWorld {
     if (!SKY.buildings[type] || this.phase !== 'day' || !this.canBuild(type) || !this.plotOpen(plot) || !this.pay({ gold: SKY.buildings[type].cost })) return false;
     const p = this.plots().find((q) => q.i === plot);
     this.events.emit('built', { building: this.raise(type, p.x, p.z, plot, p.isle) });
+    if (type === 'curio') stockCurio(this);
     this.changed();
     return true;
   }
@@ -749,6 +751,7 @@ export class SkyWorld {
       if (this.isle('frost').state === 'home' && this.rng.next() < this.markGain('eggs')) news.egg = this.findEgg();
       takeOrders(this);
       merchantCalls(this);
+      stockCurio(this);
       lookOut(this);
     } else this.tripsLeft = this.tripsMost;
     for (const h of this.heroes) if (h.at === 'home') Object.assign(h, { hp: h.maxHp, alive: true, goal: 'idle', wait: this.rng.range(0, 2), tx: h.haunt[0], tz: h.haunt[1] });

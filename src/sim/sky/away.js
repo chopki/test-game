@@ -88,7 +88,7 @@ export function comeBack(w, since) {
 export const canSave = (w) => ['day', 'evening'].includes(w.phase) && w.scene === 'home' && ['berth', 'unloading'].includes(w.ship.state) && w.heroes.length > 0;
 
 /** What's kept as it stands. */
-const PLAIN = ['first', 'step', 'day', 'tripsLeft', 'tripsToday', 'won', 'gold', 'mats', 'order', 'drifts', 'called', 'books', 'booksFound', 'eggs', 'egg', 'pets', 'recipes', 'meal', 'stock', 'potions', 'trophies', 'deeds', 'fame', 'verses', 'best', 'bonds', 'scenes', 'lately', 'orders', 'merchant', 'merchantDay', 'boxDay', 'raid', 'nextRaid', 'captains', 'today', 'stats', 'keepsakes', 'polished', 'met', 'nextId', 'calledDay'];
+const PLAIN = ['first', 'step', 'day', 'tripsLeft', 'tripsToday', 'won', 'gold', 'mats', 'order', 'drifts', 'called', 'books', 'booksFound', 'eggs', 'egg', 'pets', 'recipes', 'meal', 'stock', 'potions', 'trophies', 'deeds', 'fame', 'verses', 'best', 'bonds', 'scenes', 'lately', 'orders', 'merchant', 'merchantDay', 'boxDay', 'curio', 'raid', 'nextRaid', 'captains', 'today', 'stats', 'keepsakes', 'polished', 'met', 'nextId', 'calledDay'];
 
 export function toSave(w) {
   const out = { v: 2, saved: w.clock(), evening: w.phase === 'evening' };

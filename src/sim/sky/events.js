@@ -1,4 +1,3 @@
-import { SKY } from '../config.js';
 import { answered } from './expedition.js';
 import { CHOICES } from './tales.js';
 

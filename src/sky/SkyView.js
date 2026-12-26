@@ -1,7 +1,9 @@
 import { SKY } from '../sim/config.js';
 import { bridgeEnd, choices } from '../sim/sky/expedition.js';
 import { aboard } from '../sim/sky/ship.js';
-import { icon } from './art.js';
+import { CHOICES } from '../sim/sky/tales.js';
+import { upgradable, tillReady, door } from '../sim/sky/town.js';
+import { icon, season } from './art.js';
 
 const { sin, cos, PI, min, max, abs, hypot, floor } = Math;
 const ST = sin(SKY.view.tilt), CT = cos(SKY.view.tilt);
@@ -9,7 +11,9 @@ const clamp = (v, a, b) => min(b, max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const SHIP = 0.68; // her size beside the picture she was baked at
 /** What a sign over an islet promises. */
-const SIGNS = { camp: 'in-fight', chest: 'in-greed', hero: 'in-explore', shrine: 'res-heart', lord: 'bk-fear' };
+const SIGNS = { camp: 'in-fight', chest: 'in-greed', hero: 'in-explore', shrine: 'res-heart', lord: 'bk-fear', choice: 'ui-btn-spells', book: 'ui-btn-spells' };
+/** How high up a building's small mark sits. */
+const HIGH = { hall: 4.1, inn: 2.7, forge: 2.4, market: 1.4, wizards: 3.9, watch: 2.9, bandstand: 2.5, nursery: 1.7, library: 2.7 };
 const picture = (url) => Object.assign(new Image(), { src: url });
 
 /**
@@ -32,7 +36,7 @@ export class SkyView {
     this.placing = null; // a building being placed: its type
     this.aim = null; // a spell being cast
     this.selected = null;
-    this.icons = { flee: picture(icon('in-flee')), protect: picture(icon('bk-defend')), ...Object.fromEntries(Object.entries(SIGNS).map(([k, id]) => [k, picture(icon(id))])) };
+    this.icons = { flee: picture(icon('in-flee')), protect: picture(icon('bk-defend')), coin: picture(icon('res-gold')), ...Object.fromEntries(Object.entries(SIGNS).map(([k, id]) => [k, picture(icon(id))])) };
     this.wipe = 0; // how far the clouds have closed: 0 open, 1 shut
     this.scene = 'home';
     this.clouds = Array.from({ length: 26 }, (_, i) => ({ x: ((i * 7919) % 97) / 97, y: ((i * 104729) % 89) / 89, s: 0.7 + ((i * 31) % 10) / 9, d: i % 3, id: `cloud-${1 + (i % 2)}` }));
@@ -54,7 +58,7 @@ export class SkyView {
 
   /** CSS pixels a unit at zoom 1: the home isle just fits the screen's width, or the free height on a wide one. */
   get base() {
-    return min(this.w / 13.3, (this.h - this.inset.top - this.inset.bottom) / 10.5);
+    return min(this.w / 13.3, (this.h - this.inset.top - this.inset.bottom) / 12);
   }
 
   get scale() {
@@ -98,6 +102,7 @@ export class SkyView {
 
   /** Draw a sprite with its foot at screen point (px, py). */
   sprite(id, px, py, { flip = false, alpha = 1, size = 1, rot = 0, sy = 1, tint = 0 } = {}) {
+    if (!this.art.has(id)) return;
     const [page, x, y, w, h, ax, ay, ppu] = this.art.sprites[id];
     const k = (this.scale / ppu) * size;
     const reach = max(w, h) * k;
@@ -144,8 +149,8 @@ export class SkyView {
   draw(w, dt) {
     const { g } = this;
     this.t += dt;
-    const dusk = w.phase === 'night' || w.phase === 'over' ? 1 : w.scene === 'home' && w.open('nights') ? clamp(1 - w.phaseTimer / SKY.dusk, 0, 1) * 0.55 : 0;
-    this.night += clamp(dusk - this.night, -dt * 0.4, dt * 0.4);
+    const dusk = w.scene === 'home' && w.phase === 'evening' ? 1 : 0;
+    this.night += clamp(dusk - this.night, -dt * 0.5, dt * 0.5);
     if (this.scene !== w.scene) {
       this.scene = w.scene;
       this.follow = 'ship';
@@ -170,13 +175,16 @@ export class SkyView {
     this._clouds(0);
     if (w.scene === 'isle') this._islets(w);
     else this._homeIsles(w);
-    if (this.placing) this._plots(w);
+    if (this.placing || this.moving) this._plots(w);
     const things = [];
     const put = (z, draw) => things.push({ z, draw });
     if (w.scene === 'home') for (const b of w.buildings) put(b.z, () => this._building(w, b));
     else for (const n of w.exp.nodes) if (n.seen) this._props(w, n, put);
     for (const h of w.heroes) if (h.at === w.scene) put(h.z, () => this._hero(w, h));
-    for (const f of w.foes) if (w.scene === 'home' || w.exp.nodes[f.node].seen) put(f.z, () => this._foe(w, f));
+    if (w.scene === 'home') this._town(w, put);
+    for (const h of w.heroes) if (h.pet && h.alive && h.at === w.scene) this._pet(h, put, dt);
+    for (const b of w.helpers) put(b.z, () => this._bear(b));
+    for (const f of w.foes) if (w.scene === 'home' || w.exp.nodes[f.node]?.seen) put(f.z, () => this._foe(w, f));
     for (const r of w.rafts) put(r.z, () => this._raft(r));
     put(w.ship.z + 0.4, () => this._ship(w));
     for (const s of w.shots) put(s.z, () => this._shot(s));
@@ -185,7 +193,9 @@ export class SkyView {
     if (w.ship.tow) this._towLines(w);
     if (w.scene === 'isle') this._unknown(w), this._signs(w);
     this._overheads(w);
+    if (w.scene === 'home') this._marks(w);
     this._effects(dt);
+    if (w.scene === 'isle') this._weather(w, dt);
     this._speech(w);
     this._clouds(1);
     if (this.aim) this._aimHint();
@@ -205,14 +215,148 @@ export class SkyView {
   }
 
   _homeIsles(w) {
-    const isles = [{ id: 'isle-home', x: 0, z: 0 }];
-    for (const i of w.isles) if (i.state === 'home') isles.push({ id: `tow-${i.id}`, x: i.x, z: i.z, towed: w.ship.tow === i.id });
+    const isles = [{ id: `isle-home${season()}`, x: 0, z: 0 }];
+    for (const i of w.isles) if (i.state === 'home') isles.push({ id: `tow-${i.id}`, x: i.x, z: i.z, towed: w.ship.tow === i.id, isle: i });
     isles.sort((a, b) => a.z - b.z);
     for (const i of isles) {
-      if (i.id !== 'isle-home' && !i.towed) this._chain(i);
       const [px, py] = this.toScreen(i.x, i.z, this.bob(i.x));
       this.sprite(i.id, px, py);
     }
+    // A bridge to each, once it's moored.
+    for (const { isle: i, x, z, towed } of isles) {
+      if (!i || towed || hypot(i.slot[0] - x, i.slot[1] - z) > 0.4) continue;
+      const d = hypot(x, z), a = SKY.home.r * 0.95, b = d - SKY.home.isle.r * 0.95;
+      this._bridge([(x / d) * a, (z / d) * a], [(x / d) * b, (z / d) * b]);
+    }
+  }
+
+  /** Everything about the town that isn't a building or a hero: landmarks, the fire, who's come to call, traps. */
+  _town(w, put) {
+    const { mark } = SKY.home.isle;
+    for (const i of w.isles) if (i.state === 'home') put(i.z + mark[1], () => { const [px, py] = this.toScreen(i.x + mark[0], i.z + mark[1], this.bob(i.x)); this.shadow(px, py, 1.1, 0.2); if (this.selected === `isle:${i.id}`) this._ring(px, py, 1.35, '#fff2b8'); this.sprite(`mark-${i.id}-${i.level}`, px, py); });
+    const [fx, fz] = SKY.home.fire;
+    if (w.phase === 'evening') put(fz, () => this._fire(fx, fz));
+    for (const v of w.visitors) put(v.z, () => this._visitor(v));
+    for (const t of w.traps) put(t.z - 0.8, () => { const [px, py] = this.toScreen(t.x, t.z, this.bob(0)); this.sprite(`trap-${t.kind}`, px, py, { alpha: t.used ? clamp(1 - t.t / 1.4, 0, 1) : 1 }); });
+    // Boats moored off the west side: more of them the better known you are.
+    if (w.phase === 'day' || w.phase === 'evening') {
+      if (w.merchant) put(5, () => { const [px, py] = this.toScreen(-4.6, 7.6, 0.9 + 0.12 * sin(this.t * 0.9)); this.merchantAt = [px, py]; this.sprite('merchant', px, py, { size: 0.86 }); });
+      else this.merchantAt = null;
+      const n = w.visitors.length ? w.famed ?? 0 : 0;
+      if (n > 1) put(-9, () => { const [px, py] = this.toScreen(-8.6 + 0.4 * sin(this.t * 0.2), 9.6, 0.1 * sin(this.t * 0.8)); this.sprite(n > 3 ? 'barge' : 'guest', px, py, { size: 0.5 }); });
+    }
+    if (w.phase === 'prep') for (const h of w.heroes) if (h.at === 'home' && h.post) put(-99, () => { const [px, py] = this.toScreen(h.post[0], h.post[1], this.bob(0)); this._ring(px, py, 0.45, this.posting === h.id ? '#fff2b8' : '#7fe05a'); });
+  }
+
+  _fire(x, z) {
+    const [px, py] = this.toScreen(x, z, this.bob(0)), { g } = this, s = this.scale;
+    g.globalCompositeOperation = 'lighter';
+    const r = (2.6 + 0.12 * sin(this.t * 9) + 0.1 * sin(this.t * 13.7)) * s, glow = g.createRadialGradient(px, py - 0.3 * s, 0, px, py - 0.3 * s, r);
+    glow.addColorStop(0, `rgba(255,170,70,${0.42 * this.night})`);
+    glow.addColorStop(1, 'rgba(255,120,40,0)');
+    g.fillStyle = glow;
+    g.fillRect(px - r, py - r, r * 2, r * 2);
+    g.globalCompositeOperation = 'source-over';
+    this.sprite('campfire', px, py, { sy: 1 + 0.05 * sin(this.t * 11) });
+    if (Math.random() < 0.25) this.fx.push({ kind: 'spark', x: x + (Math.random() - 0.5) * 0.3, z, y: 0.5, c: '#ffb545', t: 0, life: 1.1, vx: (Math.random() - 0.5) * 0.5, vy: 2.4 });
+  }
+
+  _visitor(v) {
+    const [px, py] = this.toScreen(v.x, v.z, this.bob(0)), step = this.t * 9 + (v.id % 7), hop = v.moving ? abs(sin(step)) * 0.07 * this.scale : 0;
+    this.shadow(px, py, 0.26);
+    this.sprite(`${v.looks}-${v.away ? 'back' : 'front'}`, px, py - hop, { flip: v.face < 0, rot: v.moving ? sin(step) * 0.05 : 0 });
+    if (v.bag) { const { g } = this, r = 0.13 * this.scale; g.fillStyle = '#c04a39'; g.strokeStyle = '#33200f'; g.lineWidth = 2; g.beginPath(); g.roundRect(px + 0.16 * this.scale, py - 0.42 * this.scale - hop, r * 2, r * 2.1, 3); g.fill(); g.stroke(); }
+  }
+
+  /** A creature trots along a little way behind its hero. */
+  _pet(h, put, dt) {
+    const p = ((this.pets ??= {})[h.id] ??= { x: h.x, z: h.z, face: 1 });
+    if (hypot(p.x - h.x, p.z - h.z) > 4) Object.assign(p, { x: h.x - 0.5, z: h.z + 0.2 });
+    const tx = h.x - h.face * 0.62, tz = h.z + 0.22, d = hypot(tx - p.x, tz - p.z), k = d > 0.12 ? min(1, (dt * 2.6) / d) : 0;
+    p.x += (tx - p.x) * k;
+    p.z += (tz - p.z) * k;
+    if (k && abs(tx - p.x) > 0.05) p.face = Math.sign(tx - p.x);
+    put(p.z, () => { const [px, py] = this.toScreen(p.x, p.z, this.scene === 'home' ? this.bob(0) : 0); this.shadow(px, py, 0.16); this.sprite(`pet-${h.pet}`, px, py - (k ? abs(sin(this.t * 9 + h.id.length)) * 0.09 * this.scale : 0), { flip: p.face < 0, sy: 1 + 0.03 * sin(this.t * 3 + h.id.length) }); });
+  }
+
+  _bear(b) {
+    const [px, py] = this.toScreen(b.x, b.z, this.scene === 'home' ? this.bob(0) : 0), lunge = b.swing < 0.3 ? sin((b.swing / 0.3) * PI) : 0;
+    this.shadow(px, py, 0.6);
+    this.sprite(`bear-${b.away ? 'back' : 'front'}`, px + b.face * lunge * 0.25 * this.scale, py - (b.moving ? abs(sin(this.t * 8)) * 0.08 * this.scale : 0), { flip: b.face < 0, rot: b.face * lunge * 0.2, alpha: min(1, b.t * 2) });
+  }
+
+  /** The small marks over the town: ! for something that could be made better, a coin for a till worth emptying, a die for a game. */
+  _marks(w) {
+    if (w.phase !== 'day' && w.phase !== 'evening') return;
+    const { g } = this, r = clamp(0.32 * this.scale, 9, 12);
+    const dot = (px, py, fill, img, text) => {
+      g.fillStyle = fill;
+      g.strokeStyle = '#33200f';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.arc(px, py, r, 0, PI * 2);
+      g.fill();
+      g.stroke();
+      if (img?.complete && img.naturalWidth) g.drawImage(img, px - r * 0.68, py - r * 0.68, r * 1.36, r * 1.36);
+      if (!text) return;
+      g.fillStyle = '#33200f';
+      g.font = `800 ${r * 1.6}px Alegreya, Georgia, serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, px, py + r * 0.1);
+    };
+    if (w.time !== this.markedAt) {
+      // (Worked out a few times a second, not each frame.)
+      if (!this.markWait || (this.markWait -= 1) <= 0) (this.markWait = 12), (this.marked = w.buildings.map((b) => [b, upgradable(w, b), Boolean(tillReady(w, b))])), (this.markedIsles = w.isles.filter((i) => { const c = w.markCost(i); return c && c.need <= w.hall.level && w.canPay(c); }));
+      this.markedAt = w.time;
+    }
+    for (const [b, up, till] of this.marked ?? []) {
+      if ((!up || w.phase !== 'day') && !till) continue;
+      const [px, py] = this.toScreen(b.x, b.z, (HIGH[b.type] ?? 2.6) + this.bob(0));
+      if (up && w.phase === 'day') dot(px - (till ? r * 1.1 : 0), py, '#f0b52f', null, '!');
+      if (till) dot(px + (up ? r * 1.1 : 0), py, '#fbeecb', this.icons.coin);
+    }
+    if (w.phase === 'day') for (const i of this.markedIsles ?? []) { const [px, py] = this.toScreen(i.x, i.z + SKY.home.isle.mark[1], 2.6); dot(px, py, '#f0b52f', null, '!'); }
+    // Who's up for a game?
+    if (w.evening) for (const q of w.evening.games) {
+      const h = w.hero(q.host);
+      if (!h || w.evening.played.includes(q.id)) continue;
+      const [px, py] = this.toScreen(h.x, h.z, 1.75);
+      const R0 = r * 1.35, y = py - 3 * abs(sin(this.t * 2.4));
+      g.fillStyle = '#c0392b';
+      g.strokeStyle = '#33200f';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(px, y, R0, 0, PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#fff2d6';
+      for (const [dx, dy] of [[-0.35, -0.35], [0.35, 0.35], [0, 0], [0.35, -0.35], [-0.35, 0.35]]) { g.beginPath(); g.arc(px + dx * R0, y + dy * R0, R0 * 0.15, 0, PI * 2); g.fill(); }
+    }
+  }
+
+  /** What the weather looks like out there. */
+  _weather(w, dt) {
+    const { g } = this, kind = w.exp.weather;
+    if (kind === 'clear' || !kind) return;
+    const drops = (this.drops ??= Array.from({ length: 70 }, (_, i) => [((i * 7919) % 997) / 997, ((i * 6151) % 991) / 991, 0.5 + ((i * 31) % 10) / 12]));
+    if (kind === 'snow') {
+      g.fillStyle = '#ffffff';
+      for (const d of drops) { d[1] = (d[1] + dt * 0.06 * d[2]) % 1; g.globalAlpha = 0.75; g.beginPath(); g.arc(((d[0] + 0.03 * sin(this.t * d[2] + d[0] * 30)) % 1) * this.w, d[1] * this.h, 1.6 + d[2] * 1.6, 0, PI * 2); g.fill(); }
+    } else if (kind === 'wind') {
+      g.strokeStyle = '#ffffff';
+      g.lineCap = 'round';
+      for (const d of drops.slice(0, 26)) { d[0] = (d[0] + dt * 0.55 * d[2]) % 1.3; g.globalAlpha = 0.32; g.lineWidth = 1.4 + d[2]; const x = d[0] * this.w - 60, y = d[1] * this.h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 40, y - 7 * d[2], x + 80 * d[2], y); g.stroke(); }
+    } else if (kind === 'fog') {
+      for (let i = 0; i < 7; i++) this.sprite(`cloud-${1 + (i % 2)}`, (((i * 0.19 + this.t * 0.008 * (1 + (i % 3))) % 1.3) - 0.15) * this.w, ((i * 0.37) % 1) * this.h, { size: 1.5, alpha: 0.4 });
+    } else if (kind === 'sun') {
+      const s = g.createLinearGradient(0, 0, this.w * 0.7, this.h * 0.8);
+      s.addColorStop(0, 'rgba(255,240,170,.38)');
+      s.addColorStop(0.6, 'rgba(255,230,150,0)');
+      g.fillStyle = s;
+      g.fillRect(0, 0, this.w, this.h);
+    }
+    g.globalAlpha = 1;
   }
 
   // ---------------------------------------------------------------- out on an isle
@@ -260,10 +404,12 @@ export class SkyView {
   _props(w, n, put) {
     const stand = (id, x, z, r, o) => put(z, () => { const [px, py] = this.toScreen(x, z); this.shadow(px, py, r); this.sprite(id, px, py, o); });
     if (n.kind === 'chest') stand(n.done ? 'chest-open' : 'chest', n.x, n.z - 0.4, 0.5);
+    if (n.kind === 'book') stand(n.done ? 'chest-open' : 'chest', n.x, n.z - 0.4, 0.5);
+    if (n.kind === 'choice' && !n.done) stand(CHOICES.find((c) => c.id === n.choice).who, n.x, n.z - 1.2, 0.5);
     if (n.kind === 'shrine') stand('shrine', n.x, n.z - 1.2, 0.8, { alpha: 1, tint: n.done ? 0 : 0.12 + 0.1 * sin(this.t * 3) });
     if (n.kind !== 'hero' || n.done) return;
-    const who = w.exp.isle.def.hero, z = n.z - 0.9;
-    if (w.hero(who)) return;
+    const who = w.exp.whose, z = n.z - 0.9;
+    if (!who || w.hero(who)) return;
     if (who === 'pip') {
       stand(`${who}-front-${sin(this.t * 0.8) > 0.5 ? 'cheer' : 'idle'}`, n.x, z - 0.1, 0.3);
       stand('cage', n.x, z, 0.8);
@@ -287,7 +433,7 @@ export class SkyView {
   _signs(w) {
     const e = w.exp, { g } = this;
     this.signs = [];
-    if (w.ship.state !== 'landed' || e.won) return;
+    if (w.ship.state !== 'landed' || e.won || e.asking !== undefined) return;
     for (const n of choices(e)) {
       if (n.i === e.goal) continue;
       // (One that's out of sight waits at the edge of the screen.)
@@ -304,8 +450,9 @@ export class SkyView {
       g.closePath();
       g.fill();
       g.stroke();
-      const img = this.icons[n.kind];
-      if (img?.complete && img.naturalWidth) g.drawImage(img, px - r * 0.72, py - r * 0.72, r * 1.44, r * 1.44);
+      const fog = e.weather === 'fog' && n.kind !== 'lord', img = this.icons[n.kind];
+      if (fog) (g.fillStyle = '#5a3a1c'), (g.font = `800 ${r * 1.3}px Alegreya, Georgia, serif`), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText('?', px, py + 1);
+      else if (img?.complete && img.naturalWidth) g.drawImage(img, px - r * 0.72, py - r * 0.72, r * 1.44, r * 1.44);
     }
   }
 
@@ -357,26 +504,6 @@ export class SkyView {
     }
   }
 
-  /** The chain from home to an isle that's been towed in. */
-  _chain({ x, z }) {
-    const { g } = this;
-    const a = this.toScreen((x / hypot(x, z)) * SKY.home.r * 0.96, (z / hypot(x, z)) * SKY.home.r * 0.96, -0.3);
-    const b = this.toScreen(x - (x / hypot(x, z)) * 2, z - (z / hypot(x, z)) * 2, -0.35 + this.bob(x));
-    const line = (w, c, dash) => {
-      g.strokeStyle = c;
-      g.lineWidth = w * this.scale;
-      g.setLineDash(dash.map((v) => v * this.scale));
-      g.beginPath();
-      g.moveTo(...a);
-      g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.7 * this.scale, ...b);
-      g.stroke();
-      g.setLineDash([]);
-    };
-    g.lineCap = 'round';
-    line(0.17, '#2b1d14', [0.13, 0.2]);
-    line(0.08, '#9aa3ad', [0.13, 0.2]);
-  }
-
   _towLines(w) {
     const i = w.isle(w.ship.tow);
     const { g } = this;
@@ -392,9 +519,9 @@ export class SkyView {
   }
 
   _plots(w) {
-    const { g } = this;
-    SKY.home.plots.forEach(([x, z], i) => {
-      if (!w.plotOpen(i)) return;
+    const { g } = this, type = this.moving?.type ?? this.placing;
+    for (const { i, x, z } of w.plots()) {
+      if (!w.plotOpen(i)) continue;
       const [px, py] = this.toScreen(x, z, this.bob(0));
       const r = (0.98 + 0.05 * sin(this.t * 4)) * this.scale;
       g.fillStyle = 'rgba(126,230,110,.34)';
@@ -406,8 +533,8 @@ export class SkyView {
       g.fill();
       g.stroke();
       g.setLineDash([]);
-      this.sprite(this.placing, px, py, { alpha: 0.45 });
-    });
+      this.sprite(type, px, py, { alpha: 0.45 });
+    }
   }
 
   _building(w, b) {
@@ -416,7 +543,8 @@ export class SkyView {
     this.shadow(px, py, b.type === 'hall' ? 1.7 : 1.15, 0.24);
     if (this.selected === b.id) this._ring(px, py, b.type === 'hall' ? 1.9 : 1.25, '#fff2b8');
     const shake = b.hurt < 0.15 ? sin(this.t * 90) * 0.02 : 0;
-    this.sprite(b.type === 'hall' ? `hall-${b.level}` : b.type, px + shake * this.scale, py, { sy: pop, tint: b.hurt < 0.1 ? 0.35 : 0 });
+    const n = b.shop ? b.shop.parts.works : b.level, look = b.type === 'hall' ? `hall-${b.level}` : n > 1 && this.art.has(`${b.type}-${n}`) ? `${b.type}-${n}` : b.type;
+    this.sprite(look, px + shake * this.scale, py, { sy: pop, tint: b.hurt < 0.1 ? 0.35 : 0, alpha: this.moving === b ? 0.4 : b.shut ? 0.55 : 1 });
   }
 
   _hero(w, h) {
@@ -424,7 +552,7 @@ export class SkyView {
     if (!h.alive) {
       // Down, but not out: they'll be carried home.
       this.shadow(px, py0, 0.4);
-      this.sprite(`${h.id}-front-idle`, px - 0.45 * this.scale, py0, { rot: 1.45, alpha: 0.85 });
+      this.sprite(`${h.id}${this._fine(h) ? '-fine' : ''}-front-idle`, px - 0.45 * this.scale, py0, { rot: 1.45, alpha: 0.85 });
       return;
     }
     if (this.selected === h.id) this._ring(px, py0, 0.5, '#fff2b8');
@@ -438,7 +566,13 @@ export class SkyView {
     const hop = h.moving ? abs(sin(this.t * 5.2 * PI)) * 0.05 * s : pose === 'cheer' ? abs(sin(this.t * 7)) * 0.16 * s : 0;
     const lunge = strike && h.def.range < 2 ? sin((h.swing / 0.42) * PI) * 0.2 * s * h.face : 0;
     const flip = h.spin > 0 ? sin(this.t * 34) > 0 : h.face < 0;
-    this.sprite(`${h.id}-${side}-${h.spin > 0 ? 'hit2' : pose}`, px + lunge, py0 - hop, { flip, sy: h.moving || strike ? 1 : 1 + 0.012 * sin(this.t * 2.4 + h.id.length * 2), tint: h.hurt < 0.12 ? 0.5 : 0 });
+    const look = `${h.id}${this._fine(h) ? '-fine' : ''}-${side}-${h.spin > 0 ? 'hit2' : pose}`;
+    this.sprite(look, px + lunge, py0 - hop, { flip, sy: h.moving || strike ? 1 : 1 + 0.012 * sin(this.t * 2.4 + h.id.length * 2), tint: h.hurt < 0.12 ? 0.5 : 0 });
+  }
+
+  /** Is this hero in fine gear (and are the pictures of it in)? */
+  _fine(h) {
+    return Math.max(h.gear.weapon, h.gear.armour) > 1 && this.art.has(`${h.id}-fine-front-idle`);
   }
 
   /** Little wooden folk hop as they walk, and lunge as they strike. */
@@ -464,8 +598,19 @@ export class SkyView {
     if (f.sheep > 0) return void this.sprite('sheep', px, ground - abs(sin(this.t * 6 + f.id)) * 0.12 * this.scale, { flip: sin(this.t * 1.3 + f.id) > 0 });
     const o = { flip: f.face < 0, rot: rot + dying * 1.3 * -f.face, alpha: 1 - dying, tint: f.hurt < 0.12 ? 0.5 : 0 };
     if (f.type === 'hut' || f.type === 'dragon') this.sprite(f.type, px + dx, py, { ...o, rot: f.type === 'hut' ? 0 : rot * 0.3, sy: f.type === 'dragon' ? 1 + 0.02 * sin(this.t * 2) : 1 });
-    else this.sprite(`${f.type}-${f.away ? 'back' : 'front'}`, px + dx, py, { ...o, sy: fly ? 1 + 0.08 * sin(this.t * 16 + f.id) : 1 });
+    else if (f.type === 'corsair') this.sprite(`vexa-${f.away ? 'back' : 'front'}-${f.swing < 0.13 ? 'hit1' : f.swing < 0.42 ? 'hit2' : f.moving ? (floor(this.t * 5) % 2 ? 'walk1' : 'walk2') : 'idle'}`, px + dx, py, { ...o, rot: dying * 1.3 * -f.face });
+    else this.sprite(`${f.def.looks ?? f.type}-${f.away ? 'back' : 'front'}`, px + dx, py, { ...o, sy: fly ? 1 + 0.08 * sin(this.t * 16 + f.id) : 1 });
     if (f.held > 0 && f.alive) this._roots(px, ground, 0.42 * size);
+    if (f.dazed > 0 && f.alive) this._dizzy(px, py - (size * 0.75 + 0.55) * this.scale);
+  }
+
+  /** Seeing stars. */
+  _dizzy(px, py) {
+    const { g } = this;
+    g.fillStyle = '#ffe27a';
+    g.strokeStyle = '#33200f';
+    g.lineWidth = 1.2;
+    for (let i = 0; i < 3; i++) { const a = this.t * 5 + i * 2.1; g.beginPath(); g.arc(px + cos(a) * 0.32 * this.scale, py + sin(a) * 0.1 * this.scale, 0.07 * this.scale, 0, PI * 2); g.fill(); g.stroke(); }
   }
 
   _roots(px, py, r) {
@@ -488,7 +633,7 @@ export class SkyView {
   _raft(r) {
     const [px, py] = this.toScreen(r.x, r.z, 0.05 * sin(this.t * 1.7 + r.id));
     this.sprite('raft', px, py, { flip: r.heading < 0 });
-    r.load.forEach((type, i) => this.sprite(`${type}-front`, px + (-0.75 + i * 0.5) * this.scale, py + ((i % 2) * 0.18 - 0.1) * this.scale, { flip: r.heading < 0, size: type === 'ogre' ? 0.75 : 0.9 }));
+    r.load.forEach((type, i) => this.sprite(type === 'corsair' ? 'vexa-front-idle' : `${SKY.foes[type].looks ?? type}-front`, px + (-0.75 + i * 0.5) * this.scale, py + ((i % 2) * 0.18 - 0.1) * this.scale, { flip: r.heading < 0, size: type === 'ogre' ? 0.75 : 0.9 }));
   }
 
   _ship(w) {
@@ -504,7 +649,7 @@ export class SkyView {
     const deck = py + 0.27 * k * CT * this.scale;
     const place = (i) => px + s.heading * (-1.35 + i * 0.42) * k * this.scale;
     this.sprite('captain', px - s.heading * 1.85 * k * this.scale, deck - 0.1 * this.scale, { flip, size: k });
-    aboard(w).forEach((h, i) => this.sprite(`${h.id}-front-idle`, place(i * 1.25), deck + ((i % 2) * 0.12 - 0.02) * this.scale, { flip: i % 3 === 1 ? !flip : flip, size: k * 0.95 }));
+    aboard(w).forEach((h, i) => this.sprite(`${h.id}${this._fine(h) ? '-fine' : ''}-front-idle`, place(i * 1.25), deck + ((i % 2) * 0.12 - 0.02) * this.scale, { flip: i % 3 === 1 ? !flip : flip, size: k * 0.95 }));
     this.sprite('ship-side', px, py, { flip, size: k, rot: tilt });
   }
 
@@ -541,13 +686,14 @@ export class SkyView {
     const [px, py] = this.toScreen(s.x, s.z, s.y);
     const u = this.scale;
     if (s.t < 0) return;
-    if (s.kind === 'arrow' || s.kind === 'thorn') {
+    if (s.kind === 'arrow' || s.kind === 'thorn' || s.kind === 'great') {
+      const big = s.kind === 'great' ? 2.2 : 1;
       const [dx, dy, dz] = s.dir ?? [1, 0, 0];
-      const vx = dx * u * 0.42, vy = (dz * ST - dy * CT) * u * 0.42;
+      const vx = dx * u * 0.42 * big, vy = (dz * ST - dy * CT) * u * 0.42 * big;
       g.lineCap = 'round';
       for (const [wd, c] of [[0.09, '#33200f'], [0.04, s.kind === 'thorn' ? '#8fd05a' : '#f0dcae']]) {
         g.strokeStyle = c;
-        g.lineWidth = wd * u;
+        g.lineWidth = wd * u * (big > 1 ? 1.7 : 1);
         g.beginPath();
         g.moveTo(px - vx, py - vy);
         g.lineTo(px, py);
@@ -555,7 +701,7 @@ export class SkyView {
       }
       return;
     }
-    const [c, r] = { bolt: ['#c58bff', 0.15], curse: ['#8dff7a', 0.13], fire: ['#ff9a35', 0.3], light: ['#ffe27a', 0.13], stone: ['#b9a88c', 0.1] }[s.kind];
+    const [c, r] = { bolt: ['#c58bff', 0.15], curse: ['#8dff7a', 0.13], fire: ['#ff9a35', 0.3], light: ['#ffe27a', 0.13], stone: ['#b9a88c', 0.1], ball: ['#ffcf6b', 0.22] }[s.kind];
     g.globalCompositeOperation = 'lighter';
     g.fillStyle = c;
     for (const [k, a] of [[2.2, 0.22], [1.4, 0.4], [0.8, 1]]) {
@@ -603,15 +749,16 @@ export class SkyView {
       if (!h.alive || h.at !== w.scene) continue;
       const [px, py] = this.toScreen(h.x, h.z, h.id === 'rowan' || h.id === 'merrick' ? 1.62 : 1.42);
       if (h.hp < h.maxHp - 1 || h.goal === 'fight') bar(px, py, 0.62 * s, h.hp / h.maxHp, h.hp / h.maxHp < 0.35 ? '#ffb13a' : '#7fd05a');
+      if (h.haste > 0) this._ring(...this.toScreen(h.x, h.z, w.scene === 'home' ? this.bob(0) : 0), 0.42, '#9fe8ff');
       if (h.goal === 'flee') this._badge(this.icons.flee, px, py - 0.3 * s);
       else if (w.protectId === h.id) this._badge(this.icons.protect, px, py - 0.3 * s);
     }
     for (const f of w.foes) {
       if (!f.alive || (w.exp && !w.exp.nodes[f.node].seen)) continue;
       const size = f.def.size ?? 1;
-      const top = (f.def.fly ? f.def.fly * 0.72 : 0) + (f.type === 'dragon' ? 2.5 : f.type === 'hut' ? 2.2 : f.def.lord ? 2.9 : 0.55 + size * 0.75);
+      const top = (f.def.fly ? f.def.fly * 0.72 : 0) + (f.type === 'dragon' ? 2.5 : f.type === 'hut' ? 2.2 : f.def.lord || f.type === 'grub' ? 2.9 : 0.55 + size * 0.75);
       const [px, py] = this.toScreen(f.x, f.z, top);
-      if (f.hp < f.maxHp - 1) f.def.lord || bar(px, py, (0.5 + size * 0.25) * s, f.hp / f.maxHp, '#e0503a');
+      if (f.hp < f.maxHp - 1) f.def.lord || f.def.captain || bar(px, py, (0.5 + size * 0.25) * s, f.hp / f.maxHp, '#e0503a');
       const m = w.marks.indexOf(f.id);
       if (m >= 0) this._mark(px, py - 4, m + 1);
     }
@@ -675,9 +822,10 @@ export class SkyView {
     g.font = `700 ${size}px Alegreya, Georgia, serif`;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    for (const u of [...w.heroes, ...w.foes]) {
+    const said = [];
+    for (const u of [...w.heroes, ...w.foes, ...w.visitors]) {
       if (!u.speech || !u.alive || u.at !== w.scene) continue;
-      const [px, py] = this.toScreen(u.x, u.z, u.foe ? 3.1 : 1.75);
+      const [px, py] = this.toScreen(u.x, u.z, u.foe ? (u.type === 'corsair' ? 1.8 : 3.1) : 1.75);
       if (px < -60 || px > this.w + 60) continue;
       const wide = min(190, this.w * 0.5), lines = [''];
       for (const word of u.speech.text.split(' ')) {
@@ -687,6 +835,9 @@ export class SkyView {
       }
       const bw = max(...lines.map((l) => g.measureText(l).width)) + 18, bh = lines.length * size * 1.15 + 12;
       const x = clamp(px - bw / 2, 6, this.w - bw - 6), y = clamp(py - bh - 10, this.inset.top + 44, this.h);
+      // One at a time: whoever spoke first is heard out.
+      if (said.some((q) => x < q[0] + q[2] && x + bw > q[0] && y < q[1] + q[3] && y + bh > q[1])) continue;
+      said.push([x, y, bw, bh + 8]);
       g.globalAlpha = min(1, u.speech.t * 3);
       g.lineJoin = 'round';
       g.beginPath();
@@ -723,7 +874,7 @@ export class SkyView {
     ev.on('boom', ({ x, z, radius, sheep }) => (this.fx.push({ kind: 'boom', x, z, y: 0, radius, c: sheep ? '#fff6d8' : '#ffb46a', t: 0, life: 0.55 }), burst(x, z, 0.5, sheep ? '#ffffff' : '#d7a8ff', 34, 2.8, 0.9)));
     ev.on('roots', ({ x, z, radius }) => (this.fx.push({ kind: 'heal', x, z, radius, t: 0, life: 0.8 }), burst(x, z, 0.2, '#74ad4e', 22, 1.8, 0.8)));
     ev.on('trick', ({ hero, kind, radius }) => {
-      if (['taunt', 'prayer', 'whirl'].includes(kind)) this.fx.push({ kind: 'boom', x: hero.x, z: hero.z, y: 0, radius, c: { taunt: '#ffd36a', prayer: '#fff0a0', whirl: '#ffffff' }[kind], t: 0, life: 0.6 });
+      if (['taunt', 'prayer', 'whirl', 'squire'].includes(kind)) this.fx.push({ kind: 'boom', x: hero.x, z: hero.z, y: 0, radius, c: { taunt: '#ffd36a', prayer: '#fff0a0', whirl: '#ffffff', squire: '#9fe8ff' }[kind], t: 0, life: 0.6 });
     });
     ev.on('chest', ({ node: n }) => burst(n.x, n.z - 0.4, 0.4, '#ffe08a', 30, 2.2, 1));
     ev.on('shrine', ({ node: n }) => (this.fx.push({ kind: 'heal', x: n.x, z: n.z, radius: 3, t: 0, life: 1.2 }), burst(n.x, n.z, 0.4, '#9ff0e8', 40, 2.2, 1.2)));
@@ -732,6 +883,15 @@ export class SkyView {
     ev.on('pointed', () => (this.follow = 'party'));
     ev.on('arrived', () => (this.follow = 'party'));
     ev.on('built', ({ building: b }) => burst(b.x, b.z, 0.3, '#e9d9b0', 22, 2, 0.8));
+    ev.on('grown', ({ building: b }) => burst(b.x, b.z, 0.5, '#ffe08a', 34, 2.4, 1));
+    ev.on('markGrown', ({ isle: i }) => burst(i.x, i.z - 1, 0.6, '#ffe08a', 34, 2.4, 1));
+    ev.on('sale', ({ building: b, gold }) => { const [x, z] = door(b); this.fx.push({ kind: 'text', x, z, y: 1.5, text: `+${gold}`, c: '#ffe9a8', t: 0, life: 1.3, small: true }); });
+    ev.on('hauled', ({ kind, n, x, z }) => this.fx.push({ kind: 'text', x: x + 0.5, z, y: 1.9, text: `+${n} ${kind}`, c: kind === 'timber' ? '#f0c890' : '#a8ecff', t: 0, life: 1.7, small: true }));
+    ev.on('bought', ({ hero: h }) => burst(h.x, h.z, 0.9, '#ffe08a', 18, 1.6, 0.9));
+    ev.on('crit', ({ x, z }) => this.fx.push({ kind: 'text', x, z, y: 1.5, text: '!', c: '#ff9a5a', t: 0, life: 0.7 }));
+    ev.on('trap', ({ trap: t }) => burst(t.x, t.z, 0.2, t.kind === 'itch' ? '#c58bff' : t.kind === 'butter' ? '#fbe48a' : '#d9b978', 30, 2.2, 0.8));
+    ev.on('duet', ({ x, z, name }) => (this.fx.push({ kind: 'boom', x, z, y: 0, radius: 5, c: '#ffd9f0', t: 0, life: 0.9 }), this.fx.push({ kind: 'text', x, z, y: 2.4, text: name, c: '#ffd9f0', t: 0, life: 2.2 }), burst(x, z, 0.8, '#ff9ac0', 40, 2.6, 1.1)));
+    ev.on('drunk', ({ potion, foes, here }) => { const c = { mend: '#8dff7a', sneeze: '#c58bff', bang: '#ffb040', zest: '#ffe85a' }[potion]; for (const u of ['mend', 'zest'].includes(potion) ? here : foes) burst(u.x, u.z, 0.6, c, 16, 1.8, 0.8); });
     ev.on('razed', ({ building: b }) => burst(b.x, b.z, 0.8, '#c9b9a0', 34, 2.4, 1.1));
     ev.on('cast', ({ spell, x, z, radius }) => {
       this.fx.push({ kind: spell, x, z, y: 0, radius, t: 0, life: spell === 'storm' ? 0.7 : 1.1, seed: Math.random() * 99 });
@@ -837,20 +997,23 @@ export class SkyView {
       }
       return best === null ? null : { kind: 'node', node: best };
     }
-    const building = near(w.buildings, (b) => (b.type === 'hall' ? 1.6 : 0.9), max(34, 1.35 * this.scale));
-    if (building) return { kind: 'building', building };
+    if (this.merchantAt && hypot(this.merchantAt[0] - px, this.merchantAt[1] - 1.6 * this.scale - py) < 1.5 * this.scale) return { kind: 'merchant' };
+    const spots = [...w.buildings, ...w.isles.filter((i) => i.state === 'home' && i.slot).map((i) => ({ isle: i, x: i.x, z: i.z + SKY.home.isle.mark[1], type: 'mark' }))];
+    const building = near(spots, (b) => (b.type === 'hall' ? 1.6 : 0.9), max(34, 1.35 * this.scale));
+    if (building) return building.type === 'mark' ? { kind: 'mark', isle: building.isle } : { kind: 'building', building };
     if (hypot(this.shipAt?.[0] - px, this.shipAt?.[1] - 1.2 * this.scale - py) < 2.3 * this.scale) return { kind: 'ship' };
     return null;
   }
 
+  /** Which plot is meant, if any: its number. */
   pickPlot(w, px, py) {
     let best = -1, d = max(40, 1.5 * this.scale);
-    SKY.home.plots.forEach(([x, z], i) => {
-      if (!w.plotOpen(i)) return;
+    for (const { i, x, z } of w.plots()) {
+      if (!w.plotOpen(i)) continue;
       const [ux, uy] = this.toScreen(x, z, 0.35);
       const q = hypot(ux - px, uy - py);
       if (q < d) (d = q), (best = i);
-    });
+    }
     return best;
   }
 }

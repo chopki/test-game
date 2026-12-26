@@ -251,6 +251,13 @@ export function buyFind(w, i) {
   w.events.emit('found', { kind: it.k, got });
   return true;
 }
+/** Swap some of one material for some of the other, at the Market. */
+export function swap(w, from) {
+  const [a, b] = SKY.swap, to = from === 'timber' ? 'crystal' : 'timber';
+  if (!w.level('market') || !w.pay({ [from]: a })) return false;
+  w.haul({ [to]: b }, w.building('market')[0]);
+  return true;
+}
 /** Pip's back room opens once he's been about a while. One box a day, contents uncertain. */
 export const backRoom = (w) => Boolean(w.hero('pip') && w.hero('pip').level >= 5 && w.level('market'));
 export const BOX = 55;
@@ -269,6 +276,20 @@ export function buyBox(w) {
   w.haul(got, w.hero('pip'));
   w.events.emit('box', got);
   return got;
+}
+
+/** What's in the Curio Shop's window today: a keepsake or so nobody has. */
+export function stockCurio(w) {
+  const n = w.level('curio');
+  w.curio = n ? w.rng.shuffle(w.keepsakesLeft()).slice(0, n).map((k) => ({ k, cost: Math.round(w.rng.range(80, 120) / 5) * 5, sold: false })) : [];
+}
+export function buyCurio(w, i) {
+  const it = w.curio[i];
+  if (!it || it.sold || !w.keepsakesLeft().includes(it.k) || !w.pay({ gold: it.cost })) return false;
+  it.sold = true;
+  w.keepsakes.push(it.k);
+  w.events.emit('found', { kind: 'keepsake', got: it.k });
+  return true;
 }
 
 // ---------------------------------------------------------------- wages, and what they're spent on

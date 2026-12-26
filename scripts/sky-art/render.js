@@ -79,7 +79,7 @@ function shoot(o, { x0, x1, y0, y1, ppu, el, dusk: D, sh, ink: iw }) {
   gl.bindRenderbuffer(gl.RENDERBUFFER,d2);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,Wd,Hd);
   gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,g,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d2);
   // so far away that it is as good as flat: sprites of the same thing match wherever they stand
-  const fov=.04,h=y1-y0,dist=h/2/Math.tan(fov/2),zn=dist-24,zf=dist+24,cx=(x0+x1)/2,cy=(y0+y1)/2;
+  const fov=.04,h=y1-y0,dist=h/2/Math.tan(fov/2),zn=Math.max(1,dist-24),zf=dist+24,cx=(x0+x1)/2,cy=(y0+y1)/2;
   const up=[0,cos(el),-sin(el)],T=[cx,up[1]*cy,up[2]*cy],e=[T[0],T[1]+sin(el)*dist,T[2]+cos(el)*dist],V=look(e,T),VP=mul(persp(fov,Wd/Hd,zn,zf),V);
   const sun=norm(M3([-.62,.92,.5],[-.85,.55,.42],D)),SM=mul(ortho(sh,1,70),look(sun.map(v=>v*34),[0,0,0]));
   const one=(p)=>{gl.useProgram(p.p);gl.uniform4f(p.u.obj,0,0,0,0);gl.bindVertexArray(o.a);gl.drawElements(gl.TRIANGLES,o.n,gl.UNSIGNED_INT,0)};

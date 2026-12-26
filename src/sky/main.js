@@ -2,6 +2,7 @@ import { canSave, comeBack, fromSave, toSave } from '../sim/sky/away.js';
 import { SkyWorld } from '../sim/sky/SkyWorld.js';
 import { loadSprites } from './art.js';
 import { SkyHud } from './SkyHud.js';
+import { Sound } from './sound.js';
 import { SkyView } from './SkyView.js';
 
 /** Sky Isles: a page of its own (sky.html), with its own rules, pictures and view; the other modes know nothing of it. */
@@ -15,6 +16,7 @@ class SkyGame {
     this.art = art;
     this.canvas = document.getElementById('sky');
     this.view = new SkyView(this.canvas, art);
+    this.sound = new Sound();
     this.hud = new SkyHud(this);
     this.speed = 1;
     this.paused = false;
@@ -28,7 +30,7 @@ class SkyGame {
     window.addEventListener('keydown', (e) => {
       if (e.key === 'p' || e.key === ' ') this.togglePause();
       if (e.key === 'f') this.cycleSpeed();
-      if (e.key === 'Escape') this.hud.dialog ? this.hud.close() : this.hud.selected ? this.hud.select(null) : this.hud.toggle(null);
+      if (e.key === 'Escape' && this.world.heroes.length) !this.hud.dialog && this.hud.page ? (this.hud.page = null) : ['choice', 'game', 'game-ask'].includes(this.hud.dialog) ? 0 : this.hud.dialog ? this.hud.close() : this.hud.closeSheet();
     });
     // Back from another app: whatever built up meanwhile.
     document.addEventListener('visibilitychange', () => {
@@ -48,7 +50,7 @@ class SkyGame {
 
   /** Begin, from a save if there is one. */
   newGame(save = null) {
-    this.world = new SkyWorld({ seed: Number(this.params.get('seed')) || Math.floor(Math.random() * 1e9) });
+    this.world = new SkyWorld({ seed: Number(this.params.get('seed')) || Math.floor(Math.random() * 1e9), first: save ? 'osric' : this.params.get('first') });
     try {
       if (save && !fromSave(this.world, save)) save = null;
     } catch (err) {
@@ -57,6 +59,7 @@ class SkyGame {
       save = null;
     }
     this.view.attach(this.world);
+    this.sound.attach(this.world);
     this.hud.attach(this.world);
     this.isNew = !save;
     if (save) this._welcome(save.saved);
@@ -66,10 +69,18 @@ class SkyGame {
     this.paused = false;
   }
 
+  /** The choice at the bar. */
+  begin(id) {
+    this.world.start(id);
+    this.sound.hear('joy');
+    this.save();
+    if (this.params.get('intro') !== '0') this.hud.show('intro');
+  }
+
   _welcome(since) {
     if (!canSave(this.world)) return;
     const news = comeBack(this.world, since);
-    if (news && (news.gold || news.xp || news.tales.length)) this.hud.away(news);
+    if (news && (news.gold || news.xp || news.tales.length || news.post.length)) this.hud.away(news);
     this.save();
   }
 
@@ -77,10 +88,9 @@ class SkyGame {
   save() {
     if (!canSave(this.world)) return;
     this.sinceSave = 0;
-    this.lastSave = JSON.parse(JSON.stringify(toSave(this.world))); // (also where a lost game goes back to)
     if (!this.keep) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(this.lastSave));
+      localStorage.setItem(KEY, JSON.stringify(toSave(this.world)));
       this.saved = true;
     } catch {
       this.saved = false;
@@ -112,7 +122,7 @@ class SkyGame {
   }
 
   tick(dt) {
-    const held = this.paused || this.hud.dialog;
+    const held = this.paused || this.hud.dialog || this.hud.page;
     if (!held) {
       this.behind += dt * this.speed;
       while (this.behind >= STEP) {
@@ -126,7 +136,8 @@ class SkyGame {
     const { inset, want } = this.view;
     if (want) for (const k of ['top', 'bottom']) inset[k] += (want[k] - inset[k]) * Math.min(1, dt * 9);
     this.hud.update();
-    this.view.draw(this.world, held ? dt * 0.4 : dt);
+    // (Behind a full page there's nothing to see.)
+    if (!this.hud.page) this.view.draw(this.world, held ? dt * 0.4 : dt);
   }
 
   /** One finger pans, two pinch, a tap picks; the wheel zooms. */
@@ -187,5 +198,4 @@ const bar = document.getElementById('sky-fill');
 loadSprites('./sky/', (p) => (bar.style.width = `${Math.round(p * 100)}%`)).then((art) => {
   document.getElementById('sky-loading').hidden = true;
   window.sky = new SkyGame(art);
-  if (window.sky.isNew && window.sky.params.get('intro') !== '0') window.sky.hud.show('intro');
 }, fail);

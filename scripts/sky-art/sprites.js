@@ -1,6 +1,6 @@
 // Every picture in Sky Isles. Each entry draws a model with its foot at the origin; bake.mjs renders it by day and by
 // night. `ppu` is pixels per game unit, `sh` how far the shadow map reaches (small for small things), `ink` the outline.
-const EL = 0.5; // the camera's tilt: the same number as SKY.view.tilt in src/sim/config.js (bake.mjs checks)
+const EL0 = 0.5; // the camera's tilt: the same number as SKY.view.tilt in src/sim/config.js (bake.mjs checks)
 const P_STONE = ['#e6ddc8', '#d8cdb4', '#f0e8d6'];
 const LOOK = { front: 0.55, back: 2.55 }; // facing right, towards us or away; the game mirrors them for left
 
@@ -21,11 +21,11 @@ const DRY = ['#b3a862', '#a89c58', '#c0b56e'], CHALK = ['#a7b7b0', '#b7c5bd', '#
 const ICE = ['#6fd0ea', '#4fb3d8', '#a5e8f5'];
 
 const SPRITES = {};
-const add = (id, opt, fn) => (SPRITES[id] = { ppu: 104, sh: 4, ink: 2, ...opt, build: fn });
+const add = (id, opt, fn) => (SPRITES[id] = { ppu: 104, sh: 4, ink: 2, group: 'core', ...opt, build: fn });
 
 // ---- the isles (each its own picture)
-const big = { ppu: 100, sh: 12, ink: 2.2, page: 'own' };
-add('isle-home', big, (k) => {
+const big = { ppu: 100, sh: 12, ink: 2.2, group: 'own' };
+add('isle-home', { ...big, group: 'season' }, (k) => {
   islet(k, HOME.r, G.g, () => {
     const { pier: q } = HOME;
     cobble(k, [[q[0], HOME.r - 0.2], [q[0] * 0.8, 3.0], [0.1, 1.2], [0, -0.6]], 0.5);
@@ -42,24 +42,11 @@ add('isle-goblin', big, (k) => islet(k, RAID_R, DRY, () => { crags(k, RAID_R, 0.
 add('isle-crystal', big, (k) => islet(k, RAID_R, CHALK, () => { crags(k, RAID_R, 0.5, 2.6, 6, ['#8f9ba0', '#7f8c93', '#a3afb3']); for (const [x, z, s] of [[-3.9, -2.2, 1.7], [3.9, -2.3, 1.9], [-4.6, 0.6, 1.1], [4.7, 0.9, 1.2], [0.6, -4.4, 1.6]]) crystals(k, x, z, 0, s, ICE, 6); }));
 add('isle-frost', big, (k) => islet(k, RAID_R, SNOW, () => { crags(k, RAID_R, 0.3, 2.85, 9, ['#c5d5de', '#b3c6d1', '#dce8ee'], 1.9); for (const [x, z, t] of [[-4.5, 0.9, 'pine'], [4.5, 1.1, 'spruce'], [-3.9, 2.4, 'snag']]) tree(k, x, z, 0, 1.1, t, 1); }));
 add('isle-dragon', big, (k) => islet(k, RAID_R, ASH, () => { crags(k, RAID_R, 0.2, 2.95, 11, ['#7d6a62', '#6c5a55', '#8f7a70'], 2); for (let i = 0; i < 110; i++) { const a = RR(0, TAU), q = RR(0, 1.6); k.cyl(cos(a) * q, 0.02 + 0.16 * R(), -2.6 + sin(a) * q * 0.7, 0.12, 0.12, 0.05, '#f0bf4a', { seg: 9, mat: 10 }); } tree(k, -4.4, 1.0, 0, 1.1, 'snag', 1); tree(k, 4.4, 1.3, 0, 1, 'snag', 0); }));
-// (towed home, they shrink to these)
-const small = { ppu: 104, sh: 5, ink: 2 };
-add('tow-goblin', small, (k) => islet(k, 2.1, ['#cdb35a', '#d9c06a', '#bfa44f'], () => { for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) k.ball(-1 + j * 0.4, 0.12, -0.7 + i * 0.5, 0.17, pick(['#e0bb4a', '#cfa63c', '#8fb04a']), { d: 1, rough: 0.3 }); tree(k, 1.35, -0.9, 0, 0.9, 'oak', 1); folk(k, 0.3, 1.35, 0, { hat: 'straw', ry: 0.2 }); }, 0.9));
-add('tow-crystal', small, (k) => islet(k, 2.1, CHALK, () => { crystals(k, 0, -0.3, 0, 1.6, ICE, 6); crystals(k, 1.1, 0.4, 0, 0.8, ICE); crystals(k, -1.1, 0.5, 0, 0.7, ICE); }, 0.9));
-add('tow-frost', small, (k) => islet(k, 2.1, SNOW, () => { house(k, -0.2, -0.3, { ry: -0.3, n: 1, w: 1.5, roof: TILE.night, s: 0.85, rh: 1.4 }); tree(k, 1.4, -0.5, 0, 1, 'pine', 0); tree(k, -1.5, -0.4, 0, 0.9, 'spruce', 1); }, 0.9));
-add('tow-dragon', small, (k) => islet(k, 2.1, ASH, () => { tower(k, 0, -0.4, { r: 0.65, h: 2, roof: TILE.gold, rh: 1.8, pal: P_STONE }); }, 0.9));
 
 // ---- the town
 add('hall-1', {}, (k) => { house(k, 0, 0, { flat: 1, w: 2.1, d: 1.7, n: 1, roof: TILE.night, rh: 1.7, s: 1.1 }); tower(k, 1.35, -0.45, { flat: 1, r: 0.5, h: 1.9, roof: TILE.slate, rh: 1.4, pal: P_STONE }); });
 add('hall-2', {}, (k) => { tower(k, 0, -0.2, { flat: 1, r: 0.95, h: 2.7, roof: TILE.night, rh: 2.2, pal: P_STONE }); house(k, -1.15, 0.35, { flat: 1, ry: 0.35, w: 1.4, d: 1.2, n: 1, roof: TILE.slate, rh: 1.2, s: 0.95 }); tower(k, 1.35, 0.1, { flat: 1, r: 0.55, h: 2.1, roof: TILE.slate, rh: 1.6, pal: P_STONE }); });
 add('hall-3', { sh: 5 }, (k) => { tower(k, 0, -0.5, { flat: 1, r: 1, h: 3.7, roof: TILE.night, rh: 2.6, pal: P_STONE, crystal: 1 }); tower(k, -1.45, 0.1, { flat: 1, r: 0.58, h: 2.3, roof: TILE.slate, rh: 1.7, pal: P_STONE }); tower(k, 1.45, 0, { flat: 1, r: 0.58, h: 2.7, roof: TILE.slate, rh: 1.8, pal: P_STONE }); });
-add('inn', {}, (k) => { house(k, 0, 0, { flat: 1, ry: 0.35, n: 2, w: 1.7, roof: TILE.red, rh: 1.3 }); k.barrel(1.15, 0, 0.75, 1.1); k.barrel(1.4, 0, 0.4, 1.1); });
-add('market', {}, (k) => { stall(k, -0.55, 0.2, 0, 0.3, '#3d6cba'); stall(k, 0.75, -0.35, 0, -0.35, '#cf4630'); k.crate(0.55, 0, 0.75, 0.4, 0.3); k.crate(-1.2, 0, -0.5, 0.42, -0.2); k.barrel(1.25, 0, 0.5, 1); });
-add('forge', {}, (k) => k.at(-0.1, 0, 0, 0, () => smithy(k, 0, 0.1, { ry: -0.3, roof: TILE.teal })));
-add('warriors', {}, (k) => { house(k, 0, 0, { flat: 1, ry: -0.2, n: 1, w: 2, d: 1.5, roof: TILE.rose, rh: 1.5, shut: '#a3392c' }); tower(k, -1.1, -0.35, { flat: 1, r: 0.45, h: 1.9, roof: TILE.red, rh: 1.3, pal: P_STONE }); for (const x of [0.75, 1.2]) k.at(x, 0.55, 1.05, 0, () => { k.cyl(0, 0, 0, 0.2, 0.2, 0.06, '#cf4630', { seg: 16 }); k.ball(0, 0.08, 0, 0.06, '#f0bf4a', { mat: 10, d: 1 }); }, { rx: PI / 2 }); });
-add('rangers', {}, (k) => { house(k, 0, 0, { flat: 1, ry: 0.25, n: 1, w: 1.8, d: 1.4, roof: TILE.moss, rh: 1.7, shut: '#4f7f3a' }); tree(k, 1.35, -0.4, 0, 1.05, 'pine', 0); tree(k, -1.35, -0.3, 0, 0.9, 'spruce', 1); });
-add('wizards', {}, (k) => { tower(k, 0, 0, { flat: 1, r: 0.72, h: 2.7, roof: TILE.plum, rh: 2.2, crystal: 1 }); crystals(k, 1.05, 0.5, 0, 0.8); crystals(k, -1.0, 0.45, 0, 0.6); });
-add('watch', {}, (k) => { tower(k, 0, 0, { flat: 1, r: 0.55, h: 2.3, roof: TILE.gold, rh: 1.4, pal: PAL.grey }); });
 
 // ---- the ship: the whole boat, then her near side alone (drawn again over the crew, so they stand inside)
 const CREW_LAMP = '#ffcf6b';
@@ -99,7 +86,7 @@ for (const [d, ry] of Object.entries(LOOK)) {
   add(`imp-${d}`, body, (k) => imp(k, 0, 0.45, 0, 0.85, ry));
 }
 add('captain', body, (k) => folk(k, 0, 0, 0, { hat: 'cap', c: '#3f6fae', s: 1.25, ry: 1 }));
-add('dragon', { ppu: 110, sh: 5 }, (k) => dragon(k, 0, 0, 0, 1.35, 0.9));
+add('dragon', { ppu: 110, sh: 5, group: 'far' }, (k) => dragon(k, 0, 0, 0, 1.35, 0.9));
 add('hut', {}, (k) => { k.cyl(0, 0, 0, 1.0, 0.12, 1.7, '#a07a4e', { seg: 11, mat: 7 }); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; k.beam([cos(a) * 1.05, 0, sin(a) * 1.05], [cos(a) * -0.12, 2.05, sin(a) * -0.12], 0.07, '#5f4a3a'); } k.box(0.1, 0, 0.86, 0.6, 0.75, 0.2, '#2f2119', { b: 0.1 }); k.ball(0.95, 0.15, 0.75, 0.2, '#f0e2c0', { d: 1 }); k.poly([[0, 2.0, 0], [0.8, 2.15, 0], [0.7, 1.85, 0], [0.85, 1.6, 0], [0, 1.65, 0]], '#8a3a2c', 0, [0, 0, 1]); });
 
 // ---- out on the isles: the smaller islets that lead to a boss's (two shapes for each kind of land), and what's found there
@@ -109,7 +96,7 @@ const LANDS = {
   frost: { c: SNOW, rock: ['#c5d5de', '#b3c6d1', '#dce8ee'], bits: (k, v) => { for (const [x, z, t, s] of v ? [[-2.4, -1.5, 'pine', 1.15], [2.3, -1.9, 'spruce', 1]] : [[2.5, -1.3, 'spruce', 1.1], [-2.0, -2.2, 'pine', 1.1], [-2.8, 0.4, 'snag', 0.8]]) tree(k, x, z, 0, s, t, 1); } },
   dragon: { c: ASH, rock: ['#7d6a62', '#6c5a55', '#8f7a70'], bits: (k, v) => { for (const [x, z, s] of v ? [[-2.4, -1.6, 1], [2.5, -1.2, 0.8]] : [[2.4, -1.7, 1], [-2.6, -0.9, 0.9]]) tree(k, x, z, 0, s, 'snag', v); for (const [x, z] of [[1.0, -2.4], [-1.2, 2.0]]) { k.ball(x, 0.08, z, 0.3, '#5a3a34', { d: 2, rough: 0.3, flat: 1, sy: 0.4 }); k.ball(x, 0.14, z, 0.16, '#ff8a2a', { d: 1, mat: 9, sy: 0.4 }); } } },
 };
-for (const [land, L] of Object.entries(LANDS)) for (const v of [0, 1]) add(`bit-${land}-${v}`, { ppu: 100, sh: 6.5, ink: 2.1 }, (k) => islet(k, SPOT_R, L.c, () => { for (let i = 0; i < 3; i++) { const a = PI + 0.75 + i * 0.8 + v * 0.3; k.ball(cos(a) * 3.0, 0.2, sin(a) * 2.95, RR(0.4, 0.7), pick(L.rock), { d: 2, rough: 0.4, flat: 1, mat: 6, sy: RR(1, 1.5) }); } L.bits(k, v); }, 0.8));
+for (const [land, L] of Object.entries(LANDS)) for (const v of [0, 1]) add(`bit-${land}-${v}`, { ppu: 100, sh: 6.5, ink: 2.1, group: `land-${land}` }, (k) => islet(k, SPOT_R, L.c, () => { for (let i = 0; i < 3; i++) { const a = PI + 0.75 + i * 0.8 + v * 0.3; k.ball(cos(a) * 3.0, 0.2, sin(a) * 2.95, RR(0.4, 0.7), pick(L.rock), { d: 2, rough: 0.4, flat: 1, mat: 6, sy: RR(1, 1.5) }); } L.bits(k, v); }, 0.8));
 const crate = { ppu: 120, sh: 2.2 };
 const chest = (k, open) => { k.box(0, 0, 0, 0.8, 0.34, 0.5, '#9a5f30', { mat: 7, b: 0.04 }); for (const x of [-0.3, 0.3]) k.box(x, 0, 0.0, 0.08, 0.37, 0.54, '#d9a63f', { mat: 10, b: 0.02 }); if (open) { for (let i = 0; i < 22; i++) k.cyl(RR(-0.3, 0.3), 0.32 + RR(0, 0.08), RR(-0.15, 0.15), 0.07, 0.07, 0.03, '#f0bf4a', { seg: 9, mat: 10 }); k.at(0, 0.34, -0.25, 0, () => k.box(0, 0, 0.2, 0.8, 0.2, 0.4, '#8a5228', { mat: 7, b: 0.08 }), { rx: -1.5 }); } else { k.box(0, 0.35, 0, 0.82, 0.2, 0.52, '#8a5228', { mat: 7, b: 0.09 }); k.box(0, 0.24, 0.27, 0.14, 0.18, 0.05, '#f0bf4a', { mat: 10, b: 0.02 }); } };
 add('chest', crate, (k) => k.at(0, 0, 0, 0.35, () => chest(k, 0))); add('chest-open', crate, (k) => k.at(0, 0, 0, 0.35, () => chest(k, 1)));
@@ -117,7 +104,7 @@ add('cage', crate, (k) => { k.cyl(0, 0, 0, 0.72, 0.72, 0.12, '#7d5a38', { seg: 1
 add('ice', crate, (k) => { k.at(0, 0, 0, 0, () => { crystals(k, 0, 0, 0, 1.5, ICE, 7); }); });
 add('shrine', crate, (k) => { k.cyl(0, 0, 0, 0.75, 0.7, 0.14, '#cfc6b4', { seg: 16, mat: 6 }); k.cyl(0, 0.14, 0, 0.45, 0.35, 0.3, '#ded5c2', { seg: 12, mat: 6 }); k.cyl(0, 0.44, 0, 0.5, 0.5, 0.1, '#cfc6b4', { seg: 16, mat: 6 }); k.cyl(0, 0.535, 0, 0.4, 0.4, 0.02, '#6fd8d0', { seg: 16, mat: 9 }); for (const s of [-1, 1]) k.beam([s * 0.6, 0.1, -0.35], [s * 0.6, 1.4, -0.35], 0.13, '#ded5c2', 6); k.box(0, 1.35, -0.35, 1.5, 0.16, 0.26, '#cfc6b4', { mat: 6 }); k.ball(0, 1.68, -0.35, 0.14, '#ffe27a', { mat: 9, d: 2 }); });
 for (const [d, ry] of Object.entries(LOOK)) {
-  const beast = { ppu: 120, sh: 3 };
+  const beast = { ppu: 120, sh: 3, group: 'far' };
   add(`slinger-${d}`, body, (k) => { brute(k, 0, 0, 0, 0.66, ry, '#a8b04a'); k.at(0, 0, 0, ry, () => k.beam([0.42, 0.35, 0.2], [0.46, 0.75, 0.25], 0.05, '#6b4a2a')); });
   // the lords of the isles
   add(`king-${d}`, beast, (k) => { brute(k, 0, 0, 0, 1.75, ry, '#6f9440'); k.at(0, 0, 0, ry, () => { k.cyl(0, 2.3, 0.26, 0.34, 0.4, 0.2, '#f0bf4a', { seg: 12, mat: 10 }); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; k.at(cos(a) * 0.37, 2.48, 0.26 + sin(a) * 0.37, 0, () => k.cyl(0, 0, 0, 0.08, 0.005, 0.24, '#f0bf4a', { seg: 4, mat: 10 })); } k.beam([1.05, 0.3, 0.55], [1.3, 1.7, 0.75], 0.2, '#7a5230', 7); k.ball(1.32, 1.85, 0.78, 0.28, '#6b4a2a', { d: 1, rough: 0.3, flat: 1 }); for (let i = 0; i < 12; i++) k.ball(cos(i) * 0.5, 1.72, sin(i) * 0.4 + 0.1, 0.17, shade('#a83f31', RR(0.85, 1.1)), { d: 1, rough: 0.3, flat: 1 }); }); });

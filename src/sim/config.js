@@ -1020,6 +1020,7 @@ export const SKY = {
   },
   visitors: { fisher: 0.7, traveller: 1, pedlar: 1.2, trader: 1.6, noble: 2.4, scholar: 1.8, royal: 3.2 }, // how freely each spends
   orders: { days: 3, pays: 2.1, goods: [2, 6] },
+  swap: [3, 2], // at the Market: so much of one material for so much of the other
   merchant: { every: 3, sooner: 2, friend: 6 }, // days between his calls; and once he's a friend (so many things bought)
   // ---------------------------------------------------------------- heroes
   heroes: {
@@ -1096,7 +1097,7 @@ export const SKY = {
    */
   isles: [
     { id: 'goblin', name: 'Goblin Isle', land: 'goblin', skulls: 1, tough: 1, loot: 60, haul: { timber: 6 }, path: [['goblin', 'goblin'], ['goblin', 'goblin', 'slinger']], sides: ['hero', 'chest'], hero: 'pip', lord: ['king', 'goblin'], at: [-1.6, -1.2],
-      mark: { name: 'Farm Isle', what: 'Fields and a mill', grow: { rent: [20, 40, 75], timber: [1, 2, 4] }, says: ['Rent, and a little timber each day', 'Twice as much', 'Nearly twice that again'] } },
+      mark: { name: 'Farm Isle', what: 'Fields and a mill', grow: { rent: [20, 40, 75], timber: [2, 4, 7] }, says: ['Rent, and a little timber each day', 'Twice as much', 'Nearly twice that again'] } },
     { id: 'crystal', name: 'Crystal Isle', land: 'crystal', skulls: 2, tough: 1.8, loot: 90, haul: { crystal: 6 }, path: [['imp', 'imp', 'goblin'], ['ogre', 'shaman'], ['imp', 'imp', 'slinger', 'slinger']], sides: ['hero', 'chest', 'shrine', 'choice'], hero: 'merrick', lord: ['golem', 'shaman'], at: [1.7, -2.0],
       mark: { name: 'Crystal Isle', what: 'Merrick’s workshop', grow: { crystal: [1, 2, 3], spells: [0.8, 0.65, 0.5] }, says: ['Crystal each day, and spells come back sooner', 'More of both', 'Most of both'] } },
     { id: 'frost', name: 'Frost Pass', land: 'frost', skulls: 3, tough: 3, loot: 130, haul: { timber: 8, crystal: 3 }, path: [['goblin', 'goblin', 'slinger', 'slinger'], ['ogre', 'ogre', 'shaman'], ['imp', 'imp', 'imp', 'shaman'], ['ogre', 'goblin', 'goblin', 'slinger']], sides: ['hero', 'shrine', 'chest', 'choice'], hero: 'bjorn', lord: ['yeti', 'imp', 'imp'], at: [-2.2, -3.6],
@@ -1111,7 +1112,7 @@ export const SKY = {
       mark: { name: 'The Crown', what: 'Right way up, at last', grow: { rent: [100, 180, 300], renown: [20, 45, 80] }, says: ['Rent, and renown', 'More of both', 'The whole sky knows your name'] } },
   ],
   /** A drifting isle: somewhere new each time, as tough as you've grown. */
-  drift: { id: 'drift', name: 'Drifting Isle', skulls: 0, loot: 30, lootPer: 4, camps: [['goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp'], ['ogre', 'goblin'], ['shaman', 'goblin', 'goblin'], ['ogre', 'slinger', 'slinger'], ['imp', 'imp', 'shaman']], far: [['book', 'book', 'suit'], ['ghost', 'ghost', 'ghost'], ['suit', 'shaman', 'ghost']], lords: ['king', 'golem', 'yeti'], farLords: ['dragon', 'tome', 'hollow'], farFrom: 24, tough: [1, 0.23], lands: ['goblin', 'crystal', 'frost', 'dragon'], farLands: ['library', 'wreck'], haul: { goblin: { timber: 4 }, crystal: { crystal: 4 }, frost: { timber: 3, crystal: 1 }, dragon: { timber: 2, crystal: 3 }, library: { timber: 6 }, wreck: { timber: 4, crystal: 2 } }, call: 40 }, // `tough`: at first, and more for each one done; `call`: gold to call a different one closer
+  drift: { id: 'drift', name: 'Drifting Isle', skulls: 0, loot: 30, lootPer: 4, camps: [['goblin', 'goblin', 'slinger'], ['imp', 'imp', 'imp'], ['ogre', 'goblin'], ['shaman', 'goblin', 'goblin'], ['ogre', 'slinger', 'slinger'], ['imp', 'imp', 'shaman']], far: [['book', 'book', 'suit'], ['ghost', 'ghost', 'ghost'], ['suit', 'shaman', 'ghost']], lords: ['king', 'golem', 'yeti'], farLords: ['dragon', 'tome', 'hollow'], farFrom: 24, tough: [1, 0.23], lands: ['goblin', 'crystal', 'frost', 'dragon'], farLands: ['library', 'wreck'], haul: { goblin: { timber: 6 }, crystal: { timber: 2, crystal: 4 }, frost: { timber: 5, crystal: 1 }, dragon: { timber: 4, crystal: 3 }, library: { timber: 8 }, wreck: { timber: 6, crystal: 3 } }, call: 40 }, // `tough`: at first, and more for each one done; `call`: gold to call a different one closer
   /** Today's isle: the same for everyone, by the date, with a score to beat. */
   today: { tough: 2, camps: 4, points: { foe: 10, lord: 100, chest: 25, quick: 300, fallen: -40 }, prize: { gold: 120, timber: 4, crystal: 4 } },
   /** What the weather does out there. `odds` are out of the whole. */
@@ -1135,6 +1136,7 @@ export const SKY = {
   raids: {
     first: 2, gap: [1, 3], notice: 2, // the day the first is spotted; days between them; days from being spotted to arriving
     early: 0.25, // more bounty for not waiting till the last day
+    timber: 5, // from what's left of their rafts, and one more for each raid
     bounty: [70, 45], // for the first, and more for each after
     rafts: { gap: 8, holds: 4, from: 14, speed: 1.6 },
     tough: [1, 0.2], // raiders' health, and more for each raid faced

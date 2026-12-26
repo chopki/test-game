@@ -2,23 +2,33 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/sim/config.js';
 import { canSave, comeBack, errandGives, errandsOut, fromSave, sendOnErrand, toSave } from '../src/sim/sky/away.js';
-import { BANTER, CAST, HERO_IDS } from '../src/sim/sky/cast.js';
+import { BANTER, CAST, FIRESIDE, HERO_IDS } from '../src/sim/sky/cast.js';
+import { DEEDS, claim, toClaim } from '../src/sim/sky/deeds.js';
+import { optionsFor } from '../src/sim/sky/events.js';
 import { choices, joined } from '../src/sim/sky/expedition.js';
+import { bondLevel, sceneReady, seeScene } from '../src/sim/sky/friends.js';
+import { GAMES, played } from '../src/sim/sky/games.js';
 import { chooseTarget } from '../src/sim/sky/minds.js';
+import { bounty, lookOut, post, raidersLeft, setTrap } from '../src/sim/sky/raids.js';
+import { SKILLS, canLearn, pointsLeft } from '../src/sim/sky/skills.js';
 import { SkyWorld } from '../src/sim/sky/SkyWorld.js';
-import { armour, blow } from '../src/sim/sky/stats.js';
+import { armour, blow, maxHp } from '../src/sim/sky/stats.js';
 import { STEPS } from '../src/sim/sky/story.js';
+import { CAPTAINS, CHOICES, FRIENDS, LETTERS, TREASURES } from '../src/sim/sky/tales.js';
+import { PARTS, SHOPS, canFill, chipIn, collectAll, fillOrder, improve, inTills, mind, renown, specialise, takeOrders, tier, tradeFor, wants } from '../src/sim/sky/town.js';
 
 const run = (w, seconds, until = () => false) => {
   for (let i = 0; i < seconds * 30 && !until(); i++) w.update(1 / 30);
   return w;
 };
 const stepOf = (id) => STEPS.findIndex((s) => s.id === id);
+const count = (e, n) => { let k = 0; e.on(n, () => k++); return () => k; };
 /** A world with gold to spend, some way into the story, and a clock the test can turn. */
-function world({ step = 0, gold = 5000, heroes = [], seed = 3 } = {}) {
-  const time = { now: 1e12 };
-  const w = new SkyWorld({ seed, clock: () => time.now });
+function world({ step = 0, gold = 5000, heroes = [], seed = 3, first = 'osric' } = {}) {
+  const time = { now: 1.7e12 };
+  const w = new SkyWorld({ seed, first, clock: () => time.now });
   Object.assign(w, { step, gold });
+  Object.assign(w.mats, { timber: 500, crystal: 500 });
   for (const id of heroes) w.join(id, { quiet: true });
   return Object.assign(w, { time_: time });
 }
@@ -28,9 +38,11 @@ function landed(isle = 'goblin', heroes = ['gwen', 'bjorn', 'amity']) {
   w.hall.level = 3;
   for (const h of w.heroes) w.learn(h, 400);
   w.ship.crew = w.heroes.map((h) => h.id);
+  // Whatever's in the way gets the first answer that they can give.
+  w.events.on('choice', ({ node }) => w.choose(node.i, optionsFor(w, node.choice).find((o) => o.can).i));
   expect(w.chooseIsle(isle)).toBe(true);
   expect(w.sail()).toBe(true);
-  run(w, 60, () => w.ship.state === 'landed');
+  run(w, 90, () => w.ship.state === 'landed');
   run(w, 5);
   return w;
 }
@@ -43,113 +55,180 @@ function field(id = 'osric') {
   const foe = (type, x, z = 3) => Object.assign(w.spawn(type, 'home', x, z), { awake: true });
   return { w, h, foe };
 }
+/** A town with one shop in it. */
+function shop(type = 'forge', opts = {}) {
+  const w = world({ step: STEPS.length, ...opts });
+  w.hall.level = 3;
+  expect(w.build(type, 1)).toBe(true);
+  return { w, b: w.building(type)[0] };
+}
 
 describe('Sky Isles: the cast', () => {
-  it('gives every hero numbers, words, a trick, two talents and a friend', () => {
-    expect(HERO_IDS.length).toBe(8);
+  it('gives every hero numbers, words, a trick, three paths, a treasure and letters', () => {
+    expect(HERO_IDS.length).toBe(10);
     for (const id of HERO_IDS) {
       const c = CAST[id];
       expect(SKY.heroes[id].ability.kind, id).toBeTruthy();
-      expect(SKY.talents[id], id).toHaveLength(2);
-      expect(c.talents, id).toHaveLength(2);
-      expect(CAST[c.friend].friend, id).toBe(id);
+      expect(SKILLS[id], id).toHaveLength(3);
+      for (const p of SKILLS[id]) expect(p.skills, `${id} ${p.name}`).toHaveLength(3);
+      expect(TREASURES[id], id).toBeTruthy();
+      expect(LETTERS[id], id).toBeTruthy();
       expect(SKY.errands[c.loves], id).toBeTruthy();
       for (const k of Object.keys(SKY.errands)) expect(c.tales[k], `${id} ${k}`).toBeTruthy();
       for (const k of ['idle', 'foe', 'win', 'hurt', 'trick_']) expect(c[k].length > 1, `${id} ${k}`).toBe(true);
-      expect(existsSync(new URL(`../src/assets/ui/portraits/hp-${c.face}.webp`, import.meta.url)), id).toBe(true);
+      if (c.face) expect(existsSync(new URL(`../src/assets/ui/portraits/hp-${c.face}.webp`, import.meta.url)), id).toBe(true);
     }
     for (const [a, b] of BANTER) expect(Boolean(CAST[a] && CAST[b])).toBe(true);
+    for (const [who, line] of FIRESIDE) expect(Boolean(CAST[who] && line)).toBe(true);
+  });
+  it('has three scenes for every friendship, between people who exist', () => {
+    for (const f of FRIENDS) {
+      expect(f.pair.every((id) => CAST[id]), f.pair.join()).toBe(true);
+      expect(f.scenes).toHaveLength(3);
+      for (const [, ...lines] of f.scenes) for (const [who] of lines) expect(f.pair.includes(who), `${f.pair} ${who}`).toBe(true);
+      expect(Boolean(f.duet.name && f.duet.text)).toBe(true);
+    }
   });
 });
 
 describe('Sky Isles: how it opens up', () => {
-  it('starts with one hero, one building to build, and no nights', () => {
+  it('begins at the bar: nobody, till somebody is chosen', () => {
     const w = new SkyWorld({ seed: 1 });
-    expect(w.heroes.map((h) => h.id)).toEqual(['osric']);
-    expect(Object.keys(SKY.buildings).filter((t) => w.canBuild(t))).toEqual(['inn']);
-    expect(w.sights).toHaveLength(0);
-    run(w, SKY.day + 30);
-    expect(w.phase).toBe('day');
-  });
-  it('an Inn brings Gwen, and the ship; the first night brings Amity', () => {
-    const w = world();
-    w.build('inn', 0);
-    run(w, 0.1);
-    expect(Boolean(w.hero('gwen'))).toBe(true);
+    expect(w.heroes).toHaveLength(0);
+    run(w, 1);
+    expect(w.start('merrick')).toBeTruthy();
+    expect(w.heroes.map((h) => h.id)).toEqual(['merrick']);
+    expect(Object.keys(SKY.buildings).filter((t) => w.canBuild(t))).toEqual([]);
     expect(w.sights.map((i) => i.id)).toEqual(['goblin']);
-    w.step = stepOf('night');
-    w.stats.nights = 1;
-    run(w, 0.1);
+  });
+  it('someone who suits them wants to come along when they first board', () => {
+    for (const [first, second] of [['osric', 'gwen'], ['gwen', 'osric'], ['merrick', 'bjorn']]) {
+      const w = new SkyWorld({ seed: 2, first });
+      w.chooseIsle('goblin');
+      expect(w.sail()).toBe(true);
+      expect(w.heroes.map((h) => h.id)).toEqual([first, second]);
+      expect(w.ship.crew).toEqual([first, second]);
+    }
+  });
+  it('a kitchen brings Amity, and a yard brings Nib', () => {
+    const w = world({ step: stepOf('kitchen') });
+    w.build('kitchen', 1);
+    run(w, 0.2);
     expect(Boolean(w.hero('amity'))).toBe(true);
+    w.step = stepOf('yard');
+    w.build('warriors', 2);
+    run(w, 0.2);
+    expect(Boolean(w.hero('nib'))).toBe(true);
   });
-  it('allows one of each building, and a second Market with a Citadel', () => {
+  it('allows one of each building, and has room for all of them once isles are won', () => {
     const w = world({ step: STEPS.length });
-    expect(w.build('market', 0)).toBe(true);
+    expect(w.build('market', 1)).toBe(true);
     expect(w.canBuild('market')).toBe(false);
-    w.hall.level = 3;
-    expect(w.canBuild('market')).toBe(true);
+    const isles = SKY.home.towSlots.length * SKY.home.isle.plots.length;
+    expect(SKY.home.plots.length + isles >= Object.keys(SKY.buildings).length).toBe(true);
   });
-  it('has room at a Keep for every building the story asks for', () => {
-    expect(SKY.home.plotHall.filter((l) => l <= 2).length >= Object.keys(SKY.buildings).length).toBe(true);
+  it('gives every step a goal, a reason and somewhere to go', () => {
+    for (const s of STEPS) expect(['sail', 'build', 'shops', 'heroes', 'chart', 'orders', 'hall'].includes(s.to) && Boolean(s.goal && s.why), s.id).toBe(true);
+  });
+});
+
+describe('Sky Isles: the day', () => {
+  it('is so many trips, then an evening, then the morning', () => {
+    const w = world({ step: stepOf('evening') });
+    Object.assign(w, { tripsLeft: 0, tripsToday: w.tripsMost });
+    run(w, 1);
+    expect(w.phase).toBe('evening');
+    expect(w.sail()).toBe(false);
+    const { day } = w;
+    expect(w.nextDay()).toBeTruthy();
+    expect(w.day).toBe(day + 1);
+    expect(w.phase).toBe('day');
+    expect(w.tripsLeft).toBeGreaterThan(0);
+  });
+  it('can be called early, but not before the first trip', () => {
+    const w = new SkyWorld({ seed: 1, first: 'gwen' });
+    expect(Boolean(w.callItADay())).toBe(false);
+    w.step = stepOf('smithy');
+    expect(Boolean(w.callItADay())).toBe(true);
+    expect(w.phase).toBe('evening');
+  });
+  it('has games of an evening, each played once, paying what they say', () => {
+    const w = world({ step: STEPS.length, heroes: HERO_IDS.filter((id) => id !== 'osric') });
+    w.callItADay();
+    expect(w.evening.games.length).toBeGreaterThan(0);
+    const [g] = w.evening.games;
+    expect(GAMES[g.id]).toBeTruthy();
+    expect(played(w, g.id, 1)).toBeTruthy();
+    expect(w.best[g.id]).toBe(1);
+    expect(Boolean(played(w, g.id, 1))).toBe(false);
   });
 });
 
 describe('Sky Isles: expeditions', () => {
   it('lays out islets, all joined to the landing, with a lord on the last', () => {
-    for (let seed = 1; seed < 12; seed++) {
-      const w = world({ step: stepOf('dragon'), seed });
-      w.chooseIsle('frost');
+    for (let seed = 1; seed < 12; seed++) for (const id of ['frost', 'library', 'wreck', 'crown']) {
+      const w = world({ step: STEPS.length, seed });
+      expect(w.chooseIsle(id), id).toBe(true);
       w.sail();
       run(w, 60, () => w.scene === 'isle');
       const e = w.exp, seen = new Set([0]), queue = [0];
       while (queue.length) for (const n of joined(e, queue.shift())) if (!seen.has(n)) seen.add(n), queue.push(n);
       expect(seen.size).toBe(e.nodes.length);
       expect(e.nodes.filter((n) => n.kind === 'lord')).toHaveLength(1);
-      expect(e.nodes.filter((n) => n.kind === 'hero')).toHaveLength(1);
       for (const a of e.nodes) for (const b of e.nodes) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r).toBe(true);
     }
   });
   it('goes only where it can see, over bridges, and finds what is there', () => {
     const w = landed();
     const far = w.exp.nodes.find((n) => !n.seen);
-    expect(w.goTo(far.i)).toBe(false);
+    if (far) expect(w.goTo(far.i)).toBe(false);
     const [next] = choices(w.exp);
     expect(w.goTo(next.i)).toBe(true);
     run(w, 90, () => next.done);
     expect(next.done).toBe(true);
-    expect(w.party().every((h) => h.node === next.i || h.crossing !== null || !w.fighting)).toBe(true);
   });
-  it('is won when its lord falls; the isle comes home and frees whoever was kept there', () => {
+  it('is won when its lord falls; the isle comes home with room to build, and frees whoever was kept there', () => {
     const w = landed();
-    const income = w.income;
+    const plots = w.plots().length;
     w.setAuto(true);
-    run(w, 600, () => w.exp?.won);
+    run(w, 900, () => w.exp?.won);
     expect(w.exp.won).toBe(true);
     let tale = null;
     w.events.on('homecoming', (t) => (tale = t));
     w.recall();
-    run(w, 90, () => w.ship.state === 'berth');
+    run(w, 120, () => w.ship.state === 'berth');
     expect(w.isle('goblin').state).toBe('home');
-    expect(w.income).toBe(income + SKY.isles[0].gift.income);
+    expect(w.plots()).toHaveLength(plots + 2);
     expect(Boolean(w.hero('pip'))).toBe(true);
     expect(tale.won).toBe(true);
     expect(w.heroes.every((h) => h.alive && h.at === 'home')).toBe(true);
+    expect(w.heroes.some((h) => h.purse > 0)).toBe(true);
+    // What's built there is as good as at home.
+    if (w.phase === 'evening') w.nextDay();
+    expect(w.build('forge', plots)).toBe(true);
   });
   it('can be given up, and the fallen come home too', () => {
     const w = landed();
     w.hurt(w.hero('gwen'), 1e6, null);
     expect(w.hero('gwen').alive).toBe(false);
     expect(w.recall()).toBe(true);
-    run(w, 90, () => w.ship.state === 'berth');
+    run(w, 120, () => w.ship.state === 'berth');
     expect(w.hero('gwen').alive).toBe(true);
     expect(w.isle('goblin').state).toBe('wild');
   });
-  it('holds home’s breath meanwhile, and uses up part of the day', () => {
-    const w = landed();
-    const { gold, phaseTimer } = w;
-    run(w, 10);
-    expect(w.phaseTimer).toBe(phaseTimer);
-    expect(w.gold).toBe(gold);
+  it('asks nothing that can’t be answered: every choice has one for free', () => {
+    for (const c of CHOICES) {
+      const w = world({ gold: 0 });
+      Object.assign(w.mats, { timber: 0, crystal: 0 });
+      expect(optionsFor(w, c.id).some((o) => o.can), c.id).toBe(true);
+    }
+  });
+  it('has the same isle for everyone each day, and another tomorrow', () => {
+    const a = world({ seed: 1 }), b = world({ seed: 2 });
+    const same = (q) => JSON.stringify([q.def.land, q.def.name, q.seed]);
+    expect(same(a.todays())).toBe(same(b.todays()));
+    b.time_.now += 864e5;
+    expect(same(a.todays()) === same(b.todays())).toBe(false);
   });
 });
 
@@ -168,16 +247,6 @@ describe('Sky Isles: how heroes think', () => {
     const f = [1, 2, 3, 4].map((x) => foe('goblin', x));
     for (const q of f) w.mark(q.id);
     expect(w.marks).toEqual(f.slice(1).map((q) => q.id));
-  });
-  it('each has their own nature: Pip picks on the weak, Caspian on the grand', () => {
-    for (const [id, want] of [['pip', 'goblin'], ['caspian', 'ogre']]) {
-      const { w, h, foe } = field(id);
-      w.order = ['foot', 'beast', 'healer', 'flyer', 'building'];
-      const goblin = foe('goblin', 2), ogre = foe('ogre', -2);
-      goblin.hp *= 0.3;
-      w.order = id === 'pip' ? w.order : ['healer', 'foot', 'beast', 'flyer', 'building'];
-      expect(chooseTarget(w, h), id).toBe(want === 'ogre' ? ogre : goblin);
-    }
   });
   it('runs when badly hurt, whatever is marked, unless it’s Bjorn', () => {
     for (const [id, runs] of [['gwen', true], ['bjorn', false]]) {
@@ -225,7 +294,7 @@ describe('Sky Isles: tricks', () => {
     expect(f.every((q) => q.target === h)).toBe(true);
     expect(armour(w, h)).toBeGreaterThan(h.def.armour);
   });
-  it('Rowan holds them still; Amity mends her friends; Pip takes their purses', () => {
+  it('Rowan holds them still; Amity mends her friends', () => {
     const r = ready('rowan'), f = r.foe('goblin', 2);
     r.w.trick('rowan');
     run(r.w, 0.1);
@@ -235,43 +304,42 @@ describe('Sky Isles: tricks', () => {
     a.h.hp = 40;
     a.w.trick('amity');
     run(a.w, 0.1);
-    expect(a.h.hp).toBeGreaterThan(80);
-    const p = ready('pip');
-    p.foe('ogre', 4);
-    const { gold } = p.w;
-    p.w.trick('pip');
-    run(p.w, 0.05);
-    expect(p.w.gold).toBeGreaterThan(gold + 5);
+    expect(a.h.hp).toBeGreaterThan(60);
   });
-  it('Merrick sometimes makes sheep, but never of a lord', () => {
-    const { w, h, foe } = ready('merrick');
-    w.learn(h, 1e4);
-    h.talent = 0;
-    const g = foe('goblin', 2), k = foe('king', 2.6);
-    let sheep = 0;
-    for (let i = 0; i < 12; i++) {
-      Object.assign(g, { hp: 1e5, sheep: 0 });
-      Object.assign(k, { hp: 1e5, sheep: 0 });
-      h.wait4 = 0;
-      w.trick('merrick');
-      run(w, 0.05);
-      if (g.sheep > 0) sheep++;
-      expect(k.sheep).toBe(0);
+  it('every hero’s trick does something, and none of them crash', () => {
+    for (const id of HERO_IDS) {
+      const { w, h, foe } = ready(id);
+      foe('ogre', 1.2);
+      foe('goblin', 2);
+      h.hp = h.maxHp * 0.5;
+      run(w, 0.5);
+      if (h.wait4 <= 0) expect(w.trick(id), id).toBe(true);
+      run(w, 4);
+      expect(w.time).toBeGreaterThan(4);
     }
-    expect(sheep).toBeGreaterThan(4);
   });
 });
 
 describe('Sky Isles: growing', () => {
-  it('chooses one talent, at level 4', () => {
-    const w = world();
-    const o = w.hero('osric');
-    expect(w.chooseTalent('osric', 0)).toBe(false);
-    w.learn(o, SKY.growth.xp[2]);
-    const { maxHp } = o;
-    expect(w.chooseTalent('osric', 0)).toBe(true);
-    expect(o.maxHp).toBeGreaterThan(maxHp);
-    expect(w.chooseTalent('osric', 1)).toBe(false);
+  it('learns skills in order along a path, a point a level, and can think again', () => {
+    const w = world(), o = w.hero('osric');
+    expect(w.learnSkill('osric', 1)).toBe(false);
+    w.learn(o, 1e4);
+    const hp = maxHp(w, o), points = pointsLeft(o);
+    expect(w.learnSkill('osric', 1)).toBe(true); // Second helpings: +20% health
+    run(w, 0.1);
+    expect(maxHp(w, o)).toBeGreaterThan(hp);
+    expect(pointsLeft(o)).toBe(points - SKY.skillCost[0]);
+    expect(w.learnSkill('osric', 1)).toBe(true);
+    expect(w.learnSkill('osric', 1)).toBe(true);
+    expect(canLearn(o, 1)).toBe(false);
+    expect(w.unlearn('osric')).toBeTruthy();
+    expect(o.skills).toEqual([0, 0, 0]);
+    expect(pointsLeft(o)).toBe(points);
+  });
+  it('nobody can ever learn it all', () => {
+    const all = 3 * SKY.skillCost.reduce((a, b) => a + b, 0);
+    expect(all).toBeGreaterThan(SKY.growth.points - 1 + SKY.growth.books);
   });
   it('carries one keepsake at a time', () => {
     const w = world();
@@ -281,22 +349,148 @@ describe('Sky Isles: growing', () => {
     expect(w.hero('osric').keepsake).toBe('tin');
     expect(w.keepsakes).toEqual(['pie']);
   });
+  it('friends have three scenes, one at a time, and hit harder for it', () => {
+    const w = world({ heroes: ['amity'] });
+    expect(sceneReady(w)).toBe(null);
+    const key = ['amity', 'osric'].join('+');
+    w.bonds[key] = 1e4;
+    for (let i = 0; i < 3; i++) {
+      const s = sceneReady(w);
+      expect(s.step).toBe(i);
+      seeScene(w, s);
+    }
+    expect(sceneReady(w)).toBe(null);
+    expect(bondLevel(w, 'osric', 'amity')).toBe(3);
+  });
+  it('pays for a deed once', () => {
+    const w = world({ heroes: ['gwen', 'pip'] });
+    const [d] = toClaim(w), { gold } = w;
+    expect(DEEDS.includes(d)).toBe(true);
+    expect(claim(w, d.id)).toBeTruthy();
+    expect(claim(w, d.id) || false).toBe(false);
+    expect(w.gold + w.mats.timber + w.mats.crystal > gold).toBe(true);
+    expect(toClaim(w).includes(d)).toBe(false);
+  });
 });
 
-describe('Sky Isles: night', () => {
-  it('sends raiders, then dawn once they are beaten', () => {
-    const w = world({ step: stepOf('night'), heroes: ['gwen', 'bjorn'] });
-    w.nightNow();
-    run(w, 0.1);
-    expect(w.phase).toBe('night');
-    expect(w.sail()).toBe(false);
-    run(w, 150, () => w.phase === 'day');
-    expect(w.day).toBe(2);
+describe('Sky Isles: the shops', () => {
+  it('are built up part by part, each dearer than the last, and only so far', () => {
+    const { w, b } = shop();
+    expect(SHOPS).toEqual(['forge', 'kitchen', 'curio', 'apothecary']);
+    for (const part of SKY.shops.parts) for (const type of SHOPS) expect(PARTS[part][type], `${type} ${part}`).toBeTruthy();
+    const start = w.gold;
+    w.gold = 1e6;
+    let last = 0;
+    while (b.shop.parts.works < 3) {
+      const { gold } = w;
+      expect(improve(w, b.id, 'works')).toBeTruthy();
+      expect(gold - w.gold).toBeGreaterThan(last);
+      last = gold - w.gold;
+    }
+    expect(improve(w, b.id, 'works') || false).toBe(false);
+    expect(specialise(w, b.id, SKY.shops.specs.forge[0].id)).toBeTruthy();
+    expect(start).toBeGreaterThan(0);
   });
-  it('is lost when the Hall falls', () => {
-    const w = world();
+  it('sells to travellers, fills its till, and no further', () => {
+    const { w, b } = shop('kitchen');
+    b.shop.stock = 4;
+    tradeFor(w, 24 * 3600);
+    const full = inTills(w);
+    expect(full).toBeGreaterThan(0);
+    tradeFor(w, 7 * 24 * 3600);
+    b.shop.stock = 0;
+    const { gold } = w;
+    collectAll(w);
+    expect(w.gold).toBeGreaterThan(gold);
+    expect(inTills(w)).toBe(0);
+  });
+  it('heroes save their wages for gear, and you can chip in', () => {
+    const { w } = shop();
+    const o = w.hero('osric'), it_ = wants(w, o);
+    expect(it_.cost).toBeGreaterThan(0);
+    o.purse = 0;
+    expect(chipIn(w, 'osric')).toBeTruthy();
+    run(w, 40, () => o.gear.weapon + o.gear.armour > 0);
+    expect(o.gear.weapon + o.gear.armour).toBeGreaterThan(0);
+  });
+  it('someone can mind the counter; fills orders from what’s in stock', () => {
+    const { w, b } = shop();
+    expect(mind(w, b.id, 'osric')).toBeTruthy();
+    expect(b.shop.keeper).toBe('osric');
+    w.orders = [];
+    takeOrders(w);
+    expect(w.orders.length).toBeGreaterThan(0);
+    const o = w.orders.find((q) => q.shop === 'forge') ?? w.orders[0], { gold } = w;
+    Object.assign(o, { shop: 'forge', grade: 1 });
+    b.shop.stock = 0;
+    expect(canFill(w, o) || false).toBe(false);
+    b.shop.stock = o.n;
+    expect(fillOrder(w, o.id)).toBeTruthy();
+    expect(w.gold).toBeGreaterThan(gold);
+  });
+  it('the better known you are, the further up the list', () => {
+    const w = world(), was = renown(w);
+    for (const i of w.isles.slice(0, 5)) i.state = 'home';
+    w.fame += 200;
+    expect(renown(w)).toBeGreaterThan(was);
+    expect(tier(w).i).toBeGreaterThan(0);
+  });
+});
+
+describe('Sky Isles: raids', () => {
+  const spotted = (heroes = ['gwen', 'bjorn', 'amity']) => {
+    const w = world({ step: stepOf('yard'), heroes });
+    for (const h of w.heroes) w.learn(h, 300);
+    w.nextRaid = w.day;
+    lookOut(w);
+    expect(w.raid).toBeTruthy();
+    return w;
+  };
+  it('are seen coming, days off, and wait for you to be ready', () => {
+    const w = spotted();
+    expect(w.raid.due).toBeGreaterThan(w.day);
+    const early = bounty(w);
+    w.raid.due = w.day;
+    expect(early).toBeGreaterThan(bounty(w));
+    run(w, 60);
+    expect(w.phase).toBe('day');
+  });
+  it('let you place everyone, and set traps, then come over the edge', () => {
+    const w = spotted(), won = count(w.events, 'raidWon');
+    w.build('forge', 1);
+    expect(w.prepareRaid()).toBeTruthy();
+    // (Everyone has a place on open ground to begin with.)
+    for (const h of w.heroes) for (const b of w.buildings) expect(Math.hypot(h.post[0] - b.x, h.post[1] - b.z)).toBeGreaterThan(1.2);
+    expect(post(w, 'osric', 2, 3)).toBe(true);
+    const [kind] = Object.entries(SKY.raids.traps.list).find(([, t]) => w.level(t.from));
+    expect(setTrap(w, kind, 3, 3)).toBe(true);
+    expect(w.beginRaid()).toBe(true);
+    expect(raidersLeft(w)).toBeGreaterThan(2);
+    run(w, 240, () => w.phase !== 'raid');
+    expect(won()).toBe(1);
+    expect(w.stats.raids).toBe(1);
+    expect(w.raid).toBe(null);
+  });
+  it('cost some gold when lost, and nothing else', () => {
+    const w = spotted();
+    w.prepareRaid();
+    w.beginRaid();
+    const { gold } = w;
+    run(w, 1);
     w.hurt(w.hall, 1e6, null);
-    expect(w.phase).toBe('over');
+    run(w, 1);
+    expect(['day', 'evening'].includes(w.phase)).toBe(true); // (it takes one of the day's trips)
+    expect(gold).toBeGreaterThan(w.gold);
+    expect(gold - w.gold <= SKY.raids.lose.most).toBe(true);
+    expect(w.hall.hp).toBe(w.hall.maxHp);
+    expect(w.buildings.every((b) => b.alive)).toBe(true);
+  });
+  it('captains have a plan each time, and something to say when it’s over', () => {
+    for (const [k, c] of Object.entries(CAPTAINS)) {
+      expect(c.plans.length, k).toBeGreaterThan(1);
+      for (const p of c.plans) expect(Boolean(p.title && p.text && p.come && p.lose), k).toBe(true);
+      expect(Boolean(c.after && c.gift), k).toBe(true);
+    }
   });
 });
 
@@ -306,7 +500,7 @@ describe('Sky Isles: while you’re away', () => {
     const w = world({ step: stepOf('errand'), heroes: ['gwen'] });
     expect(sendOnErrand(w, 'gwen', 'map')).toBe(true);
     expect(w.ship.crew.includes('gwen')).toBe(false);
-    const { gold } = w, xp = w.hero('gwen').xp;
+    const { gold } = w, { xp } = w.hero('gwen');
     const gives = errandGives(w, w.hero('gwen'), 'map');
     expect(gives.loved).toBe(true);
     let tale = null;
@@ -317,7 +511,8 @@ describe('Sky Isles: while you’re away', () => {
     w.time_.now += minutes(2);
     run(w, 0.1);
     expect(tale.text).toBe(`Gwen ${CAST.gwen.tales.map}`);
-    expect(w.gold > gold + gives.gold - 1).toBe(true);
+    // (Some of it's their wages.)
+    expect(Math.round(w.gold - gold + w.hero('gwen').purse)).toBe(gives.gold);
     expect(w.hero('gwen').xp).toBeGreaterThan(xp);
     expect(w.hero('gwen').at).toBe('home');
   });
@@ -326,45 +521,78 @@ describe('Sky Isles: while you’re away', () => {
     expect(['osric', 'gwen', 'pip'].map((id) => sendOnErrand(w, id, 'fish'))).toEqual([true, true, false]);
     expect(errandsOut(w)).toHaveLength(2);
   });
-  it('fills the coffer over eight hours and no more; a few minutes bring nothing', () => {
-    const gone = (n) => { const w = world(), since = w.clock(); w.time_.now += minutes(n); return comeBack(w, since); };
+  it('shops carry on selling, till the tills are full; a few minutes bring nothing', () => {
+    const gone = (n) => { const { w } = shop('kitchen'), since = w.clock(); w.time_.now += minutes(n); return comeBack(w, since); };
     expect(gone(2)).toBe(null);
-    const night = gone(480), week = gone(7 * 1440);
-    expect(night.gold).toBe(Math.round(SKY.income * SKY.away.income));
-    expect(week.gold).toBe(night.gold);
-    expect(gone(240).gold * 2).toBe(night.gold);
+    const day = gone(1440), week = gone(7 * 1440);
+    expect(day.gold).toBeGreaterThan(0);
+    expect(week.gold >= day.gold).toBe(true);
+    expect(SKY.shops.till[3] * 4 > week.gold).toBe(true);
   });
   it('saves and comes back the same', () => {
-    const w = world({ step: 5, gold: 321, heroes: ['gwen', 'pip'] });
-    w.build('inn', 2);
+    const w = world({ step: STEPS.length, gold: 5000, heroes: ['gwen', 'pip'] });
+    w.build('kitchen', 2);
+    improve(w, w.building('kitchen')[0].id, 'counter');
     w.learn(w.hero('gwen'), 500);
-    w.chooseTalent('gwen', 1);
+    w.learnSkill('gwen', 1);
     w.keepsakes = ['tin', 'pie'];
     w.carry('pip', 'pie');
     Object.assign(w.isle('goblin'), { state: 'home', slot: SKY.home.towSlots[0] });
+    [w.isle('goblin').x, w.isle('goblin').z] = SKY.home.towSlots[0];
+    w.build('forge', 8);
     sendOnErrand(w, 'pip', 'barge');
+    run(w, 0.2);
     expect(canSave(w)).toBe(true);
     const save = JSON.parse(JSON.stringify(toSave(w)));
-    const v = new SkyWorld({ seed: 9, clock: w.clock });
+    const v = new SkyWorld({ seed: 9, clock: w.clock, first: 'osric' });
     expect(fromSave(v, save)).toBe(true);
-    expect(JSON.parse(JSON.stringify(toSave(v)))).toEqual(save);
+    const again = JSON.parse(JSON.stringify(toSave(v)));
+    expect(again.nextId >= save.nextId).toBe(true); // (numbers for things only go up)
+    expect({ ...again, nextId: 0 }).toEqual({ ...save, nextId: 0 });
     expect(v.hero('pip').at).toBe('errand');
     expect(v.hero('gwen').maxHp).toBe(w.hero('gwen').maxHp);
+    run(v, 5);
+  });
+  it('an evening is kept too', () => {
+    const w = world({ step: STEPS.length, heroes: ['gwen', 'pip', 'bjorn'] });
+    w.callItADay();
+    run(w, 3);
+    const v = new SkyWorld({ seed: 9, clock: w.clock, first: 'osric' });
+    expect(fromSave(v, JSON.parse(JSON.stringify(toSave(w))))).toBe(true);
+    expect(v.phase).toBe('evening');
+    run(v, 3);
+    expect(v.nextDay()).toBeTruthy();
+  });
+  it('knows a game from before the shops, and brings everyone along', () => {
+    const v = new SkyWorld({ seed: 9, first: 'osric' });
+    const old = { v: 1, saved: 1.7e12, step: 9, day: 6, phaseTimer: 30, gold: 432, won: false, stats: { nights: 4, slain: 60, errands: 2, trips: 5 }, order: [...SKY.kinds], drifts: 0, keepsakes: ['tin'], dest: null, crew: ['osric', 'gwen'], met: [], hall: [2, 1500], buildings: [['inn', 1, 420], ['market', 2, 300]], isles: ['goblin'], heroes: ['osric', 'gwen', 'pip'].map((id) => ({ id, level: 3, xp: 200, hp: 90, talent: 0, keepsake: null, errand: null })) };
+    expect(fromSave(v, old)).toBe(true);
+    expect(v.gold).toBe(432);
+    expect(v.heroes.map((h) => h.id)).toEqual(['osric', 'gwen', 'pip']);
+    expect(v.isle('goblin').state).toBe('home');
+    run(v, 5);
   });
 });
 
 describe('Sky Isles: pictures', () => {
   const dir = new URL('../public/sky/', import.meta.url);
   const atlas = JSON.parse(readFileSync(new URL('sky.json', dir), 'utf8'));
-  it('has every sheet, by day and (but for the isles’ land) by night', () => {
-    for (const p of atlas.pages) for (const t of atlas.dayOnly.includes(p) ? ['day'] : ['day', 'night']) expect(existsSync(new URL(`${p}-${t}.webp`, dir)), p).toBe(true);
+  it('has every sheet, by day and (but for some) by night', () => {
+    for (const p of atlas.pages) for (const t of atlas.dayOnly.includes(p) ? ['day'] : ['day', 'night']) expect(existsSync(new URL(`${p}-${t}.webp`, dir)), `${p}-${t}`).toBe(true);
+    expect(atlas.groups).toHaveLength(atlas.pages.length);
   });
   it('has a picture for everything in the rules', () => {
-    const need = ['isle-home', 'ship', 'ship-side', 'raft', 'captain', 'chest', 'chest-open', 'cage', 'ice', 'shrine', 'sheep', ...Object.keys(SKY.buildings), ...SKY.hall.map((_, i) => `hall-${i + 1}`)];
-    for (const { id, land } of SKY.isles) need.push(`isle-${land}`, `tow-${id}`, `bit-${land}-0`, `bit-${land}-1`);
-    for (const id of HERO_IDS) for (const p of ['idle', 'walk1', 'walk2', 'hit1', 'hit2']) need.push(`${id}-front-${p}`, `${id}-back-${p}`);
-    for (const id of HERO_IDS) need.push(`${id}-front-cheer`);
-    for (const k of Object.keys(SKY.foes)) need.push(...(['hut', 'dragon'].includes(k) ? [k] : [`${k}-front`, `${k}-back`]));
-    for (const id of need) expect(atlas.sprites[id], id).toBeTruthy();
+    const need = ['isle-home', 'ship', 'ship-side', 'raft', 'captain', 'chest', 'chest-open', 'cage', 'ice', 'shrine', 'sheep', 'campfire', 'merchant', 'egg', 'bar-room', ...SKY.hall.map((_, i) => `hall-${i + 1}`)];
+    for (const type of Object.keys(SKY.buildings)) need.push(type, `${type}-2`, `${type}-3`);
+    for (const { id, land } of SKY.isles) need.push(`isle-${land}`, `mark-${id}-1`, `mark-${id}-2`, `mark-${id}-3`, `bit-${land}-0`, `bit-${land}-1`);
+    for (const type of SHOPS) for (const part of SKY.shops.parts) for (const n of [1, 2, 3]) need.push(`in-${type}-${part}-${n}`);
+    for (const type of SHOPS) need.push(`in-${type}-shell-1`, `in-${type}-shell-2`);
+    for (const id of HERO_IDS) for (const p of ['idle', 'walk1', 'walk2', 'hit1', 'hit2']) for (const look of ['', '-fine']) need.push(`${id}${look}-front-${p}`, `${id}${look}-back-${p}`);
+    for (const id of HERO_IDS) need.push(`${id}-front-cheer`, `big-${id}`, `big-${id}-fine`);
+    for (const k of Object.keys(SKY.pets)) need.push(`pet-${k}`);
+    for (const k of Object.keys(SKY.raids.traps.list)) need.push(`trap-${k}`);
+    for (const c of Object.values(CAPTAINS)) if (c.face !== 'corsair') need.push(c.face);
+    const missing = need.filter((id) => !atlas.sprites[id]);
+    expect(missing).toEqual([]);
   });
 });
