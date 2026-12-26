@@ -2,10 +2,12 @@
 // isles each in a file of their own, everything else packed on sheets, with sky.json saying where each picture is and
 // where its foot is. Needs Chromium (Playwright's); PLAYWRIGHT can point at another copy of the package.
 // Each picture has a group: its sheets are loaded together, 'core' before the game starts and the rest when first wanted.
+// Heroes in traced/heroes.mjs are drawn on their own by a finer renderer (traced/trace.mjs) and only copied in here.
 // `npm run sky-art -- <id>…` only draws those, as a preview, into the folder in SKY_PREVIEW.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { SKY } from '../../src/sim/config.js';
+import { addTraced, isTraced } from './traced/heroes.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? '@playwright/test');
 const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -32,7 +34,7 @@ p.on('console', (m) => m.type() === 'error' && console.error(m.text().slice(0, 4
 await p.setContent('<canvas id="c"></canvas>');
 await p.addScriptTag({ content: code });
 if ((await p.evaluate(() => window.EL_)) !== SKY.view.tilt) throw new Error('sprites.js and SKY.view.tilt disagree');
-const ids = (await p.evaluate(() => window.ids)).filter((id) => !only.length || only.some((o) => id.startsWith(o)));
+const ids = (await p.evaluate(() => window.ids)).filter((id) => !only.length || only.some((o) => id.startsWith(o))).filter((id) => !isTraced(id));
 const info = {};
 for (const id of ids) info[id] = await p.evaluate((id) => window.bake(id), id);
 
@@ -62,6 +64,7 @@ for (const k of [...new Set(ids.map(kind))].filter((k) => !/^(own|season)/.test(
   }
   await flush();
 }
+if (!only.length) addTraced(atlas, out);
 writeFileSync(`${out}sky.json`, JSON.stringify(atlas).replaceAll('],', '],\n'));
 console.log(`${ids.length} pictures on ${atlas.pages.length} pages`);
 await b.close();

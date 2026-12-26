@@ -42,7 +42,8 @@
 - **Sky Isles** (`sky.html`) is a page of its own, apart from the other modes: rules in `src/sim/sky/` (numbers in `SKY`
   in `src/sim/config.js`, words in `src/sim/sky/cast.js` and `tales.js`), a 2D-canvas view and its HUD in `src/sky/`, tests in `test/sky.test.js` and `e2e/sky.spec.js`.
   Its pictures are baked from `scripts/sky-art/` into `public/sky/`: after changing them (or the home isle's plots,
-  or cosyKit/cosyModels) run `npm run sky-art` (~1 min) and commit. Keep its modules loadable without a bundler (no
+  or cosyKit/cosyModels) run `npm run sky-art` (~1 min) and commit. Finely sculpted heroes (`TRACED` in `scripts/sky-art/traced/heroes.mjs`, so far Gwen) are drawn apart from the rest: after changing one run `node scripts/sky-art/traced/trace.mjs gwen` (~15 min; set `TRACE_WORK` to an empty folder, as finished pictures are kept), then `node scripts/sky-art/traced/heroes.mjs`.
+  Keep its modules loadable without a bundler (no
   `import.meta.glob`, no CSS imports). See "Sky Isles" in ARCHITECTURE.md.
 - Painted 2D art (hero portraits, crest, landscapes) and concept sheets for new models are made in Gemini
   from the prompt pack in `art/gemini/` (start at its README). Never reuse or rename an entry's ID: it's the image's
