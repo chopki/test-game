@@ -535,6 +535,26 @@ export class SkyView {
     const shake = b.hurt < 0.15 ? sin(this.t * 90) * 0.02 : 0;
     const n = b.shop ? b.shop.parts.works : b.level, look = b.type === 'hall' ? `hall-${b.level}` : n > 1 && this.art.has(`${b.type}-${n}`) ? `${b.type}-${n}` : b.type;
     this.sprite(look, px + shake * this.scale, py, { sy: pop, tint: b.hurt < 0.1 ? 0.35 : 0, alpha: this.moving === b ? 0.4 : b.shut ? 0.55 : 1 });
+    if (!b.shut && this.moving !== b) this._smoke(b, look, px, py);
+  }
+
+  /** Smoke from the chimney of a painted building (art.smoke has where it is, in parts of the building's width). */
+  _smoke(b, look, px, py) {
+    const at = this.art.smoke[b.type], pic = this.art.sprites[look];
+    if (!at || !this.art.has(look)) return;
+    const wide = (this.art.widths[look] ??= pic[3] / pic[7]) * this.scale, { g } = this, n = this.night;
+    for (let i = 0; i < 5; i++) {
+      const q = (this.t * 0.13 + i / 5 + b.x) % 1, up = ((q + 1) % 1) * 1.15;
+      const x = px + at[0] * wide + (0.05 * sin(this.t * 0.8 + i * 2.1) + 0.2 * up) * this.scale, y = py - at[1] * wide - up * this.scale, r = (0.13 + 0.24 * up) * this.scale;
+      const soft = g.createRadialGradient(x, y, 0, x, y, r), c = n > 0.5 ? '186,170,198' : '255,252,246';
+      soft.addColorStop(0, `rgba(${c},.95)`);
+      soft.addColorStop(0.45, `rgba(${c},.75)`);
+      soft.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = soft;
+      g.globalAlpha = 0.85 * min(1, up * 6) * (1 - up / 1.15);
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.globalAlpha = 1;
   }
 
   _hero(w, h) {

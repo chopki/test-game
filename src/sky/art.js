@@ -19,7 +19,7 @@ export const season = (d = new Date()) => ['-winter', '-winter', '', '', '', '',
 class Atlas {
   constructor(base, atlas) {
     this.base = base;
-    Object.assign(this, { pages: atlas.pages, groups: atlas.groups, dayOnly: atlas.dayOnly, sprites: atlas.sprites });
+    Object.assign(this, { pages: atlas.pages, groups: atlas.groups, dayOnly: atlas.dayOnly, sprites: atlas.sprites, smoke: atlas.smoke ?? {}, widths: {} });
     this.day = atlas.pages.map(() => null);
     this.night = atlas.pages.map(() => null);
     this.asked = new Set();

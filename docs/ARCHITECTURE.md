@@ -424,3 +424,8 @@ Gwen and the interface are made of soft shapes melted together (`sdf.js`) and th
 ### The painted interface (`scripts/sky-art/painted/`, `src/skin.css`)
 
 `docs/reference/sky-ui/` has the four painted screens it follows and `docs/reference/sky-heroes/` the ten heroes. `cut.py` lifts icons, isles, leather tiles and the pedestal scene out of the screens; `paint.py` makes the materials, clouds, skies and the chart's paper; `heroes.py` packs the heroes and their faces. `paint(id)` in `src/sky/art.js` finds a painted picture, and `icon(id)` prefers a painted icon to a clay one. `SkyHud._where` sets the classes that choose between the two looks: `airy` at home with nothing open, `page-dock` when a page leaves the dock showing, and `page-chart`.
+
+**Painted buildings and foes.** Seven buildings and every foe but the barrel hut and the corsair are pictures, kept on white in `docs/reference/sky-renders/`.
+`scripts/sky-art/painted/renders.py` cuts them out, keeps the shadow of buildings, makes their dusk look (windows stay lit) and packs `renders-<group>` sheets;
+`addRenders` in `scripts/sky-art/traced/heroes.mjs` puts those in `sky.json`, and the bake leaves out the models they replace. One picture serves all three levels of a
+building, a little bigger each time. `sky.json` also has `smoke`: where each chimney is, for the puffs `SkyView._smoke` draws.

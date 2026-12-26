@@ -45,7 +45,8 @@
   or cosyKit/cosyModels) run `npm run sky-art` (~1 min) and commit. Finely sculpted heroes (`TRACED` in `scripts/sky-art/traced/heroes.mjs`, so far Gwen) are drawn apart from the rest: after changing one run `node scripts/sky-art/traced/trace.mjs gwen` (~15 min; set `TRACE_WORK` to an empty folder, as finished pictures are kept), then `node scripts/sky-art/traced/heroes.mjs`.
   Its interface follows the four painted screens in `docs/reference/sky-ui/` and is dressed by `src/skin.css` (after `src/sky.css`): `body.airy` is the pale floating look over your own town, everything else is framed in wood and leather.
   Its pictures are in `src/assets/ui/sky/`: `python3 scripts/sky-art/painted/cut.py [name…]` cuts icons and isles out of those screens, `paint.py` paints wood, leather, paper, skies and the chart, `heroes.py` packs the ten
-  painted heroes from `docs/reference/sky-heroes/` (then `node scripts/sky-art/traced/heroes.mjs`), and the `.svg` frames are drawn by hand. The clay icons still in use come from `scripts/sky-art/traced/ui.mjs` into `src/assets/ui/soft/`.
+  painted heroes from `docs/reference/sky-heroes/` (then `node scripts/sky-art/traced/heroes.mjs`), and the `.svg` frames are drawn by hand.
+  Buildings and foes painted elsewhere (`docs/reference/sky-renders/building-<id>.webp`, `foe-<id>.webp`) replace the baked models: `python3 scripts/sky-art/painted/renders.py [new pictures…]` files and cuts them out (sizes in its tables), then `npm run sky-art`. The clay icons still in use come from `scripts/sky-art/traced/ui.mjs` into `src/assets/ui/soft/`.
   Keep its modules loadable without a bundler (no
   `import.meta.glob`, no CSS imports). See "Sky Isles" in ARCHITECTURE.md.
 - Painted 2D art (hero portraits, crest, landscapes) and concept sheets for new models are made in Gemini

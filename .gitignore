@@ -10,3 +10,5 @@ art-preview/
 # Deep-research working folders (finished reports and notes are copied into docs/research/)
 /research_notes/
 /reports/
+
+__pycache__/
