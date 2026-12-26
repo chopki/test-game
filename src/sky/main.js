@@ -138,6 +138,18 @@ class SkyGame {
     this.hud.update();
     // (Behind a full page there's nothing to see.)
     if (!this.hud.page) this.view.draw(this.world, held ? dt * 0.4 : dt);
+    this._pace(dt);
+  }
+
+  /** If frames keep coming slowly, draw a little less sharply (down to one pixel a pixel) rather than jerkily. */
+  _pace(dt) {
+    if (document.hidden || dt >= 0.1) return;
+    this.pace = (this.pace ?? 0.016) * 0.98 + dt * 0.02;
+    this.paced = (this.paced ?? 0) + dt;
+    if (this.paced < 5 || this.pace < 0.03 || this.view.sharp <= 1) return;
+    this.paced = 0;
+    this.view.sharp = Math.max(1, Math.min(this.view.sharp, window.devicePixelRatio || 1) - 0.4);
+    this.view.resize();
   }
 
   /** One finger pans, two pinch, a tap picks; the wheel zooms. */

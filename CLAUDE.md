@@ -40,7 +40,7 @@
   nine-slices: keep the cut lines in the CSS equal to `SLICES` in `scripts/ui-art/hud.mjs`. Build cards use the baked
   sprites, so they need no pictures.
 - **Sky Isles** (`sky.html`) is a page of its own, apart from the other modes: rules in `src/sim/sky/` (numbers in `SKY`
-  in `src/sim/config.js`, the heroes' words in `src/sim/sky/cast.js`), a 2D-canvas view and its HUD in `src/sky/`, tests in `test/sky.test.js` and `e2e/sky.spec.js`.
+  in `src/sim/config.js`, words in `src/sim/sky/cast.js` and `tales.js`), a 2D-canvas view and its HUD in `src/sky/`, tests in `test/sky.test.js` and `e2e/sky.spec.js`.
   Its pictures are baked from `scripts/sky-art/` into `public/sky/`: after changing them (or the home isle's plots,
   or cosyKit/cosyModels) run `npm run sky-art` (~1 min) and commit. Keep its modules loadable without a bundler (no
   `import.meta.glob`, no CSS imports). See "Sky Isles" in ARCHITECTURE.md.

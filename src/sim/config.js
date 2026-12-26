@@ -1051,6 +1051,8 @@ export const SKY = {
   },
   skillCost: [1, 1, 2], // points for the first, second and third skill on a path
   /** Friendships: the closeness each step takes, and what it gives: more might side by side, and at the last a trick for two. */
+  /** The long table in the Citadel: once there's nothing left to raise, a bench at a time, for as long as there's gold. Each does this much for everyone. */
+  table: { cost: 500, more: 1.16, timber: 4, gives: { might: 0.02, hp: 0.02 } },
   bonds: { trip: 1, evening: 0.5, natural: 1.5, steps: [3, 8, 16], might: [0, 0.08, 0.14, 0.2], duet: 26, near: 5 },
   mind: { back: 0.75, rest: 7, calm: 4, calmAfter: 3, bond: 0.12, bondRange: 3.5 }, // `calm`: health a second out on an isle once nothing has hurt them for `calmAfter`; `bond`: more might beside a friend
   // How a hero picks who to fight: the best score wins (see sim/sky/minds.js).

@@ -231,7 +231,7 @@ export class SkyHud {
     this.closeSheet();
     this.game.view.look('home');
     const w = this.world, s = sceneReady(w);
-    this.news(w.evening.games.length ? 'The lamps are lit. Tap someone with a die for a game' : 'The lamps are lit. Everyone’s by the fire', 'good');
+    this.news(w.evening.games.length ? 'The lamps are lit. Tap a red dice for a game' : 'The lamps are lit. Everyone’s by the fire', 'good');
     if (!s) return;
     seeScene(w, s);
     this.show('note', () => this._scene(s.friends, s.step));
@@ -270,7 +270,7 @@ export class SkyHud {
     if (w.scene === 'isle') return w.exp.won ? 'Won! Sail home when you’re ready' : w.fighting ? 'Tap a foe to mark it. Tap a face to use their trick' : 'Tap a sign to lead the way';
     if (w.phase === 'raid') return `${raidersLeft(w)} still to beat. Tap a foe to mark it`;
     if (w.phase === 'prep') return 'Everyone to their places';
-    if (w.phase === 'evening') return w.evening.games.length > w.evening.played.length ? 'Tap someone with a die for a game' : 'A quiet evening';
+    if (w.phase === 'evening') return w.evening.games.length > w.evening.played.length ? 'Tap a red dice for a game' : 'A quiet evening';
     if (w.raid?.here) return `${captainOf(w.raid).name} is at the door`;
     const s = w.goal;
     return s ? `${s.goal}. ${s.why}` : 'The skies are yours. See what drifts by';
@@ -358,6 +358,7 @@ export class SkyHud {
       growmark: () => w.growMark(id),
       moor: () => w.moor(a, SKY.home.towSlots.indexOf(w.isle(b).slot)),
       hall: () => w.upgradeHall(),
+      bench: () => w.addBench() && this.news('Budge up! Another bench at the long table', 'good'),
       look: () => this.look(w.buildings.find((q) => String(q.id) === id)),
       mark: () => ((this.page = null), v.look([w.isle(id).x, w.isle(id).z]), this.look(w.isle(id))),
       shop: () => (w.building(id)[0] ? this._open({ kind: 'shop', id }) : sheet('build')),

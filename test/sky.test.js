@@ -437,6 +437,18 @@ describe('Sky Isles: the shops', () => {
   });
 });
 
+describe('Sky Isles: the long table', () => {
+  it('takes gold for ever once there’s a Citadel, each bench dearer, and does everyone good', () => {
+    const w = world({ step: STEPS.length, gold: 1e5 });
+    expect(w.benchCost()).toBe(null);
+    w.hall.level = 3;
+    const first = w.benchCost().gold, hp = maxHp(w, w.hero('osric'));
+    for (let i = 0; i < 5; i++) expect(w.addBench()).toBe(true);
+    expect(w.benchCost().gold).toBeGreaterThan(first);
+    expect(maxHp(w, w.hero('osric'))).toBeGreaterThan(hp);
+  });
+});
+
 describe('Sky Isles: raids', () => {
   const spotted = (heroes = ['gwen', 'bjorn', 'amity']) => {
     const w = world({ step: stepOf('yard'), heroes });

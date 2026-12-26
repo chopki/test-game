@@ -461,30 +461,53 @@ All numbers live in [`src/sim/config.js`](../src/sim/config.js). Rough sanity ch
 an undefended town survives about 1 wave, and a naive bot that only spams towers (no walls) reaches about wave 26.
 Balance hasn't been tuned against human play yet.
 
-## Sky Isles (early version)
+## Sky Isles
 
-Your town stands on a floating isle. It begins with one Hall, one old soldier and something on the stove, and opens up a step at a time
-(`story.js`): the herald always says what to aim for, and nothing is shown before it matters.
+Your town stands on a floating isle. It begins in a tavern, with one hero of your choosing, and opens up a step at a time (`story.js`): the ribbon at the
+top always says what to aim for, and nothing is shown before it matters. The story is 21 steps, about two to three hours; drifting isles, today's isle, deeds
+and the shops go on after it. All numbers are in `SKY` in `src/sim/config.js`.
 
-**The heroes** are the heart of it: eight of them, each a character. All have a trait that shapes how they fight, a trick (learnt at level 2, used by
-themselves or when you tap their face), one of two talents (level 4), a friend they hit harder beside, a favourite errand and a place they like at home.
+**The day.** One, then two, then three **trips** a day (by Hall level), then an **evening** by the fire: heroes do their shopping, two games are on offer, friends have a
+word, and "Good night" brings the rents in. Nothing runs on a clock, and nothing attacks unasked.
+
+**The heroes** are the heart of it: ten of them, each a character. You begin with a warrior, a ranger or a wizard; somebody who suits them asks to come along as they first board.
 
 | Hero | Role | Trait | Trick | Joins |
 | ---- | ---- | ----- | ----- | ----- |
-| Osric, Keeper of the Pot | Shield | Goes for whoever's hitting his friends | Dinner Bell: draws every foe | from the start |
-| Gwen Larkspur | Archer | Each kill makes her shoot harder; fond of flyers | Five at Once | with an Inn |
-| Pip Farthing | Thief | 40% more gold; picks on the weakest | Lift and Twist: behind the toughest foe | caged on Goblin Isle |
-| Amity of the Morning | Healer | Mends before she strikes | Sunlit Prayer | after the first night |
-| Merrick the Mostly Wise | Wizard | His bolts burst | Something Big (one time in four: sheep) | on Crystal Isle |
+| Osric, Keeper of the Pot | Shield | Goes for whoever's hitting his friends | Dinner Bell: draws every foe | from the start, or as Gwen boards |
+| Gwen Larkspur | Archer | Each kill makes her shoot harder | Five at Once | from the start, or as Osric boards |
+| Merrick the Mostly Wise | Wizard | His bolts burst | Something Big (sometimes: sheep) | from the start, or on Crystal Isle |
+| Bjorn Ashmane | Berserker | Never runs; stronger when hurt | Big Spin | as Merrick boards, or in the ice at Frost Pass |
+| Pip Farthing | Thief | More gold; picks on the weakest | Lift and Twist | caged on Goblin Isle |
+| Amity of the Morning | Healer | Mends before she strikes | Sunlit Prayer | with a Kitchen |
+| Nib | Squire (a goblin) | Copies whoever he admires | Squire's trick | with a Training Yard |
 | Rowan the Greenmother | Druid | Thorns slow | Hold Still: roots | with an Old Grove |
-| Bjorn Ashmane | Berserker | Never runs; stronger when hurt | Big Spin | in the ice at Frost Pass |
-| Ser Caspian of Dawnmere | Knight | Goes for the biggest | Have At Thee: charges and stuns | with a Citadel |
+| Ser Caspian of Dawnmere | Knight | Goes for the biggest | Have At Thee | with a Citadel |
+| Captain Vexa | Corsair | | Broadside | beat her three times |
 
-- **Expeditions:** an isle is a place of its own, islets joined by bridges. Tap a sign to lead the party (3, 4 or 5 by Hall level): camps, chests, shrines, someone
-  to rescue, and the isle's lord on the last. Won isles are towed home for good. Drifting isles are laid out afresh each time and get tougher.
-- **Targets:** heroes choose for themselves. Tap a foe to mark it 1, 2 or 3; set which kind to hit first.
-- **Nights** begin after Goblin Isle. A trip uses up half a day. If the Hall falls, the game goes back to the last save by day.
-- **While you're away** (real time): errands of 10 minutes to 8 hours bring gold, learning, sometimes a keepsake, and a tale; the coffer fills over 8 hours to 12
-  minutes' income (4 more for each Market); a Training Yard teaches everyone at home. Nothing bad ever happens while you're gone.
-- **Keepsakes:** eight small wonders, from chests and errands. Each hero carries one.
-- All numbers are in `SKY` in `src/sim/config.js`.
+- **Skills:** a point a level (to 10) and one for each book, spent on three paths of three; the last on a path changes their trick. Nobody can learn it all. Levels go to 15.
+- **Friendships:** eleven pairs. Travelling and sitting up together brings them closer; three scenes each, a bonus side by side, and at the last a trick for two.
+- **Treasures:** each hero is looking for something of their own, found by doing what they do best. **Keepsakes:** small wonders from chests, errands and the Curio Shop.
+- **Gear:** two pieces, three grades (fine work shows). Heroes have wages, a share of every trip, and buy their own at the Smithy; you can chip in.
+
+**The shops** (Smithy, Kitchen, Curio Shop, Apothecary) are built up inside, part by part: the works (better goods), counter (till and prices), window (visitors), bench (what it
+gives your heroes), store and sign (renown); at the top the works take one of two specialities. A hero can mind the counter. Travellers buy what's in stock, by day,
+by evening and while you're away, and the gold waits in the till. **Renown** has five names, from "Unheard of" to "Legendary": the better known, the more and the richer
+the visitors and the better the **orders**. A Market brings the travelling merchant. Eleven other buildings each do one thing and grow through three levels.
+
+**Isles.** An expedition goes from islet to islet over bridges: camps, chests, shrines, something that wants an answer, and the lord on the last. Seven isles in the story (Goblin,
+Crystal, Frost Pass, Dragon Rock, the Overdue Library, the Ghost Ship, the Upside-Down Isle). A won isle moors beside home for good: its landmark gives something
+and grows, and there's room on it for two buildings. **Weather** changes how an isle plays. A **drifting isle** is always about, tougher each time; **today's isle** is the same for everyone that day, with a score.
+
+**Raids** are seen on the chart days off, and come when you're ready: face them early for more. Place your heroes, set traps, and they come over one edge. Three captains
+return with a new plan each time, and are won round at the third. Losing costs some gold and nothing else.
+
+**Evening games** (eight, under a minute each): fishing, cups, target practice, the big pot, bubbles, arm wrestling, verse forty-one, and the helm through a storm.
+Each gives something small: a better meal, learning, potions, renown, gold.
+
+**While you're away** (real time): shops sell till their tills are full, errands of 10 minutes to 8 hours bring gold, learning and a tale (with a letter on the way), and
+the Training Yard teaches. Nothing bad ever happens while you're gone.
+
+**The long table** in the Citadel takes gold for as long as there is any: a bench at a time, each dearer, each making everyone a little hardier and stronger, to keep up with the drifting isles.
+
+**Deeds** are a list of things worth doing once, each with a small prize.

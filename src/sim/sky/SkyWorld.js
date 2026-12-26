@@ -72,6 +72,7 @@ export class SkyWorld {
     this.potions = {};
     this.trophies = [];
     this.deeds = [];
+    this.benches = 0; // at the long table (SKY.table)
     this.fame = 0; // renown for things that happened once
     this.verses = 40;
     this.best = {}; // each mini game's best
@@ -326,6 +327,22 @@ export class SkyWorld {
     this.hall.hp = this.hall.maxHp = next.hp;
     this.changed();
     this.events.emit('hallRaised', { level: this.hall.level, name: next.name });
+    return true;
+  }
+
+  /** What another bench at the long table costs, or null before there's a Citadel to put it in. */
+  benchCost() {
+    const T = SKY.table;
+    return this.hall.level >= SKY.hall.length && this.open('table') ? { gold: Math.round((T.cost * T.more ** this.benches) / 10) * 10, timber: T.timber } : null;
+  }
+
+  /** One more bench: everybody's a little better for it. */
+  addBench() {
+    const c = this.benchCost();
+    if (!c || !['day', 'evening'].includes(this.phase) || !this.pay(c)) return false;
+    this.benches++;
+    this.changed();
+    this.events.emit('bench', { n: this.benches });
     return true;
   }
 

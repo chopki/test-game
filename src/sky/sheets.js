@@ -112,7 +112,7 @@ export const SHEETS = {
     if (hall) {
       const now = SKY.hall[b.level - 1], up = SKY.hall[b.level], ready2 = up && w.open(`hall${b.level + 1}`);
       return `<div class="sk-top3">${thumb(hud.art, `hall-${b.level}`, 84)}<div><h3>${now.name}</h3><p>The heart of your isle. ${w.partySize} heroes to a party, ${w.rent} gold rent a day.</p></div></div>
-        ${up ? `<div class="sk-card"><h4>Raise it to a ${up.name}</h4><small>${up.party} heroes to a party, more spots to build on, and shops can grow to level ${b.level + 1}.${ready2 ? '' : ' A bit further on in your story.'}</small>${btn('hall', `Raise it ${cost(w, up)}`, { cls: 'wax wide', off: !ready2 || !w.canPay(up) })}</div>` : '<p class="sk-note">It’s as grand as they come.</p>'}`;
+        ${up ? `<div class="sk-card"><h4>Raise it to a ${up.name}</h4><small>${up.party} heroes to a party, more spots to build on, and shops can grow to level ${b.level + 1}.${ready2 ? '' : ' A bit further on in your story.'}</small>${btn('hall', `Raise it ${cost(w, up)}`, { cls: 'wax wide', off: !ready2 || !w.canPay(up) })}</div>` : longTable(w)}`;
     }
     const c = w.growCost(b), says = b.def.says ?? [];
     return `<div class="sk-top3">${thumb(hud.art, b.level > 1 ? `${b.type}-${b.level}` : b.type, 84)}<div><h3>${esc(b.def.name)} ${pips(b.level)}</h3><p>${esc(b.def.blurb)}</p><p><b>${esc(says[b.level - 1] ?? '')}</b></p></div></div>
@@ -178,6 +178,12 @@ function isleSheet(hud, w, i) {
     ${others.length ? `<p class="sk-note">Moor it somewhere else: swap places with</p><div class="sk-list2">${others.map((q) => `<button type="button" data-act="moor" data-id="${i.id}/${q.id}"><b>${esc(q.def.mark.name)}</b></button>`).join('')}</div>` : ''}`;
 }
 
+/** The Citadel's long table: something to spend on when everything's built. */
+function longTable(w) {
+  const c = w.benchCost(), pct = (k) => Math.round(SKY.table.gives[k] * w.benches * 100);
+  if (!c) return '<p class="sk-note">It’s as grand as they come.</p>';
+  return `<div class="sk-card"><h4>The long table</h4><small>${w.benches ? `${w.benches} ${w.benches === 1 ? 'bench' : 'benches'}: everyone has +${pct('hp')}% health and +${pct('might')}% might.` : 'Everyone eats together, and is the better for it.'} There’s always room for one more.</small>${btn('bench', `Add a bench ${cost(w, c)}`, { cls: 'wax wide', off: !w.canPay(c) })}</div>`;
+}
 const soon = (n) => (n <= 1 ? 'tomorrow' : `in ${n} days`);
 
 /** The bottom of the screen while you place everyone before a raid. */

@@ -314,13 +314,18 @@ in `src/sim/realm/` so it can be spun out into a game of its own.
 
 ## Sky Isles
 
-- [x] First playable version: home isle, ship and crew, isles to win, target marks, nights, two spells
-- [x] A cast of eight heroes with their own models, natures, tricks, talents, friendships and lines
+- [x] First playable version: home isle, ship and crew, isles to win, target marks, two spells
+- [x] A cast of ten heroes with their own models, natures, tricks and lines; the first is your choice, in the tavern
 - [x] A slow opening: one goal at a time
-- [x] Expeditions as places of their own; drifting isles
-- [x] Saving, errands and a coffer that fills while you're away
-- [ ] Sound
-- [ ] Decide whether it takes Realm's place
-- [ ] Friendships that grow, with scenes of their own
-- [ ] Events along the way (merchants, puzzles, choices)
-- [ ] More for late gold to do
+- [x] Expeditions as places of their own; drifting isles, today's isle, weather, choices on the way, three new story isles
+- [x] Trips, evenings and mornings in place of day and night; raids you see coming, with captains who return
+- [x] Shops built up part by part, wages and gear, tills, renown, visitors, orders, the merchant
+- [x] Skill paths, friendships with scenes and tricks for two, treasures, books, pets
+- [x] Won isles as part of town; buildings and landmarks with three levels
+- [x] Eight evening games
+- [x] Saving, errands, letters, and shops that sell while you're away
+- [x] Sound (made in the browser)
+- [x] Decide whether it takes Realm's place: it leads the menu, and Realm stays below it
+- [ ] Tune it with real players: how long a day feels, how hard the last isles are
+- [ ] Painted portraits for Vexa and Nib (Nib uses his model)
+- [ ] Autumn and winter decorations for the shops

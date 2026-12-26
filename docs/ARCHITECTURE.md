@@ -389,22 +389,30 @@ CI runs only the unit tests. The browser tests are slow, so they run on demand: 
 
 ## Sky Isles (`sky.html`)
 
-An early version of what Realm may become: a floating home isle, a cast of eight heroes, and a ship to take them on expeditions to other isles.
-It's a separate page, so nothing in the other modes depends on it, and it doesn't use three.js.
+A floating town, a cast of ten heroes, and a ship. It's a separate page, so nothing in the other modes depends on it, and it doesn't use three.js.
+Its modules load without a bundler (no `import.meta.glob`, no CSS imports).
 
 | File | Responsibility |
 | ---- | -------------- |
-| `src/sim/sky/SkyWorld.js` | State, commands, nights, fighting, growing, events. No DOM. Two scenes: `home`, and `isle` while an expedition (`exp`) is out; home holds its breath meanwhile |
-| `cast.js` | **Who the heroes are**: names, bios, lines, traits, talents' names, errand tales, banter. No numbers |
-| `minds.js`, `abilities.js`, `stats.js` | How heroes think (`score()`: distance, marks, the standing order, each one's `NATURE`), their tricks (`want` / `can` / `go`), and what level, talent, keepsake and friends add up to |
-| `expedition.js` | Lays an isle out as islets joined by bridges (camps, finds off to the sides, the lord on the last), walks the party over it, and says what's found |
+| `src/sim/sky/SkyWorld.js` | State, commands, phases (`day`, `evening`, `prep`, `raid`), fighting, growing, events. No DOM. Two scenes: `home`, and `isle` while an expedition (`exp`) is out; home holds its breath meanwhile |
+| `cast.js`, `tales.js` | **Who everyone is, in words**: heroes, banter, fireside; friendships' scenes, choices, visitors, captains, letters, treasures. No numbers |
+| `minds.js`, `abilities.js` | How heroes think (`score()`: distance, marks, the standing order, each one's `NATURE`) and their tricks (`want` / `can` / `go`), helpers and duets |
+| `skills.js`, `stats.js` | The skill paths, and what everything a hero has adds up to: `gives()` sums skills, gear, keepsake, pet, meal, shops and landmarks (remembered for a moment; `forget()` after a change) |
+| `town.js` | Shops: parts, keepers, tills, visitors, orders, the merchant, wages and gear, renown, and the evening's errands about town |
+| `raids.js`, `friends.js`, `games.js`, `deeds.js`, `events.js` | Raids from first sighting to last raft; closeness and scenes; what evening games give (playing them is the page's business); deeds; choices on the way |
+| `expedition.js` | Lays an isle out as islets joined by bridges, walks the party over it, and says what's found; drifting isles and today's isle |
 | `story.js` | How the game opens up: `STEPS`, one goal at a time, and `OPENS`, the step each part of the game appears at |
-| `away.js` | The real clock: errands, the coffer that fills while you're away, training; saving (`toSave` / `fromSave`, only by day at home) |
+| `away.js` | The real clock: errands, letters, shops selling and training while you're away; saving (`toSave` / `fromSave`, at home by day or evening; version 1 saves are carried over) |
 | `ship.js`, `foes.js`, `move.js` | The ship's states (berth → boarding → leaving → arriving → landed → gather → departing → homeward → unloading); raiders and camps; walking |
-| `src/sky/main.js` | The loop, input, and the save in `localStorage` (`?save=0` turns it off) |
-| `src/sky/SkyView.js` | Draws either scene on a 2D canvas, far to near, from baked pictures: a day and a night version, blended at dusk (isles' land by day only). Picks what a tap means |
-| `src/sky/SkyHud.js`, `src/sky.css` | The same bands as RealmHud (same classes), its own trays, hero sheets and dialogs. Shows only what the story has opened |
-| `scripts/sky-art/` | `people.js` (the heroes' models and poses), `sprites.js` (every picture), `bake.mjs` (renders them into `public/sky/`, with `sky.json`) |
+| `src/sky/main.js` | The loop, input, and the save in `localStorage` (`?save=0` turns it off, `?first=gwen` skips the bar). Held while a dialog or a page is open |
+| `src/sky/art.js` | The baked pictures: `want(group)` loads a group's sheets, `picture()` cuts one out for a card, `season()` |
+| `src/sky/SkyView.js` | Draws either scene on a 2D canvas, far to near. Picks what a tap means |
+| `src/sky/SkyHud.js` | The bands, the queue of dialogs, news, and what every button does (`data-act`, all in `_act`) |
+| `sheets.js`, `pages.js`, `bits.js` | The words and buttons of each sheet and full page, as HTML from the world; the small pieces they share |
+| `games.js`, `sound.js` | The evening games on a canvas of their own (`Stage`); music and noises made with Web Audio |
+| `scripts/sky-art/` | `people.js` (heroes), `sprites.js`, `town.js`, `shops.js` (every other picture), `bake.mjs` (renders them into `public/sky/`, with `sky.json`) |
 
-To add a hero: numbers in `SKY.heroes` and `SKY.talents`, words in `cast.js`, a model in `people.js`, a trick in `abilities.js` (or reuse one), and
-a step in `story.js` or an isle's `hero` for how they join. `test/sky.test.js` checks that nobody is missing anything.
+Pictures belong to groups: `core` loads before the game starts, the rest (each land, each shop's inside, the book, gear) when first wanted. A sprite that hasn't come in yet is simply left out.
+
+To add a hero: numbers in `SKY.heroes`, words in `cast.js`, paths in `skills.js`, a treasure and letters in `tales.js`, a model in `people.js`, a trick in `abilities.js` (or reuse one), and
+a step in `story.js` or an isle's `hero` for how they join. To add a shop part or building: `SKY.shops` / `SKY.buildings`, words in `town.js`, pictures in `scripts/sky-art/`. `test/sky.test.js` checks that nothing is missing.

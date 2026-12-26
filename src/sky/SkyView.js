@@ -28,6 +28,7 @@ export class SkyView {
     this.cx = 0;
     this.cz = 0;
     this.zoom = 1;
+    this.sharp = 2; // pixels drawn to a CSS pixel, at most (main.js lowers it on a slow machine)
     this.follow = null; // 'home' or 'ship': where the camera is gliding to
     this.inset = { top: 60, bottom: 130 }; // what the bands cover
     this.night = 0;
@@ -46,7 +47,7 @@ export class SkyView {
 
   resize() {
     // (Sharper than 2 costs a phone a lot and shows little.)
-    this.dpr = min(window.devicePixelRatio || 1, 2);
+    this.dpr = min(window.devicePixelRatio || 1, this.sharp);
     this.w = window.innerWidth;
     this.h = window.innerHeight;
     this.canvas.width = Math.round(this.w * this.dpr);
@@ -285,7 +286,7 @@ export class SkyView {
     this.sprite(`bear-${b.away ? 'back' : 'front'}`, px + b.face * lunge * 0.25 * this.scale, py - (b.moving ? abs(sin(this.t * 8)) * 0.08 * this.scale : 0), { flip: b.face < 0, rot: b.face * lunge * 0.2, alpha: min(1, b.t * 2) });
   }
 
-  /** The small marks over the town: ! for something that could be made better, a coin for a till worth emptying, a die for a game. */
+  /** The small marks over the town: ! for something that could be made better, a coin for a till worth emptying, a dice for a game. */
   _marks(w) {
     if (w.phase !== 'day' && w.phase !== 'evening') return;
     const { g } = this, r = clamp(0.32 * this.scale, 9, 12);
