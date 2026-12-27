@@ -9,7 +9,7 @@
  */
 export const CAST = {
   osric: {
-    name: 'Osric', epithet: 'Keeper of the Pot', role: 'Shield', face: 'man-at-arms-3', haunt: [-1.9, 1.5], friend: 'amity', loves: 'fish',
+    name: 'Osric', epithet: 'Keeper of the Pot', role: 'Shield', face: 'man-at-arms-3', haunt: [-2.7, 2.1], friend: 'amity', loves: 'fish',
     bio: 'Thirty years a soldier, and the only thing he’s ever retreated from is an undercooked potato. He fights with a ladle. Nobody has dared ask why.',
     trait: ['Never skips supper', 'Stands between trouble and his friends, and goes for whoever’s hitting them.'],
     trick: ['Dinner Bell', 'Bangs his shield till every foe nearby comes for him instead, and shrugs off most of it.'],
@@ -28,7 +28,7 @@ export const CAST = {
     tales: { fish: 'caught eleven cloud-trout, and has already pickled nine.', map: 'mapped every inn between here and the horizon. No isles, but a great many pies.', barge: 'guarded the barge by feeding the pirates. They’ve asked for the recipe.', relics: 'dug up an ancient cauldron and won’t hear a word about it being cursed.' },
   },
   gwen: {
-    name: 'Gwen', epithet: 'Larkspur', role: 'Archer', face: 'ranger-2', haunt: [4.9, 0.6], friend: 'pip', loves: 'map',
+    name: 'Gwen', epithet: 'Larkspur', role: 'Archer', face: 'ranger-2', haunt: [6.9, 0.8], friend: 'pip', loves: 'map',
     bio: 'The best shot in four skies, and she keeps a tally to prove it. Will turn anything into a contest: arrows, stairs, porridge.',
     trait: ['Keeping score', 'Each kill makes her shoot harder, till she misses a beat. She’s fondest of things that fly.'],
     trick: ['Five at Once', 'Looses a fan of arrows at everything in sight.'],
@@ -47,7 +47,7 @@ export const CAST = {
     tales: { fish: 'speared one fish from four hundred paces. One. But what a shot.', map: 'charted nine new isles in an hour and signed her name on each.', barge: 'shot the hats off six pirates. They applauded.', relics: 'found a bow older than the sky. It pulls slightly left. She has notes.' },
   },
   pip: {
-    name: 'Pip', epithet: 'Farthing', role: 'Thief', face: 'rogue-4', haunt: [1.0, 5.6], friend: 'gwen', loves: 'barge',
+    name: 'Pip', epithet: 'Farthing', role: 'Thief', face: 'rogue-4', haunt: [1.4, 7.8], friend: 'gwen', loves: 'barge',
     bio: 'Claims to be a merchant. Has never been seen to buy anything. Runs early, runs fast, and somehow always comes back with your purse and an apology.',
     trait: ['Sticky fingers', 'Finds 40% more gold on whoever he beats. Picks on the weakest, and runs sooner than most.'],
     trick: ['Lift and Twist', 'Vanishes, and turns up behind the toughest foe about for one enormous stab. And their coins.'],
@@ -62,7 +62,7 @@ export const CAST = {
     tales: { fish: 'came home with a net full of fish and somebody else’s net.', map: 'drew a map with an X on it, then sold it. Twice.', barge: 'guarded the barge beautifully. The merchants are only missing one chest.', relics: 'went into a cursed tomb and came out with the curse, the treasure and the door.' },
   },
   amity: {
-    name: 'Amity', epithet: 'of the Morning', role: 'Healer', face: 'healer-1', haunt: [-1.1, 3.3], friend: 'osric', loves: 'fish',
+    name: 'Amity', epithet: 'of the Morning', role: 'Healer', face: 'healer-1', haunt: [-1.5, 4.6], friend: 'osric', loves: 'fish',
     bio: 'Gentle, patient, and in thirty years has never raised her voice. She doesn’t need to. Grown warriors eat their greens when she looks at them.',
     trait: ['A kind word', 'Mends whoever’s worst off before she thinks of striking anyone.'],
     trick: ['Sunlit Prayer', 'Calls down a little daylight: every friend nearby is mended at once.'],
@@ -77,7 +77,7 @@ export const CAST = {
     tales: { fish: 'let every fish go, but came back with a remarkable number of herbs.', map: 'called on eight lonely isles, and had tea at seven.', barge: 'talked the pirates into giving it up. Two have taken up gardening.', relics: 'laid three restless ghosts to rest, and one gave her a present.' },
   },
   merrick: {
-    name: 'Merrick', epithet: 'the Mostly Wise', role: 'Wizard', face: 'wizard-1', haunt: [2.5, 0.6], friend: 'rowan', loves: 'relics',
+    name: 'Merrick', epithet: 'the Mostly Wise', role: 'Wizard', face: 'wizard-1', haunt: [3.5, 0.8], friend: 'rowan', loves: 'relics',
     bio: 'Three hundred years of study, and he can remember nearly all of it. His spells do work. It’s just not always the spell he meant.',
     trait: ['Absent-minded', 'His bolts burst over everyone nearby. Now and then his big one comes out as something else.'],
     trick: ['Something Big', 'A tremendous bang where the foes stand thickest. One time in four they turn into sheep instead.'],
@@ -96,7 +96,7 @@ export const CAST = {
     tales: { fish: 'boiled a cloud by accident. The fish were delicious.', map: 'drew a perfect map of somewhere that isn’t there yet.', barge: 'turned the pirates into sheep. Also the barge. It’s seeing to itself.', relics: 'found his own lost staff from two hundred years ago. He was right about the shelf.' },
   },
   bjorn: {
-    name: 'Bjorn', epithet: 'Ashmane', role: 'Berserker', face: 'barbarian-1', haunt: [-5.0, 0.0], friend: 'caspian', loves: 'barge',
+    name: 'Bjorn', epithet: 'Ashmane', role: 'Berserker', face: 'barbarian-1', haunt: [-7.0, 0.0], friend: 'caspian', loves: 'barge',
     bio: 'Went to Frost Pass to arm-wrestle the winter. It was a draw. Laughs in battle, cries at weddings, and hugs harder than he hits.',
     trait: ['Doesn’t know how to run', 'Never retreats. The more he’s hurt, the harder he swings.'],
     trick: ['Big Spin', 'Round and round with the axe, through everything within reach.'],
@@ -112,7 +112,7 @@ export const CAST = {
     tales: { fish: 'jumped in after a fish, wrestled it, and let it go out of respect.', map: 'couldn’t fold the map, so he carried the isles’ signposts home instead.', barge: 'hoped for pirates for four hours, and hugged the merchants when none came.', relics: 'opened a sealed tomb with his forehead. Lovely things inside.' },
   },
   rowan: {
-    name: 'Rowan', epithet: 'the Greenmother', role: 'Druid', face: 'druid-1', haunt: [-4.3, 3.6], friend: 'merrick', loves: 'relics',
+    name: 'Rowan', epithet: 'the Greenmother', role: 'Druid', face: 'druid-1', haunt: [-6.0, 5.0], friend: 'merrick', loves: 'relics',
     bio: 'Older than the isle, by her own account, and she says it’s been getting shorter. Trees lean in when she talks. Goblins wish they hadn’t.',
     trait: ['The land listens', 'Her thorns slow whoever they strike. She’s patient: she waits for the ones nearest her friends.'],
     trick: ['Hold Still', 'Roots burst up and hold every foe in the patch fast.'],
@@ -127,7 +127,7 @@ export const CAST = {
     tales: { fish: 'asked the clouds for fish. They sent rather a lot.', map: 'came back with no map, but every bird now knows the way here.', barge: 'grew a hedge around the barge. The pirates are still in it.', relics: 'dug up something the roots had been keeping for her.' },
   },
   caspian: {
-    name: 'Ser Caspian', epithet: 'of Dawnmere', role: 'Knight', face: 'knight-1', haunt: [0.9, 0.9], friend: 'bjorn', loves: 'map',
+    name: 'Ser Caspian', epithet: 'of Dawnmere', role: 'Knight', face: 'knight-1', haunt: [1.3, 1.3], friend: 'bjorn', loves: 'map',
     bio: 'Handsome, gallant, and the first to tell you so. Has written his own ballad (forty verses). Under all the polish he’s terribly brave, and hopes nobody notices he’s lonely.',
     trait: ['For the glory', 'Always makes for the biggest foe on the field, and hits beasts a third harder.'],
     trick: ['Have At Thee', 'Charges the greatest foe in sight, and knocks it silly.'],
@@ -142,7 +142,7 @@ export const CAST = {
     tales: { fish: 'refused to touch the fish, but looked magnificent beside them.', map: 'named every isle he found after himself. There are now eleven Caspians.', barge: 'fought off the pirates in front of witnesses. He has their names and addresses.', relics: 'found a mirror of great antiquity. We may not see him for a while.' },
   },
   vexa: {
-    name: 'Vexa', epithet: 'Gale', role: 'Corsair', face: 'rogue-2', haunt: [2.2, 5.0], friend: 'nib', loves: 'barge',
+    name: 'Vexa', epithet: 'Gale', role: 'Corsair', face: 'rogue-2', haunt: [3.1, 7.0], friend: 'nib', loves: 'barge',
     bio: 'The terror of nine skies, retired. She robbed everyone worth robbing, and it turned out what she’d wanted was somewhere to come back to. She’ll deny this with a cutlass.',
     trait: ['Two swords, one smile', 'Quick, and good with things that fly. Finds a gap in anybody’s guard.'],
     trick: ['Broadside', 'Whistles up her ship, which fires on the thick of them from beyond the clouds.'],
@@ -157,7 +157,7 @@ export const CAST = {
     tales: { fish: 'caught a fish so big that it had a smaller boat.', map: 'corrected the map. She’d drawn the original wrong on purpose.', barge: 'guarded the barge from her own old crew. It was a bit awkward.', relics: 'went back for a chest she’d buried at nineteen. It had a doll in it. She’s not discussing it.' },
   },
   nib: {
-    name: 'Nib', epithet: '(nearly Sir)', role: 'Squire', face: null, haunt: [-0.6, 5.2], friend: 'vexa', loves: 'fish',
+    name: 'Nib', epithet: '(nearly Sir)', role: 'Squire', face: null, haunt: [-0.8, 7.3], friend: 'vexa', loves: 'fish',
     bio: 'The smallest goblin in King Grubnose’s army, and the only one who read the book about knights. He read it eleven times. Then he walked across a bridge with his hands up and asked where to start.',
     trait: ['Very brave, very short', 'Never runs. His knees go, but he stays exactly where he is.'],
     trick: ['For Glory!', 'Waves his flag, and everybody near him fights faster and stands firmer.'],

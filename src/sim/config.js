@@ -902,28 +902,31 @@ export const SKY = {
   trips: [1, 2, 3],
   /** The tour (src/sim/sky/tour.js): how far along its worlds are. */
   tour: { day: 40, gold: 6000, timber: 200, crystal: 120, xp: 6000, purse: 80, till: 60,
-    lord: { goblin: 6, crystal: 3, frost: 2, dragon: 0.8, library: 0.6, wreck: 0.22, crown: 0.09 } }, // (how much of each lord there is to beat, so that a fight lasts about half a minute)
+    lord: { goblin: 6, crystal: 3, frost: 2, dragon: 0.8, library: 0.6, wreck: 0.17, crown: 0.06 } }, // (how much of each lord there is to beat, so that a fight lasts about half a minute)
   raidRadius: 5.6, // the last islet, where an isle's lord waits
   spotRadius: 3.4, // the islets on the way there
   home: {
-    r: 6.4,
-    hall: [0, -1.9],
+    r: 9.4,
+    hall: [0, -2.8],
     // Where buildings may stand; `plotHall` is the Hall level each needs.
-    plots: [[-3.3, -0.9], [3.4, -0.9], [-4.3, 1.9], [4.3, 1.8], [-2.4, -3.7], [2.5, -3.8], [-2.2, 4.0], [3.7, 3.9]],
+    plots: [[-6.2, -1.6], [6.3, -1.6], [-5.6, 2.9], [5.7, 2.8], [-4.5, -5.45], [4.7, -5.5], [-2.9, 6.1], [3.5, 6.0]],
     plotHall: [1, 1, 1, 1, 2, 2, 2, 3],
-    pier: [1.0, 7.6], // the jetty's end, where heroes board
-    berth: [2.6, 11.0], // where the ship lies (her keel)
-    fire: [0.25, 2.95], // where everyone sits of an evening
+    pier: [1.0, 10.7], // the jetty's end, where heroes board
+    berth: [2.6, 14.1], // where the ship lies (her keel)
+    fire: [-0.2, 2.4], // where everyone sits of an evening
+    trees: [[-8.3, -2.3], [8.4, -2.3], [-6.7, -5.9], [6.9, -5.7], [1.9, -8.4], [-1.6, -8.5], [-8.6, 2.2], [8.6, 2.1]], // painted on the isle (scripts/sky-art/painted/isles_plan.py)
     // Where won isles are moored, and what stands on one: its landmark at the back, and two plots.
-    towSlots: [[-11.0, -2.8], [11.0, -3.0], [-10.8, 5.2], [11.2, 5.0], [-7.4, -10.2], [7.6, -10.4], [0.2, -13.4]],
-    isle: { r: 3.2, mark: [0, -1.15], plots: [[-1.6, 1.0], [1.6, 1.05]] },
+    towSlots: [[-16.2, -4.0], [16.3, -4.2], [-15.8, 7.0], [16.0, 6.8], [-11.6, -14.6], [11.8, -14.8], [0.2, -19.0]],
+    // The bridge to each: where it lands at home (in the gaps between plots), and where on the isle, from its middle.
+    bridges: [[[-8.1, 0.5], [2.7, 3.1]], [[8.1, 0.6], [-2.7, 3.1]], [[-7.2, 4.6], [3.0, 2.8]], [[7.2, 4.5], [-3.0, 2.8]], [[-7.4, -3.9], [1.5, 3.8]], [[7.5, -3.9], [-1.5, 3.8]], [[0.2, -8.2], [0, 4.0]]],
+    isle: { r: 4.7, mark: [0, -2.3], plots: [[-2.15, 1.05], [2.2, 1.1]] },
   },
   hall: [
     { name: 'Hall', hp: 900, cost: 0, party: 3 },
     { name: 'Keep', hp: 1500, cost: 600, timber: 14, party: 4 },
     { name: 'Citadel', hp: 2400, cost: 2400, timber: 34, crystal: 26, party: 5 },
   ],
-  hallAttack: { damage: 9, range: 5.5, every: 1.4 },
+  hallAttack: { damage: 9, range: 7.5, every: 1.4 },
   /**
    * One of each. A shop (`shop`) is built up part by part inside (SKY.shops); the others grow through three levels, `grow` saying what each
    * level gives. `hall` is the Hall level it needs.
@@ -1183,7 +1186,7 @@ export const SKY = {
     early: 0.25, // more bounty for not waiting till the last day
     timber: 5, // from what's left of their rafts, and one more for each raid
     bounty: [70, 45], // for the first, and more for each after
-    rafts: { gap: 8, holds: 4, from: 14, speed: 1.6 },
+    rafts: { gap: 8, holds: 4, from: 12, speed: 1.6 },
     tough: [1, 0.2], // raiders' health, and more for each raid faced
     size: [5, 1.6], // how many, and more for each
     lose: { part: 0.2, most: 400 }, // what they make off with if they win

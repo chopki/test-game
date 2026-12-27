@@ -139,7 +139,7 @@ export class SkyHud {
     ev.on('merchant', () => say('The travelling merchant has moored', 'good'));
     ev.on('spotted', ({ raid }) => this.show('note', () => this._raidNote(raid, 'Seen on the chart')));
     ev.on('raidHere', ({ raid }) => this.show('note', () => this._raidNote(raid, 'They’re here')));
-    ev.on('prepare', () => ((this.page = null), this.closeSheet(), (this.game.view.posting = world.heroes.find((h) => h.at === 'home')?.id ?? null), this._wide(0.66)));
+    ev.on('prepare', () => ((this.page = null), this.closeSheet(), (this.game.view.posting = world.heroes.find((h) => h.at === 'home')?.id ?? null), this._wide(0.92)));
     ev.on('raid', ({ count }) => say(`${count} raiders are coming from the ${world.raid.side}!`, 'danger'));
     ev.on('raidWon', ({ raid, gold: g, after }) => this._wide(1) ?? this.show('note', () => this._note(`<div class="sk-top3">${this._captainPic(raid)}<div><h2>You saw them off</h2><p>“${esc(planOf(raid).lose)}”</p></div></div><p><span class="sk-got">${COIN.gold}+${g}</span></p>${after ? `<p>${esc(after.after)}</p><p><b>${esc(after.gift)}.</b></p>` : '<p>They’ll be back. They always are.</p>'}`)));
     ev.on('raidLost', ({ gold: g }) => this._wide(1) ?? this.show('note', () => this._note(`<h2>They got in</h2><p>They helped themselves to ${g} gold, ate everything in the larder, and left. Nobody’s badly hurt, and nothing’s broken that can’t be mended by supper.</p><p>They’ll try it again. So will you.</p>`)));
@@ -412,9 +412,9 @@ export class SkyHud {
       dock: () => (id === 'sail' && w.phase === 'evening' ? this.toggle('evening') : this.toggle(id)),
       open: () => sheet(id),
       collect: () => collectAll(w) && this.news('Tills emptied', 'good'),
-      place: () => ((v.placing = id), this._wide(this.world.isles.some((q) => q.state === 'home') ? 0.62 : 0.86)),
+      place: () => ((v.placing = id), this._wide(this.world.isles.some((q) => q.state === 'home') ? 0.5 : 0.78)),
       unplace: () => (v.placing = v.moving = null),
-      move: () => ((v.moving = w.buildings.find((q) => String(q.id) === id)), (this.sheet = 'build'), this._wide(this.world.isles.some((q) => q.state === 'home') ? 0.62 : 0.86)),
+      move: () => ((v.moving = w.buildings.find((q) => String(q.id) === id)), (this.sheet = 'build'), this._wide(this.world.isles.some((q) => q.state === 'home') ? 0.5 : 0.78)),
       sell: () => (this.sure === Number(id) ? w.sell(Number(id)) && this.closeSheet() : (this.sure = Number(id))),
       grow: () => w.grow(Number(id)),
       growmark: () => w.growMark(id),

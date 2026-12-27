@@ -1,7 +1,8 @@
 import { SKY } from '../config.js';
+import { go, openSpot } from './paths.js';
 import { useTrick } from './abilities.js';
 import { step } from './expedition.js';
-import { apart, look, reach, together, walk } from './move.js';
+import { apart, look, reach, together } from './move.js';
 import { orders } from './ship.js';
 import { blow, every, gives, might, range, speed } from './stats.js';
 import { door, evenOut, minding } from './town.js';
@@ -82,7 +83,7 @@ export function updateHero(w, h, dt) {
   }
   if (orders(w, h, dt)) return; // the ship is calling
   if (h.at === 'home' && w.phase === 'evening' && w.evening) return void evenOut(w, h, dt, pace);
-  if (h.at === 'home' && w.phase === 'prep') return void ((h.goal = 'post'), h.post && walk(h, h.post[0], h.post[1], pace * 1.4, dt, 0.12) && ((h.moving = false), (h.face = w.raid.side === 'west' ? -1 : 1), (h.away = false)));
+  if (h.at === 'home' && w.phase === 'prep') return void ((h.goal = 'post'), h.post && go(w, h, h.post[0], h.post[1], pace * 1.4, dt, 0.12) && ((h.moving = false), (h.face = w.raid.side === 'west' ? -1 : 1), (h.away = false)));
   if (h.spin > 0) return;
 
   // Badly hurt: away from it, till mended.
@@ -91,7 +92,7 @@ export function updateHero(w, h, dt) {
     if (h.goal !== 'flee') w.say(h, 'hurt');
     h.goal = 'flee';
     h.target = null;
-    if (h.at === 'home') walk(h, w.hall.x + (h.face > 0 ? 1.9 : -1.9), w.hall.z + 1.3, pace * 1.15, dt, 0.3);
+    if (h.at === 'home') go(w, h, w.hall.x + (h.face > 0 ? 1.2 : -1.2), w.hall.z + 2.6, pace * 1.15, dt, 0.3);
     else {
       const e = w.exp, safe = e.nodes[e.back];
       if (h.node === e.back && !w.foes.some((f) => f.alive && f.node === h.node && f.awake)) h.moving = false;
@@ -110,7 +111,7 @@ export function updateHero(w, h, dt) {
     const m = h.def.mends;
     const worst = w.heroes.filter((q) => q.alive && q.at === h.at && q.hp < q.maxHp * 0.92 && apart(q, h) < m.range + 2 + (g.mendFast ? 1.2 : 0)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
     if (worst && w.foes.some((f) => f.alive && f.awake && f.at === h.at)) {
-      if (worst !== h && apart(worst, h) > m.range + (g.mendFast ? 1.2 : 0)) return void walk(h, worst.x, worst.z, pace, dt);
+      if (worst !== h && apart(worst, h) > m.range + (g.mendFast ? 1.2 : 0)) return void go(w, h, worst.x, worst.z, pace, dt);
       if (h.mendT <= 0) {
         h.mendT = m.every * (1 - (g.mendFast ?? 0));
         h.swing = 0;
@@ -130,17 +131,17 @@ export function updateHero(w, h, dt) {
   const t = h.target;
   if (!t) {
     if (h.at === 'isle') return void march(w, h, dt);
-    if (h.post && w.phase === 'raid') return void ((h.goal = 'post'), walk(h, h.post[0], h.post[1], pace, dt, 0.3) && (h.moving = false)); // (back to their place)
+    if (h.post && w.phase === 'raid') return void ((h.goal = 'post'), go(w, h, h.post[0], h.post[1], pace, dt, 0.3) && (h.moving = false)); // (back to their place)
     return void stroll(w, h, dt);
   }
   if (h.goal !== 'fight' && w.rng.next() < 0.5) w.say(h, 'foe');
   h.goal = 'fight';
   const d = apart(h, t);
-  if (d > reach(h, t, range(w, h))) return void walk(h, t.x, t.z, pace, dt);
+  if (d > reach(h, t, range(w, h))) return void go(w, h, t.x, t.z, pace, dt);
   // Archers and wizards keep their distance from someone coming at them.
   if (h.def.range > 2 && d < 1.3 && t.target === h && h.cooldown > 0.25) {
     const g = w.ground(h);
-    if (Math.hypot(h.x - g.x, h.z - g.z) / g.r < 0.85) return void walk(h, h.x - (t.x - h.x), h.z - (t.z - h.z), pace * 0.8, dt);
+    if (Math.hypot(h.x - g.x, h.z - g.z) / g.r < 0.85) return void go(w, h, h.x - (t.x - h.x), h.z - (t.z - h.z), pace * 0.8, dt);
   }
   h.moving = false;
   look(h, t.x - h.x, t.z - h.z);
@@ -189,7 +190,7 @@ function stroll(w, h, dt) {
   if (shop) {
     h.goal = 'mind';
     const [x, z] = door(shop);
-    if (walk(h, x + 0.5, z - 0.35, speed(w, h) * 0.7, dt, 0.2)) (h.moving = false), (h.away = false);
+    if (go(w, h, x + 0.5, z - 0.35, speed(w, h) * 0.7, dt, 0.2)) (h.moving = false), (h.away = false);
     if (w.rng.next() < dt * 0.02) w.say(h, 'idle');
     return;
   }
@@ -202,22 +203,21 @@ function stroll(w, h, dt) {
     if (h.atHaunt && h.id === 'caspian' && h.wait < 1 && !h.cheer) h.cheer = 1;
     return;
   }
-  if (walk(h, h.tx, h.tz, speed(w, h) * 0.5, dt, 0.15) || h.wait < -9) {
+  if (go(w, h, h.tx, h.tz, speed(w, h) * 0.5, dt, 0.15) || h.wait < -25) {
     h.atHaunt = Math.hypot(h.x - h.haunt[0], h.z - h.haunt[1]) < 0.4;
     h.wait = h.atHaunt ? w.rng.range(5, 11) : w.rng.range(0.8, 3);
     if (w.rng.next() < 0.35) w.say(h, 'idle');
     if (!h.atHaunt && w.rng.next() < 0.6) [h.tx, h.tz] = h.haunt;
     else {
-      const a = w.rng.range(0, Math.PI * 2), r = SKY.home.r * w.rng.range(0.25, 0.72);
-      h.tx = Math.cos(a) * r;
-      h.tz = Math.sin(a) * r;
+      const a = w.rng.range(0, Math.PI * 2), r = SKY.home.r * w.rng.range(0.2, 0.75);
+      [h.tx, h.tz] = openSpot(w, Math.cos(a) * r, Math.sin(a) * r);
     }
   }
 }
 
 function talk(w, h, dt) {
   const c = w.chat, other = c.a === h ? c.b : c.a;
-  if (apart(h, other) > 1) return void walk(h, other.x, other.z, speed(w, h) * 0.7, dt, 0.95);
+  if (apart(h, other) > 1) return void go(w, h, other.x, other.z, speed(w, h) * 0.7, dt, 0.95);
   h.moving = false;
   h.wait = 1;
   look(h, other.x - h.x, 0.1);

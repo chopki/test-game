@@ -1,6 +1,7 @@
 import { SKY } from '../config.js';
 import { duetFor } from './friends.js';
-import { apart, look, together, walk } from './move.js';
+import { apart, look, together } from './move.js';
+import { go } from './paths.js';
 import { blow, gives, knowsTrick, might, trickWait } from './stats.js';
 
 /**
@@ -225,7 +226,7 @@ export function updateHelpers(w, dt) {
     b.swing += dt;
     if (!b.target?.alive || !together(b.target, b)) b.target = biggest(w.foes.filter((f) => f.alive && f.awake && together(f, b))) ?? null;
     if (!b.target) { b.moving = false; continue; }
-    if (apart(b, b.target) > 1.1 + 0.25 * (b.target.def.size ?? 1)) { walk(b, b.target.x, b.target.z, 2.3, dt); continue; }
+    if (apart(b, b.target) > 1.1 + 0.25 * (b.target.def.size ?? 1)) { go(w, b, b.target.x, b.target.z, 2.3, dt); continue; }
     b.moving = false;
     look(b, b.target.x - b.x, b.target.z - b.z);
     if (b.cooldown > 0) continue;

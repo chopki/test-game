@@ -17,6 +17,7 @@ import { canLearn } from './skills.js';
 import { armour, forget, gives, maxHp } from './stats.js';
 import { STEPS, open, updateStory } from './story.js';
 import { TREASURES } from './tales.js';
+import { settle as stepOut } from './paths.js';
 import { waysideToday, gatherAt } from './wayside.js';
 import { finishShopping, merchantCalls, mind, minding, newShop, payWages, rivalCalls, rivalDone, spec, startEvening, stockCurio, stockMost, takeOrders, tradeFor, updateVisitors } from './town.js';
 
@@ -1102,12 +1103,8 @@ export class SkyWorld {
         (a.x -= dx * m * wa), (a.z -= dz * m * wa), (b.x += dx * m * wb), (b.z += dz * m * wb);
       }
       if (a.at === 'home' && !a.def.fly) {
-        for (const b of this.buildings) {
-          if (b.isle) continue;
-          const r = (b.type === 'hall' ? 1.45 : 0.95) + ra * 0.5, dx = a.x - b.x, dz = (a.z - b.z) * 1.15, d = Math.hypot(dx, dz) || 0.01;
-          if (d < r) (a.x += (dx / d) * (r - d) * 0.6), (a.z += (dz / d) * (r - d) * 0.6);
-        }
-        if (a.z > SKY.home.r * 0.8 && Math.abs(a.x - SKY.home.pier[0]) < 0.55) continue; // out on the jetty
+        stepOut(this, a, dt);
+        continue;
       }
       const g = this.ground(a), dx = a.x - g.x, dz = a.z - g.z, d = Math.hypot(dx, dz), over = d - g.r * (a.def.fly ? 1.15 : 1);
       if (over > 0) (a.x -= (dx / d) * over), (a.z -= (dz / d) * over);

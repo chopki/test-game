@@ -18,8 +18,10 @@ import { STOPS, tourWorld } from '../src/sim/sky/tour.js';
 import { CAPTAINS, CHOICES, FRIENDS, LETTERS, TREASURES, VISITORS } from '../src/sim/sky/tales.js';
 import { PARTS, SHOPS, canFill, chipIn, collectAll, callers, fillOrder, improve, inTills, mind, priceOf, renown, tillMost, rivalCalls, rivalDone, specialise, takeOrders, tier, tradeFor, wants } from '../src/sim/sky/town.js';
 import { WAY_IDS, stranger, waysideToday } from '../src/sim/sky/wayside.js';
+import { doorstep, findPath, frontage, isOpen, openSpot, townMap } from '../src/sim/sky/paths.js';
+import { FEET } from '../src/sim/sky/feet.js';
 import { WAYS } from '../src/sim/sky/ways.js';
-import { BESIDE, BOARD, DECOR } from '../src/sky/decor.js';
+import { BESIDE, BOARD, DECOR, standing } from '../src/sim/sky/decor.js';
 
 const run = (w, seconds, until = () => false) => {
   for (let i = 0; i < seconds * 30 && !until(); i++) w.update(1 / 30);
@@ -771,6 +773,81 @@ describe('Sky Isles: the seven later buildings', () => {
     expect(h.hp < h.maxHp).toBe(true);
     run(w, 90, () => !t.alive || !h.alive);
     expect(t.alive && h.alive).toBe(false);
+  });
+});
+
+describe('Sky Isles: getting about town', () => {
+  /** Every plot built on, every isle but one moored, everything as big as it gets. */
+  const full = () => { const { world: w } = tourWorld('summer', 5); for (const b of w.buildings) b.type === 'hall' || (b.shop ? (b.shop.parts.works = 3) : (b.level = 3)); w.hall.level = 3; return w; };
+  const inWall = (w, u) => w.buildings.find((b) => { const f = frontage(b, u.x - b.x); return f && u.z - b.z < f[0] && u.z - b.z > f[1]; });
+  it('every building has a footprint, keeps to its island and clear of its neighbours', () => {
+    for (const type of Object.keys(SKY.buildings)) for (const n of ['', '-2', '-3']) expect(Boolean(FEET[type + n]), type + n).toBe(true);
+    const w = full(), { r, isle } = SKY.home;
+    const corners = (b) => { const q = FEET[b.type === 'hall' ? 'hall-3' : `${b.type}-3`]; return q.flatMap(([x, f, k]) => [[b.x + x, b.z + f], [b.x + x, b.z + k]]); };
+    for (const b of w.buildings) {
+      const [cx, cz, cr] = b.isle ? [w.isle(b.isle).x, w.isle(b.isle).z, isle.r] : [0, 0, r];
+      for (const [x, z] of corners(b)) expect(Math.hypot(x - cx, z - cz) < cr * 0.98, `${b.type} at plot ${b.plot}`).toBe(true);
+      for (const [x, z] of corners(b)) expect(w.buildings.find((o) => o !== b && inWall({ buildings: [o] }, { x, z }))?.type, b.type).toBe(undefined);
+    }
+  });
+  it('there is a way to every door, over the bridges too, and it goes through nothing', () => {
+    const w = full();
+    for (const b of w.buildings) {
+      const door = doorstep(b), path = findPath(w, SKY.home.pier, door);
+      expect(Math.hypot(path.at(-1)[0] - door[0], path.at(-1)[1] - door[1]) < 0.7, b.type).toBe(true);
+      let [x, z] = openSpot(w, ...SKY.home.pier);
+      for (const [a, c] of path) { for (let i = 1; i <= 40; i++) expect(inWall(w, { x: x + ((a - x) * i) / 40, z: z + ((c - z) * i) / 40 })?.type, b.type).toBe(undefined); [x, z] = [a, c]; }
+    }
+  });
+  it('wherever people choose to build, every door can be reached', () => {
+    const w = full(), bs = w.buildings.filter((b) => b.type !== 'hall');
+    let seed = 1, cut = 0;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 20; k++) {
+      for (let i = bs.length - 1; i > 0; i--) {
+        const o = bs[Math.floor(rnd() * (i + 1))], { type, level, shop } = bs[i];
+        Object.assign(bs[i], { type: o.type, level: o.level, shop: o.shop });
+        Object.assign(o, { type, level, shop });
+      }
+      for (const b of w.buildings) { const d = doorstep(b), [x, z] = openSpot(w, ...d); if (Math.hypot(x - d[0], z - d[1]) > 0.6) cut++; }
+    }
+    expect(cut).toBe(0);
+  });
+  it('nobody walks through a building, a tree or anything else, by day, in the evening or in a raid', () => {
+    for (const stop of ['summer', 'evening', 'raid']) {
+      const { world: w } = tourWorld(stop, 4);
+      if (stop === 'raid') prepare(w), w.beginRaid();
+      const solid = [...SKY.home.trees.map(([x, z]) => ({ x, z, r: 0.4 })), ...standing(w).map((d) => ({ ...d, r: d.r * (d.size ?? 1) }))];
+      let steps = 0, bad = 0;
+      run(w, 60, () => {
+        for (const u of [...w.heroes, ...w.visitors, ...w.foes]) {
+          if (u.at !== 'home' || !u.alive || u.def?.fly || (u.x > 0.4 && u.x < 1.6 && u.z > 7)) continue;
+          steps++;
+          if (inWall(w, u) || solid.some((d) => Math.hypot(d.x - u.x, d.z - u.z) < d.r)) bad++;
+        }
+        return false;
+      });
+      expect(steps > 3000, stop).toBe(true);
+      expect(bad / steps < 0.004, `${stop}: ${bad} of ${steps}`).toBe(true); // (a shove in a fight may last a moment)
+    }
+  });
+  it('visitors get to a shop across a bridge and back to their boat', () => {
+    const { world: w } = tourWorld('summer', 2), far = w.buildings.find((b) => b.shop && b.isle) ?? w.buildings.find((b) => b.shop);
+    run(w, 240, () => w.stats.sold > 0 && w.visitors.length > 3);
+    const v = w.visitors.find((q) => q.state !== 'out') ?? w.visitors[0];
+    Object.assign(v, { shop: far.id, state: 'in', t: 0 });
+    run(w, 60, () => v.state === 'look');
+    expect(Math.hypot(v.x - doorstep(far)[0], v.z - doorstep(far)[1]) < 0.9).toBe(true);
+    run(w, 60, () => v.gone);
+    expect(v.gone).toBe(true);
+  });
+  it('the map is only made again when the town changes', () => {
+    const w = full(), a = townMap(w);
+    run(w, 2);
+    expect(townMap(w) === a).toBe(true);
+    w.buildings.at(-1).shut = true;
+    w.sell?.(w.buildings.at(-1).id);
+    expect(townMap(w) === a).toBe(false);
   });
 });
 

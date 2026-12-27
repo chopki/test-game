@@ -1,4 +1,5 @@
 import { SKY } from '../config.js';
+import { openSpot } from './paths.js';
 import { apart } from './move.js';
 import { CAPTAINS, FLEET } from './tales.js';
 
@@ -42,7 +43,7 @@ export function prepare(w) {
   const taken = [];
   home.sort((a, b) => a.def.range - b.def.range).forEach((h, i) => {
     const back = h.def.range > 2;
-    h.post = clearing(w, s * (back ? 1.4 : 3.2), 2.2 + (i % 4) * 0.9, taken);
+    h.post = clearing(w, s * (back ? 0.4 : 2.7), 0.4 + (i % 4) * 1.1, taken);
     taken.push(h.post);
   });
   w.events.emit('prepare', { raid: w.raid });
@@ -50,26 +51,20 @@ export function prepare(w) {
 }
 /** The nearest open ground to a spot: not in a building, nor on somebody's toes. */
 function clearing(w, x, z, taken = []) {
-  const far = (px, pz, list, d) => list.every(([a, b]) => Math.hypot(px - a, pz - b) >= d), walls = w.buildings.map((b) => [b.x, b.z]);
-  let best = null, bd = Infinity;
-  for (let i = -11; i <= 11; i++) for (let j = -2; j <= 11; j++) {
-    const px = i * 0.5, pz = j * 0.5, d = Math.hypot(px - x, pz - z);
-    if (d < bd && Math.hypot(px, pz) < SKY.home.r * 0.84 && far(px, pz, walls, 1.45) && far(px, pz, [SKY.home.hall], 2.4) && far(px, pz, taken, 0.95)) (best = [px, pz]), (bd = d);
-  }
-  return best ?? [x, z];
+  return openSpot(w, x, z, (px, pz) => Math.hypot(px, pz) < SKY.home.r * 0.84 && taken.every(([a, b]) => Math.hypot(px - a, pz - b) >= 0.95));
 }
-const onGround = (x, z) => { const d = Math.hypot(x, z), r = SKY.home.r * 0.88; return d > r ? [(x / d) * r, (z / d) * r] : [x, z]; };
+const onGround = (w, x, z) => openSpot(w, x, z, (px, pz) => Math.hypot(px, pz) < SKY.home.r * 0.9);
 export function post(w, id, x, z) {
   const h = w.hero(id);
   if (w.phase !== 'prep' || h?.at !== 'home') return false;
-  h.post = onGround(x, z);
+  h.post = onGround(w, x, z);
   return true;
 }
 export const trapsFor = (w) => Object.entries(R.traps.list).filter(([, t]) => w.level(t.from) > 0);
 export function setTrap(w, kind, x, z) {
   const t = R.traps.list[kind];
   if (w.phase !== 'prep' || !t || !w.level(t.from) || w.traps.length >= R.traps.most || !w.pay({ gold: t.cost })) return false;
-  [x, z] = onGround(x, z);
+  [x, z] = onGround(w, x, z);
   w.traps.push({ id: w.nextId++, kind, x, z, t: 0, used: false });
   return true;
 }

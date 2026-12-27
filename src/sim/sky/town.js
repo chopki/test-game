@@ -1,8 +1,8 @@
 import { SKY } from '../config.js';
+import { doorstep, go } from './paths.js';
 import { CAST } from './cast.js';
 import { together } from './friends.js';
 import { BUYERS, VISITORS } from './tales.js';
-import { walk } from './move.js';
 
 /**
  * The town: its shops (each a small builder of its own), who comes to buy, what they order, how well known the isle is, and what the heroes
@@ -125,11 +125,9 @@ export function tier(w) {
 /** Who comes to call: whoever your name brings, and friends from the quiet isles. */
 export const callers = (w, t = tier(w)) => [...t.who, ...w.regulars];
 
-/** Where to stand to go in: before the door, or at the bridge to an isle a building's on. */
+/** Where to stand to go in. */
 export function door(b) {
-  if (!b.isle) return [b.x * 0.84, b.z + 1.2];
-  const d = Math.hypot(b.x, b.z);
-  return [(b.x / d) * SKY.home.r * 0.86, (b.z / d) * SKY.home.r * 0.86];
+  return doorstep(b);
 }
 
 /** Goods kept back for orders this shop could fill; visitors only get what's spare. */
@@ -177,7 +175,7 @@ export function updateVisitors(w, dt) {
     const b = w.buildings.find((q) => q.id === v.shop);
     if (!b || !open) v.state = 'out';
     if (v.state === 'in') {
-      if (walk(v, ...door(b), 1.25, dt, 0.3) || v.t > 14) (v.state = 'look'), (v.t = 0);
+      if (go(w, v, ...door(b), 1.7, dt, 0.3) || v.t > 60) (v.state = 'look'), (v.t = 0);
     } else if (v.state === 'look') {
       v.moving = false;
       if (v.t < 2.2) continue;
@@ -185,8 +183,8 @@ export function updateVisitors(w, dt) {
       if (gold) (v.bag = true), w.events.emit('sale', { building: b, gold, visitor: v });
       v.state = 'out';
       v.t = 0;
-    } else if (walk(v, ...(v.z < SKY.home.r * 0.78 && Math.abs(v.x - SKY.home.pier[0]) > 0.5 ? [SKY.home.pier[0], SKY.home.r * 0.8] : SKY.home.pier), 1.45, dt, 0.25) && v.z > SKY.home.pier[1] - 0.6) v.gone = true;
-    else if (v.t > 25) v.gone = true;
+    } else if (go(w, v, SKY.home.pier[0], SKY.home.pier[1] - 0.3, 1.8, dt, 0.25)) v.gone = true;
+    else if (v.t > 60) v.gone = true;
   }
   w.visitors = w.visitors.filter((v) => !v.gone);
 }
@@ -411,7 +409,7 @@ export function evenOut(w, h, dt, speed) {
   if (job) {
     const b = w.buildings.find((q) => q.id === job.shop);
     if (!b || E.t > 40) return finishJob(w, h, job), true;
-    if (walk(h, ...door(b), speed * 0.75, dt, 0.35)) {
+    if (go(w, h, ...door(b), speed * 0.75, dt, 0.35)) {
       job.t = (job.t ?? 0) + dt;
       h.goal = 'shop';
       h.moving = false;
@@ -422,7 +420,7 @@ export function evenOut(w, h, dt, speed) {
   }
   const seats = w.heroes.filter((q) => q.at === 'home'), i = seats.indexOf(h), a = (i / Math.max(4, seats.length)) * Math.PI * 2 - 0.5;
   const [fx, fz] = SKY.home.fire;
-  if (walk(h, fx + Math.cos(a) * 1.55, fz + Math.sin(a) * 1.3, speed * 0.6, dt, 0.18)) {
+  if (go(w, h, fx + Math.cos(a) * 1.55, fz + Math.sin(a) * 1.3, speed * 0.6, dt, 0.18)) {
     h.moving = false;
     h.goal = 'fire';
     h.face = Math.cos(a) > 0 ? -1 : 1;

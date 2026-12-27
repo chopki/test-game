@@ -20,7 +20,8 @@ for f in sys.argv[1:]:
         cv2.imwrite(REF + os.path.splitext(os.path.basename(f))[0] + '.webp', cv2.imread(f), [cv2.IMWRITE_WEBP_QUALITY, 95])
 CONFIG = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../src/sim/config.js')).read()
 RAID, SPOT = (float(re.search(k + r': ([\d.]+)', CONFIG).group(1)) for k in ('raidRadius', 'spotRadius'))
-HOME, TOW = 6.4, 3.2
+HOME, TOW = (float(re.search(k, CONFIG[CONFIG.index('  home: {\n    r: '):]).group(1)) for k in (r'r: ([\d.]+),\n    hall', r'isle: \{ r: ([\d.]+)'))
+TREES = [tuple(q) for q in json.loads(re.search(r'trees: (\[\[[^a-z]*?\]\])', CONFIG).group(1))]
 PLOTS, TOW_PLOTS = (json.loads(m) for m in re.findall(r'plots: (\[\[[^a-z]*?\]\])', CONFIG)[-2:])
 TILT, PPU = np.sin(0.5), 100
 

@@ -97,7 +97,7 @@ test('Sky Isles: building a shop, and seeing off a raid', async ({ page }) => {
   await page.locator('#dock-build').click();
   await page.locator('#sk-body [data-act=place][data-id=forge]').click();
   await page.waitForTimeout(900); // (the view makes room for the sheet)
-  await page.mouse.click(...(await spot(page, 3.4, -0.9, 0.3)));
+  await page.mouse.click(...(await spot(page, 6.3, -1.6, 0.3)));
   await page.waitForFunction(() => window.sky.world.building('forge').length === 1);
   // Inside, make something better.
   await page.locator('#dock-shops').click();

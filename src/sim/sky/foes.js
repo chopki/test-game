@@ -1,5 +1,6 @@
 import { SKY } from '../config.js';
-import { apart, look, reach, together, walk } from './move.js';
+import { go } from './paths.js';
+import { apart, look, reach, together } from './move.js';
 
 /** Goblins and the rest: raiders make for the nearest hero in their way, or else the town; camps wait on their islets till roused. */
 export function updateFoe(w, f, dt) {
@@ -59,9 +60,9 @@ export function updateFoe(w, f, dt) {
     f.target = choose(w, f);
   }
   const t = f.target;
-  if (!t) return void (f.held > 0 || walk(f, f.home[0], f.home[1], def.speed * 0.6, dt, 0.2));
+  if (!t) return void (f.held > 0 || go(w, f, f.home[0], f.home[1], def.speed * 0.6, dt, 0.2));
   const d = apart(f, t);
-  if (d > reach(f, t)) return void (f.held > 0 || walk(f, t.x, t.z, def.speed * (f.slow > 0 ? 0.5 : 1) * (w.exp?.weather === 'snow' ? 0.82 : 1), dt));
+  if (d > reach(f, t)) return void (f.held > 0 || go(w, f, t.x, t.z, def.speed * (f.slow > 0 ? 0.5 : 1) * (w.exp?.weather === 'snow' ? 0.82 : 1), dt));
   look(f, t.x - f.x, t.z - f.z);
   if (f.cooldown > 0 || (f.held > 0 && def.range < 2)) return;
   f.cooldown = def.every;

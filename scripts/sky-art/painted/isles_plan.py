@@ -121,10 +121,12 @@ PIECES = {
     'goldrocks': {'from': 'won-dragon', 'cut': [(477, 555), (490, 530), (525, 530), (556, 575), (550, 592), (520, 592), (488, 572)], 'foot': (518, 586), 'size': 1.5},
 }
 
-_home = {'paths': [([[1.0, 6.3], [0.8, 3.0], [0.1, 1.2], [0, -0.6]], 0.42), ([[0.1, 1.4], [-2.4, 1.0], [-3.6, 1.6]], 0.3), ([[0.1, 1.4], [2.4, 1.0], [3.6, 1.6]], 0.3)], 'plots': PLOTS, 'stone': PEBBLE, 'seed': 5}
-_trees = lambda t=None: [{'a': a, 'at': at, 'size': s, 'flip': f, 'tint': t} for a, at, s, f in (('oak', (-5.15, -1.9), 1.3, False), ('elm', (5.2, -1.8), 1.3, False), ('beech', (-3.95, -4.1), 1.25, True), ('oak', (4.2, -4.05), 1.15, True), ('beech', (1.3, -5.5), 1.1, False))]
-_garden = lambda t=None: [{'a': a, 'at': at, 'tint': t} for a, at in (('flowers-1', (-5.5, 0.7)), ('flowers-3', (5.6, 0.5)), ('flowers-2', (-3.6, 4.5)), ('flowers-3', (5.0, 3.6)), ('flowers-1', (-0.6, 5.5)), ('bush-p', (-1.2, -5.6)), ('bush-y', (5.7, -0.5)), ('bush-p', (-5.8, -0.6)))]
-_town = [{'a': 'sign', 'at': (2.05, 5.0)}, {'a': 'readlamp', 'at': (1.3, 2.5), 'size': 1.6}, {'a': 'readlamp', 'at': (-1.1, 0.75), 'size': 1.6}, {'a': 'jetty', 'at': (0.85, 6.75), 'size': 1.3}]
+_home = {'paths': [([[1.0, 9.2], [1.0, 6.4], [0.5, 4.3], [0.2, 1.5], [0, -1.2]], 0.5), ([[0.2, 1.2], [-2.6, 0.7], [-5.9, 0.0]], 0.32), ([[0.3, 1.2], [2.8, 0.7], [6.0, 0.0]], 0.32),
+                    ([[0.6, 4.6], [-2.6, 4.7], [-5.6, 4.5]], 0.3), ([[0.7, 4.7], [3.0, 4.7], [5.7, 4.4]], 0.3), ([[-2.9, 0.6], [-3.2, -2.0], [-4.4, -4.2]], 0.26), ([[2.9, 0.6], [3.3, -2.0], [4.5, -4.2]], 0.26)], 'plots': PLOTS, 'stone': PEBBLE, 'seed': 5}
+# (The places are SKY.home.trees, for people to walk round.)
+_trees = lambda t=None: [{'a': a, 'at': at, 'size': s, 'flip': f, 'tint': t} for at, (a, s, f) in zip(TREES, (('oak', 1.3, False), ('elm', 1.3, False), ('beech', 1.25, True), ('oak', 1.15, True), ('beech', 1.1, False), ('elm', 1.05, True), ('beech', 1.0, False), ('oak', 1.0, True)))]
+_garden = lambda t=None: [{'a': a, 'at': at, 'tint': t} for a, at in (('flowers-1', (-8.4, 2.6)), ('flowers-3', (8.5, 2.4)), ('flowers-2', (-6.3, 6.1)), ('flowers-3', (7.4, 5.0)), ('flowers-1', (-0.6, 8.2)), ('flowers-2', (2.7, 8.2)), ('bush-p', (-3.0, -8.2)), ('bush-y', (8.6, -0.9)), ('bush-p', (-8.8, -1.0)), ('bush-y', (3.3, -8.0)))]
+_town = [{'a': 'jetty', 'at': (0.85, 9.85), 'size': 1.3}]
 
 GRASS = turf('isle-home', 300, 500)
 CAMPGREEN, CAMPMUD = turf('isle-goblin', 260, 610, 6), turf('isle-goblin', 470, 540)
@@ -143,8 +145,8 @@ ISLES = {
     'isle-home': {'from': 'isle-home', 'R': HOME, 'ground': {**_home, 'turf': GRASS, 'dirt': CLAY}, 'stand': _trees() + _garden() + _town},
     'isle-home-autumn': {'from': 'isle-home', 'R': HOME, 'tint': AMBER, 'ground': {**_home, 'turf': AUTUMN, 'dirt': CLAY, 'leaves': LEAVES}, 'stand': _trees(AMBER) + _garden(AMBER) + [{**p, 'tint': AMBER} for p in _town]},
     'isle-home-winter': {'from': 'isle-home-winter', 'R': HOME, 'ground': {**_home, 'turf': SNOWY_TURF, 'dirt': bgr('#dcdcdc'), 'snow': True, 'tufts': 0}, 'stand': [
-        s('snowpine-1', -5.15, -1.9), s('snowpine-3', 5.2, -1.8), s('snowpine-2', -3.95, -4.1), s('snowpine-1', 4.2, -4.05, None, True), s('snowpine-3', 1.3, -5.5, 1.2), s('snowrock', -5.2, 0.6, 1.1), s('snowrock', 5.1, 0.3, 0.9, True),
-        s('snowseat', -0.9, 5.1), s('snowlamp', 1.3, 2.5), s('snowlamp', -1.1, 0.75, None, True), s('jetty', 0.85, 6.75, 1.3)]},
+        *(s(f'snowpine-{n}', *at, size, flip) for at, (n, size, flip) in zip(TREES, ((1, 1.4, False), (3, 1.4, False), (2, 1.4, False), (1, 1.3, True), (3, 1.2, False), (2, 1.2, True), (3, 1.1, True), (2, 1.1, False)))),
+        s('snowrock', -8.3, 2.6, 1.1), s('snowrock', 8.3, 2.3, 0.9, True), s('jetty', 0.85, 9.85, 1.3)]},
     'isle-goblin': {'from': 'isle-goblin', 'R': RAID, 'ground': {'turf': CAMPGREEN, 'stone': GREY, 'dirt': CAMPMUD, 'seed': 11, **steps([0, 5.4], [0.3, 3], [-0.4, 0.6], [0.2, -1.6], wide=0.9)}, 'stand': [
         s('gobhut-1', -2.1, -3.0, 1.75), s('gobhut-2', 2.2, -3.0, 1.75), s('lookout', 4.6, -1.2, 1.8), s('lookout', -4.6, -1.0, 1.8, True), s('palisade', -4.3, 1.7, 1.25), s('palisade', 4.3, 1.8, 1.25, True), s('cookpot', -3.4, 3.1), s('spears', 3.6, 3.2)]},
     'isle-crystal': {'from': 'isle-crystal', 'R': RAID, 'ground': {'turf': MOSS, 'stone': GREY, 'dirt': None, 'seed': 12, **steps([0, 5.4], [-0.6, 2.6], [0.3, 0.4], [0.2, -2.0], wide=0.45)}, 'stand': [
@@ -178,13 +180,13 @@ for _land, _two in _bits.items():
 
 _tow = lambda t, stone=PEBBLE, dirt=CLAY, **k: {'turf': t, 'stone': stone, 'dirt': dirt, 'plots': TOW_PLOTS, 'seed': 21, **k}
 ISLES.update({
-    'tow-goblin': {'from': 'won-goblin', 'R': TOW, 'ground': _tow(FARM), 'stand': [s('apple', -2.7, -0.2, 1.1, True), s('apple', 2.7, -0.2, 1.1)]},
-    'tow-crystal': {'from': 'isle-crystal', 'R': TOW, 'ground': _tow(MOSS, GREY), 'stand': [s('crystals-1', -2.6, 0.0, 1.2), s('crystals-3', 2.6, 0.0, 1.2)]},
-    'tow-frost': {'from': 'won-frost', 'R': TOW, 'ground': _tow(SNOWY_TURF, GREY, bgr('#dcdcdc'), snow=True, tufts=0), 'stand': [s('whitepine-1', -2.7, -0.3, 1.05), s('whitepine-2', 2.7, -0.3, 1.1)]},
-    'tow-dragon': {'from': 'won-dragon', 'R': TOW, 'ground': _tow(FIELD), 'stand': [s('goldtree', 2.6, -0.4, 1.2), s('goldrocks', -2.6, 0.0, 1.2)]},
-    'tow-library': {'from': 'won-library', 'keep': [[(645, 658), (668, 655), (745, 632), (762, 655), (800, 668), (828, 666), (843, 690), (842, 714), (757, 747), (737, 762), (714, 762), (712, 745), (662, 774), (645, 772)]], 'R': TOW, 'ground': _tow(MEAD), 'stand': [s('smalloak', -2.6, -0.3, 1.15), s('readlamp', 2.7, 0.1, 1.2)]},
-    'tow-wreck': {'from': 'won-wreck', 'keep': [PIECES['jetty']['cut']], 'R': TOW, 'ground': _tow(SHORE), 'stand': [s('windtree', -2.6, -0.2, 1.3), s('postlamp', 2.7, 0.1, 1.4, True)]},
-    'tow-crown': {'from': 'won-crown', 'R': TOW, 'ground': _tow(GLADE), 'stand': [s('bloom-1', -2.7, 0.1, 1.1), s('bloom-2', 2.6, 0.1, 1.0)]},
+    'tow-goblin': {'from': 'won-goblin', 'R': TOW, 'ground': _tow(FARM), 'stand': [s('apple', -3.94, -0.53, 1.1, True), s('apple', 3.94, -0.53, 1.1)]},
+    'tow-crystal': {'from': 'isle-crystal', 'R': TOW, 'ground': _tow(MOSS, GREY), 'stand': [s('crystals-1', -3.8, -0.25, 1.2), s('crystals-3', 3.8, -0.25, 1.2)]},
+    'tow-frost': {'from': 'won-frost', 'R': TOW, 'ground': _tow(SNOWY_TURF, GREY, bgr('#dcdcdc'), snow=True, tufts=0), 'stand': [s('whitepine-1', -3.94, -0.67, 1.05), s('whitepine-2', 3.94, -0.67, 1.1)]},
+    'tow-dragon': {'from': 'won-dragon', 'R': TOW, 'ground': _tow(FIELD), 'stand': [s('goldtree', 3.8, -0.81, 1.2), s('goldrocks', -3.8, -0.25, 1.2)]},
+    'tow-library': {'from': 'won-library', 'keep': [[(645, 658), (668, 655), (745, 632), (762, 655), (800, 668), (828, 666), (843, 690), (842, 714), (757, 747), (737, 762), (714, 762), (712, 745), (662, 774), (645, 772)]], 'R': TOW, 'ground': _tow(MEAD), 'stand': [s('smalloak', -3.8, -0.67, 1.15), s('readlamp', 3.94, -0.11, 1.2)]},
+    'tow-wreck': {'from': 'won-wreck', 'keep': [PIECES['jetty']['cut']], 'R': TOW, 'ground': _tow(SHORE), 'stand': [s('windtree', -3.8, -0.53, 1.3), s('postlamp', 3.94, -0.11, 1.4, True)]},
+    'tow-crown': {'from': 'won-crown', 'R': TOW, 'ground': _tow(GLADE), 'stand': [s('bloom-1', -3.94, -0.11, 1.1), s('bloom-2', 3.8, -0.11, 1.0)]},
 })
 for _i in [i for i in ISLES if i.startswith('tow-')]:
     ISLES[_i]['ground']['seed'] = 40 + len(_i)

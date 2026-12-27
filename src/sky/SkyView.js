@@ -1,5 +1,6 @@
 import { SKY } from '../sim/config.js';
-import { BESIDE, BOARD, DECOR } from './decor.js';
+import { BOARD, standing } from '../sim/sky/decor.js';
+import { bridgeTo, frontage, lookOf } from '../sim/sky/paths.js';
 import { FIND } from './bits.js';
 import { bridgeEnd, choices } from '../sim/sky/expedition.js';
 import { aboard } from '../sim/sky/ship.js';
@@ -28,6 +29,7 @@ export class SkyView {
   constructor(canvas, art) {
     this.canvas = canvas;
     this.g = canvas.getContext('2d', { alpha: false });
+    this.faded = new Map(); // how see-through each building is just now
     this.art = art;
     this.cx = 0;
     this.cz = 0;
@@ -67,7 +69,7 @@ export class SkyView {
 
   /** CSS pixels a unit at zoom 1: the home isle just fits the screen's width, or the free height on a wide one. */
   get base() {
-    return min(this.w / 13.3, (this.h - this.inset.top - this.inset.bottom) / 12);
+    return min(this.w / (this.scene === 'isle' ? 13.3 : 16.6), (this.h - this.inset.top - this.inset.bottom) / 12);
   }
 
   get scale() {
@@ -91,13 +93,13 @@ export class SkyView {
   pan(dx, dy) {
     this.follow = null;
     const isle = this.scene === 'isle';
-    this.cx = clamp(this.cx - dx / this.scale, -18, 18);
-    this.cz = clamp(this.cz - dy / (ST * this.scale), isle ? -70 : -14, 14);
+    this.cx = clamp(this.cx - dx / this.scale, -24, 24);
+    this.cz = clamp(this.cz - dy / (ST * this.scale), isle ? -70 : -23, 18);
   }
 
   zoomAt(k, px, py) {
     const [x, z] = this.toGround(px, py);
-    this.zoom = clamp(this.zoom * k, 0.42, 2.4);
+    this.zoom = clamp(this.zoom * k, 0.34, 2.4);
     const [x2, z2] = this.toGround(px, py);
     this.cx += x - x2;
     this.cz += z - z2;
@@ -189,12 +191,12 @@ export class SkyView {
     const put = (z, draw) => things.push({ z, draw });
     if (w.scene === 'home') for (const b of w.buildings) put(b.z, () => this._building(w, b));
     else for (const n of w.exp.nodes) if (n.seen) this._props(w, n, put);
-    for (const h of w.heroes) if (h.at === w.scene) put(h.z, () => this._hero(w, h));
+    for (const h of w.heroes) if (h.at === w.scene) put(this._order(w, h), () => this._hero(w, h));
     if (w.scene === 'home') this._town(w, put), this._decor(w, put);
     else if (w.exp.quiet) this._quiet(w, put);
     for (const h of w.heroes) if (h.pet && h.alive && h.at === w.scene) this._pet(h, put, dt);
     for (const b of w.helpers) put(b.z, () => this._bear(b));
-    for (const f of w.foes) if (w.scene === 'home' || w.exp.nodes[f.node]?.seen) put(f.z, () => this._foe(w, f));
+    for (const f of w.foes) if (w.scene === 'home' || w.exp.nodes[f.node]?.seen) put(this._order(w, f), () => this._foe(w, f));
     for (const r of w.rafts) put(r.z, () => this._raft(r));
     put(w.ship.z + 0.4, () => this._ship(w));
     for (const s of w.shots) put(s.z, () => this._shot(s));
@@ -216,7 +218,7 @@ export class SkyView {
   _followed(w) {
     if (Array.isArray(this.follow)) return this.follow;
     if (this.follow === 'ship' && ['boarding', 'leaving', 'arriving', 'departing', 'homeward', 'unloading'].includes(w.ship.state)) return [w.ship.x * 0.8, w.ship.z - 4.5];
-    if (w.scene === 'home') return [0, 1.3];
+    if (w.scene === 'home') return [0, 1.8];
     // Out on an isle: the party, leaning towards where it's bound.
     const p = w.party(), n = w.exp.nodes[w.exp.goal];
     if (w.exp.quiet) return [p.length ? p.reduce((t, h) => t + h.x, 0) / p.length * 0.45 - 0.4 : -0.9, 1.6];
@@ -236,8 +238,8 @@ export class SkyView {
     // A bridge to each, once it's moored.
     for (const { isle: i, x, z, towed } of isles) {
       if (!i || towed || hypot(i.slot[0] - x, i.slot[1] - z) > 0.4) continue;
-      const d = hypot(x, z), a = SKY.home.r * 0.95, b = d - SKY.home.isle.r * 0.95;
-      this._bridge([(x / d) * a, (z / d) * a], [(x / d) * b, (z / d) * b]);
+      const [x0, z0, x1, z1] = bridgeTo(i), d = hypot(x1 - x0, z1 - z0) || 1, ux = ((x1 - x0) / d) * 0.25, uz = ((z1 - z0) / d) * 0.25;
+      this._bridge([x0 + ux, z0 + uz], [x1 - ux, z1 - uz]);
     }
   }
 
@@ -247,14 +249,14 @@ export class SkyView {
     for (const i of w.isles) if (i.state === 'home') put(i.z + mark[1], () => { const [px, py] = this.toScreen(i.x + mark[0], i.z + mark[1], this.bob(i.x)); this.shadow(px, py, 1.1, 0.2); if (this.selected === `isle:${i.id}`) this._ring(px, py, 1.35, '#fff2b8'); this.sprite(`mark-${i.id}-${i.level}`, px, py); });
     const [fx, fz] = SKY.home.fire;
     if (w.phase === 'evening') put(fz, () => this._fire(fx, fz));
-    for (const v of w.visitors) put(v.z, () => this._visitor(v));
+    for (const v of w.visitors) put(this._order(w, v), () => this._visitor(v));
     for (const t of w.traps) put(t.z - 0.8, () => { const [px, py] = this.toScreen(t.x, t.z, this.bob(0)); this.sprite(`trap-${t.kind}`, px, py, { alpha: t.used ? clamp(1 - t.t / 1.4, 0, 1) : 1 }); });
     // Boats moored off the west side: more of them the better known you are.
     if (w.phase === 'day' || w.phase === 'evening') {
-      if (w.merchant) put(5, () => { const [px, py] = this.toScreen(-6.2, 8.4, 0.9 + 0.12 * sin(this.t * 0.9)); this.merchantAt = [px, py]; this.sprite('merchant', px, py, { size: 0.86 }); });
+      if (w.merchant) put(5, () => { const [px, py] = this.toScreen(-6.6, 17.2, 0.9 + 0.12 * sin(this.t * 0.9)); this.merchantAt = [px, py]; this.sprite('merchant', px, py, { size: 0.86 }); });
       else this.merchantAt = null;
       const n = w.visitors.length ? w.famed ?? 0 : 0;
-      if (n > 1) put(-9, () => { const [px, py] = this.toScreen(-8.6 + 0.4 * sin(this.t * 0.2), 9.6, 0.1 * sin(this.t * 0.8)); this.sprite(n > 3 ? 'barge' : 'guest', px, py, { size: 0.5 }); });
+      if (n > 1) put(-9, () => { const [px, py] = this.toScreen(9.2 + 0.4 * sin(this.t * 0.2), 17.4, 0.1 * sin(this.t * 0.8)); this.sprite(n > 3 ? 'barge' : 'guest', px, py, { size: 0.5 }); });
     }
     if (w.phase === 'prep') for (const h of w.heroes) if (h.at === 'home' && h.post) put(-99, () => { const [px, py] = this.toScreen(h.post[0], h.post[1], this.bob(0)); this._ring(px, py, 0.45, this.posting === h.id ? '#fff2b8' : '#7fe05a'); });
   }
@@ -463,10 +465,8 @@ export class SkyView {
       this.shadow(px, py, 0.26 * k, 0.18);
       this.sprite(d.id, px, py, { size: k });
     });
-    for (const d of DECOR) if (d.hall <= w.hall.level) stand(d, d.x, d.z);
     this.boardAt = null;
-    if (w.open('orders') && w.buildings.some((b) => b.shop)) this.boardAt = this.toScreen(BOARD.x, BOARD.z, 0.8), stand(BOARD, BOARD.x, BOARD.z);
-    for (const b of w.buildings) if (BESIDE[b.type] && !b.shut && (b.shop ? b.shop.parts.works : b.level) > 2) stand({ id: BESIDE[b.type], size: 0.72 }, b.x + (b.x > 0 && !b.isle ? -1.35 : 1.35), b.z + 0.95);
+    for (const d of standing(w)) { if (d.id === BOARD.id) this.boardAt = this.toScreen(d.x, d.z, 0.8); stand(d, d.x, d.z); }
   }
 
   _lamplight(px, py, r, seed) {
@@ -617,14 +617,25 @@ export class SkyView {
     }
   }
 
+  /** In a raid nobody should be lost behind a house: one with people behind it fades, and comes back when they've gone. */
+  _seeThrough(w, b, look) {
+    const [, , , , , , tall, ppu] = this.art.sprites[look] ?? [0, 0, 0, 0, 0, 0, 0, 1];
+    const behind = (u) => {
+      if (u.at !== 'home' || !u.alive || u.z > b.z || (b.z - u.z) * ST > (tall / ppu) * 0.8) return false;
+      return Boolean(frontage(b, u.x - b.x, 0.1));
+    };
+    const want = (w.phase === 'raid' || w.phase === 'prep') && (w.heroes.some(behind) || w.foes.some(behind)) ? 0.42 : 1;
+    const was = this.faded.get(b.id) ?? 1, now = was + clamp(want - was, -0.05, 0.05);
+    this.faded.set(b.id, now);
+    return now;
+  }
   _building(w, b) {
     const [px, py] = this.toScreen(b.x, b.z, this.bob(0));
     const pop = b.age < 0.5 && b.type !== 'hall' ? 1 + 0.25 * sin((b.age / 0.5) * PI) * (1 - b.age) : 1;
-    this.shadow(px, py, b.type === 'hall' ? 1.7 : 1.15, 0.24);
     if (this.selected === b.id) this._ring(px, py, b.type === 'hall' ? 1.9 : 1.25, '#fff2b8');
     const shake = b.hurt < 0.15 ? sin(this.t * 90) * 0.02 : 0;
-    const n = b.shop ? b.shop.parts.works : b.level, look = b.type === 'hall' ? `hall-${b.level}` : n > 1 && this.art.has(`${b.type}-${n}`) ? `${b.type}-${n}` : b.type;
-    this.sprite(look, px + shake * this.scale, py, { sy: pop, tint: b.hurt < 0.1 ? 0.35 : 0, alpha: this.moving === b ? 0.4 : b.shut ? 0.55 : 1 });
+    const look = lookOf(b);
+    this.sprite(look, px + shake * this.scale, py, { sy: pop, tint: b.hurt < 0.1 ? 0.35 : 0, alpha: this.moving === b ? 0.4 : (b.shut ? 0.55 : 1) * this._seeThrough(w, b, look) });
     if (!b.shut && this.moving !== b) this._smoke(b, look, px, py);
   }
 
@@ -645,6 +656,20 @@ export class SkyView {
       g.fillRect(x - r, y - r, r * 2, r * 2);
     }
     g.globalAlpha = 1;
+  }
+
+  /** How far forward somebody is drawn: at home, in front of a building whose front they're before, and behind one they're behind. */
+  _order(w, u) {
+    if (u.at !== 'home') return u.z;
+    let z = u.z;
+    for (const b of w.buildings) {
+      const f = abs(u.z - b.z) < 2.5 && frontage(b, u.x - b.x, 0.3);
+      if (!f) continue;
+      const before = u.z - b.z > (f[0] + f[1]) / 2;
+      if (before && z <= b.z) z = b.z + 0.01;
+      else if (!before && z >= b.z) z = b.z - 0.01;
+    }
+    return z;
   }
 
   _hero(w, h) {

@@ -1,6 +1,7 @@
 import { SKY } from '../config.js';
 import { layOut, step } from './expedition.js';
 import { walk } from './move.js';
+import { go } from './paths.js';
 import { speed } from './stats.js';
 
 /**
@@ -23,8 +24,7 @@ export function orders(w, h, dt) {
     h.goal = 'board';
     h.target = null;
     const [px, pz] = SKY.home.pier;
-    const lined = Math.abs(h.x - px) < 0.35 || h.z > SKY.home.r * 0.8; // along the path to the jetty first, then out along it
-    if (walk(h, px, lined ? pz : SKY.home.r * 0.72, speed(w, h) * 1.5, dt, 0.25) && lined && h.z > pz - 0.4) h.at = 'ship';
+    if (go(w, h, px, pz - 0.2, speed(w, h) * 1.7, dt, 0.25)) h.at = 'ship';
     return true;
   }
   if (h.at === 'isle' && s.state === 'gather') {

@@ -12,6 +12,8 @@ import sys
 import cv2
 import numpy as np
 
+from feet import footprint, planted, write
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REF = os.path.join(HERE, '..', '..', '..', 'docs/reference/sky-renders/')
 PAGES = os.path.join(HERE, 'pages/')
@@ -19,11 +21,12 @@ E3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
 
 # How wide each building is in the game's units at levels 1, 2 and 3; how far the middle of its floor is above its lowest
 # point, as a part of its width; and smoke to paint out (the game has its own): the chimney's mouth, then boxes round it.
+SIZE = 0.9  # of all of them, to leave room between
 BUILDINGS = {
-    'hall': ((4.4, 5.2, 6.0), 0.13, ((768, 494), (738, 420, 800, 492))),
+    'hall': ((4.9, 5.4, 5.9), 0.13, ((768, 494), (738, 420, 800, 492))),
     'kitchen': ((3.7, 3.9, 4.1), 0.21, ((418, 210), (396, 80, 570, 203))),
-    'warriors': ((4.1, 4.3, 4.5), 0.27, None),
-    'rangers': ((3.7, 3.9, 4.1), 0.20, ((682, 288), (650, 195, 725, 283))),
+    'warriors': ((3.8, 4.0, 4.2), 0.27, None),
+    'rangers': ((3.6, 3.75, 3.9), 0.20, ((682, 288), (650, 195, 725, 283))),
     'library': ((2.5, 2.7, 2.9), 0.17, None),
     'bandstand': ((3.3, 3.5), 0.20, None),
     'bandstand-3': ((4.0,), 0.2, None),
@@ -214,7 +217,7 @@ def main():
     os.makedirs(REF, exist_ok=True)
     for f in sys.argv[1:]:
         cv2.imwrite(REF + os.path.splitext(os.path.basename(f))[0] + '.webp', cv2.imread(f), [cv2.IMWRITE_WEBP_QUALITY, 95])
-    sheets, smoke = {}, {}
+    sheets, smoke, prints = {}, {}, {}
     for f in sorted(os.listdir(REF)):
         kind, name = f.rsplit('.', 1)[0].split('-', 1)
         if kind not in ('building', 'foe'):
@@ -230,15 +233,20 @@ def main():
             rgb, a, lum = matte(im, holes=name != 'nursery')
             if plain_(name) in LATER or name == 'bandstand-3':
                 a = scraps(im, a)
+            if name in ('hall', 'nursery'):
+                a = scraps(im, a, 150 if name == 'hall' else 190, 14, 0.2, 90)
             ys, xs = np.where(a > 0.5)
             wide, low = np.ptp(xs) + 1, ys.max()
             base = xs[ys > low - 0.3 * np.ptp(ys)]
             cx, cy = (base.min() + base.max()) / 2, low - foot * wide
-            px, x0, y0 = crop(shadowed(sunlit(rgb), a, lum))
+            widths = [SIZE * w for w in widths]
+            px, x0, y0 = crop(planted(name, np.dstack([sunlit(rgb), a * 255]).astype(np.float32), a))
             k = min(1, 150 * widths[-1] / wide)
             plain, first = plain_(name), int(name[-1]) if name[-2:] in ('-2', '-3') else 1
             ids = {f'{plain}-{n}' if name == 'hall' or n > 1 else name: wide * k / w for n, w in enumerate(widths, first)}
             sheets.setdefault('core' if first == 1 and plain not in LATER else 'town', []).append({'px': shrink(px, k), 'ids': ids, 'ax': (cx - x0) * k, 'ay': (cy - y0) * k})
+            for look, ppu in ids.items():
+                prints[look] = footprint(name, a, cx, cy, ppu / k, np.sin(0.5))
             if puff:
                 for look in ids:
                     smoke[look] = [round((puff[0][0] - cx) / wide, 3), round((cy - puff[0][1]) / wide, 3)]
@@ -279,6 +287,7 @@ def main():
             cv2.imwrite(f'{PAGES}renders-{sheet.replace('+', '-')}-{t}.webp', np.clip(page + 0.5, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
         places[sheet] = {i: [*it['at'], it['px'].shape[1], it['px'].shape[0], round(float(it['ax']), 1), round(float(it['ay']), 1), round(float(ppu), 2)] for it in items for i, ppu in it['ids'].items()}
         print(sheet, (w, h), os.path.getsize(f'{PAGES}renders-{sheet.replace('+', '-')}-day.webp') // 1024, 'KB')
+    write(prints)
     json.dump({'sheets': places, 'smoke': smoke}, open(PAGES + 'renders.json', 'w'), indent=1)
 
 
