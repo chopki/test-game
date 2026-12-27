@@ -181,7 +181,7 @@ function skillsTab(hud, w, h, pts) {
 }
 function gearTab(hud, w, h) {
   const it = wants(w, h), lack = it ? shortBy(w, h) : 0, G = SKY.gear, t = gearTimes(w, h), home = w.scene === 'home';
-  const has = (what) => { const n = h.gear[what]; return row({ pic: glyph(what === 'weapon' ? 'blade' : 'arms', 34), title: `<span style="color:${gearColour[n]}">${gearName(h.id, what, n).replace(/^./, (q) => q.toUpperCase())}</span>`, sub: n ? (what === 'weapon' ? `+${pct(G.weapon[n] * t)} might` : `${pct(G.armour[n] * t)} less harm, +${pct(G.health[n] * t)} health`) : 'What they came with', right: pips(n) }); };
+  const has = (what) => { const n = h.gear[what]; return row({ pic: glyph(what === 'weapon' ? { gwen: 'bow', amity: 'magic', merrick: 'magic', rowan: 'magic' }[h.id] ?? 'blade' : ['gwen', 'pip', 'amity', 'merrick', 'rowan'].includes(h.id) ? 'cloak' : 'arms', 34), title: `<span style="color:${gearColour[n]}">${gearName(h.id, what, n).replace(/^./, (q) => q.toUpperCase())}</span>`, sub: n ? (what === 'weapon' ? `+${pct(G.weapon[n] * t)} might` : `${pct(G.armour[n] * t)} less harm, +${pct(G.health[n] * t)} health`) : 'What they came with', right: pips(n) }); };
   const k = h.keepsake, spare = w.keepsakes;
   return `${has('weapon')}${has('armour')}
     ${it ? row({ pic: gold(30), title: `Saving for a ${gearName(h.id, it.what, it.grade)}`, below: bar(h.purse / it.cost), sub: it.can ? `${Math.floor(h.purse)} of ${it.cost}` : `${it.cost} gold, once your Smithy can make one`, right: it.can ? btn('chip', lack ? `Chip in ${COIN.gold}${lack}` : 'Tell them to', { id: h.id, cls: 'small', off: w.gold < lack || h.at !== 'home' }) : '', cls: 'card' }) : w.level('forge') ? '' : '<p class="sk-note">With a Smithy in town they’ll buy better, out of their wages.</p>'}
@@ -239,7 +239,7 @@ export function drawChart(hud, w, t) {
   for (const i of w.isles) spots.push({ id: i.id, at: i.def.at, pic: i.id, near: Boolean(w.sight(i.id)), won: i.state === 'home', name: i.state === 'home' ? i.def.mark.name : i.def.name });
   if (w.open('drift')) spots.push({ id: 'drift', at: [2.7 + 0.25 * sin(t * 0.3), -0.35 + 0.12 * cos(t * 0.4)], pic: 'drift', near: true, name: w.drift().def.name });
   const quiet = w.sight('way');
-  if (quiet) spots.push({ id: 'way', at: [-2.75 + 0.12 * cos(t * 0.35), -3.35 + 0.1 * sin(t * 0.45)], pic: `way-${quiet.way}`, near: true, name: quiet.def.name });
+  if (quiet) spots.push({ id: 'way', at: [0.15 + 0.12 * cos(t * 0.35), -3.3 + 0.1 * sin(t * 0.45)], pic: `way-${quiet.way}`, near: true, name: quiet.def.name });
   if (w.open('today')) spots.push({ id: 'today', at: [-2.8, -0.1 + 0.08 * sin(t * 0.5)], pic: 'today', near: true, name: 'Today’s Isle' });
   // the way there: a dotted line to each isle that's ours, and a bold one, with the ship on it, to the one you've picked
   const way = (s) => [[X(0), Y(0.2)], [X(s.at[0] * 0.15), Y(s.at[1] * 0.62)], [X(s.at[0]), Y(s.at[1] + 0.1)]], on = ([a, b, c2], q) => [0, 1].map((i) => a[i] * (1 - q) ** 2 + 2 * b[i] * q * (1 - q) + c2[i] * q * q);

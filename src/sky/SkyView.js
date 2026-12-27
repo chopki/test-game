@@ -251,7 +251,7 @@ export class SkyView {
     for (const t of w.traps) put(t.z - 0.8, () => { const [px, py] = this.toScreen(t.x, t.z, this.bob(0)); this.sprite(`trap-${t.kind}`, px, py, { alpha: t.used ? clamp(1 - t.t / 1.4, 0, 1) : 1 }); });
     // Boats moored off the west side: more of them the better known you are.
     if (w.phase === 'day' || w.phase === 'evening') {
-      if (w.merchant) put(5, () => { const [px, py] = this.toScreen(-4.6, 7.6, 0.9 + 0.12 * sin(this.t * 0.9)); this.merchantAt = [px, py]; this.sprite('merchant', px, py, { size: 0.86 }); });
+      if (w.merchant) put(5, () => { const [px, py] = this.toScreen(-6.2, 8.4, 0.9 + 0.12 * sin(this.t * 0.9)); this.merchantAt = [px, py]; this.sprite('merchant', px, py, { size: 0.86 }); });
       else this.merchantAt = null;
       const n = w.visitors.length ? w.famed ?? 0 : 0;
       if (n > 1) put(-9, () => { const [px, py] = this.toScreen(-8.6 + 0.4 * sin(this.t * 0.2), 9.6, 0.1 * sin(this.t * 0.8)); this.sprite(n > 3 ? 'barge' : 'guest', px, py, { size: 0.5 }); });

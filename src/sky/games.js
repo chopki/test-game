@@ -2,18 +2,23 @@
  * The mini games themselves (who hosts them and what they're worth is in src/sim/sky/games.js). Each takes a `stage` (below) and calls
  * `stage.end(score, extra)` once it's over: a score from 0 to 1, and a line about how it went. None takes more than a minute.
  */
+import { paint } from './art.js';
+
 const { sin, cos, PI, min, max, abs, hypot, floor, random } = Math;
 const TAU = PI * 2, INK = '#33200f';
 const clamp = (v, a, b) => min(b, max(a, v));
 const pick = (list) => list[floor(random() * list.length)];
 
 /** A canvas that fills its box, a finger on it, and a clock. */
+const picture = (id) => Object.assign(new Image(), { src: paint(id) });
 export class Stage {
   constructor(box, { art, sound, host, end }) {
     this.box = box;
     this.art = art;
     this.sound = sound;
     this.host = host;
+    this.pics = Object.fromEntries(['sky-night', 'cloud-1', 'cloud-1-night', 'wood', 'leather'].map((id) => [id, picture(id)]));
+    art.want('book');
     this.canvas = document.createElement('canvas');
     box.replaceChildren(this.canvas);
     this.g = this.canvas.getContext('2d');
@@ -73,32 +78,86 @@ export class Stage {
   }
 
   // ---- things to draw with
-  sky(a, b, stars = true) {
-    const { g, w, h } = this, s = g.createLinearGradient(0, 0, 0, h);
+  /** The painted evening sky, in the light of `a` (above) and `b` (below). */
+  sky(a, b, stars = true, tint = 0.5) {
+    const { g, w, h } = this, s = g.createLinearGradient(0, 0, 0, h), img = this.pics['sky-night'];
+    if (img.naturalWidth) { const k = max(w / img.naturalWidth, h / img.naturalHeight) * 1.06, x = (w - img.naturalWidth * k) * (0.5 + 0.4 * sin(this.t * 0.03)); g.drawImage(img, x, (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k); }
     s.addColorStop(0, a);
     s.addColorStop(1, b);
+    g.globalAlpha = img.naturalWidth ? tint : 1;
     g.fillStyle = s;
     g.fillRect(0, 0, w, h);
-    if (!stars) return;
-    g.fillStyle = '#fff3d6';
-    for (let i = 0; i < 40; i++) { g.globalAlpha = 0.35 + 0.35 * sin(this.t * (1 + (i % 5) * 0.3) + i); g.fillRect((((i * 7919) % 997) / 997) * w, (((i * 6151) % 991) / 991) * h * 0.7, 2, 2); }
+    if (stars) {
+      g.fillStyle = '#fff3d6';
+      for (let i = 0; i < 40; i++) { g.globalAlpha = 0.35 + 0.35 * sin(this.t * (1 + (i % 5) * 0.3) + i); g.fillRect((((i * 7919) % 997) / 997) * w, (((i * 6151) % 991) / 991) * h * 0.7, 2, 2); }
+    }
     g.globalAlpha = 1;
   }
 
-  cloud(x, y, s, c = '#fdf8ee', edge = null) {
-    const { g } = this;
-    const all = (grow, fill) => { g.fillStyle = fill; g.beginPath(); for (const [a, b, r] of [[0, 0, 0.6], [0.6, 0.1, 0.45], [-0.62, 0.12, 0.46], [0.25, -0.28, 0.42], [-0.3, -0.2, 0.4], [1.05, 0.22, 0.28], [-1.05, 0.24, 0.28]]) { g.moveTo(x + a * s + r * s + grow, y + b * s); g.arc(x + a * s, y + b * s, r * s + grow, 0, TAU); } g.fill(); };
-    if (edge) all(2.5, edge);
-    all(0, c);
+  /** Inside the tavern, by firelight: the room with its floor at `y`, dim enough to see a game in front of. */
+  room(y, dim = 0.35) {
+    const { g, w, h } = this;
+    g.fillStyle = '#2c1a10';
+    g.fillRect(0, 0, w, h);
+    this.art.want('bar');
+    if (this.art.has('bar-room')) {
+      const [page, sx, sy, sw, sh] = this.art.sprites['bar-room'], k = max((y * 1.12) / sh, (w * 1.15) / sw);
+      g.drawImage(this.art.day[page], sx, sy, sw, sh, w / 2 - sw * k * 0.47, y - sh * k * 0.93, sw * k, sh * k);
+    }
+    g.fillStyle = `rgba(35,16,20,${dim + 0.03 * sin(this.t * 7) * sin(this.t * 3.1)})`;
+    g.fillRect(0, 0, w, h);
   }
 
+  /** A table top right across, `y` down and `deep` from back to front. */
+  table(y, deep) {
+    const { g, w } = this, img = this.pics.wood;
+    if (img.naturalWidth) for (let x = 0; x < w; x += 512) g.drawImage(img, 0, 0, 512, 256, x, y, 512, deep);
+    else (g.fillStyle = '#8c5a30'), g.fillRect(0, y, w, deep);
+    const s = g.createLinearGradient(0, y, 0, y + deep);
+    s.addColorStop(0, 'rgba(255,220,160,.42)');
+    s.addColorStop(0.08, 'rgba(255,220,160,.1)');
+    s.addColorStop(0.8, 'rgba(40,18,8,.1)');
+    s.addColorStop(1, 'rgba(30,12,5,.65)');
+    g.fillStyle = s;
+    g.fillRect(0, y, w, deep);
+  }
+
+  /** A painted cloud, `s` big: `night` for a dark one. */
+  cloud(x, y, s, alpha = 1, night = false) {
+    const { g } = this, img = this.pics[night ? 'cloud-1-night' : 'cloud-1'];
+    if (!img.naturalWidth) return;
+    const w = s * 3.4, h = (w * img.naturalHeight) / img.naturalWidth;
+    g.globalAlpha = alpha;
+    g.drawImage(img, x - w / 2, y - h * 0.55, w, h);
+    g.globalAlpha = 1;
+  }
+
+  /** A shape, rounded like clay: light along the top left of it, and shadow along the bottom right. */
   shape(path, fill, line = 2.5) {
-    const { g } = this;
+    const { g, d } = this;
     g.beginPath();
     path(g);
     g.fillStyle = fill;
     g.fill();
-    if (line) (g.lineWidth = line), (g.lineJoin = 'round'), (g.strokeStyle = INK), g.stroke();
+    if (!line) return;
+    g.save();
+    g.clip();
+    g.lineJoin = 'round';
+    g.lineWidth = 2;
+    g.strokeStyle = fill;
+    for (const [c, k] of [['rgba(40,16,8,.75)', -1], ['rgba(255,248,225,.8)', 1]]) {
+      Object.assign(g, { shadowColor: c, shadowBlur: line * 3.2 * d, shadowOffsetX: k * line * 1.1 * d, shadowOffsetY: k * line * 1.5 * d });
+      g.beginPath();
+      path(g);
+      g.stroke();
+    }
+    g.restore();
+    g.beginPath();
+    path(g);
+    g.lineJoin = 'round';
+    g.lineWidth = 1.1;
+    g.strokeStyle = 'rgba(38,18,8,.6)';
+    g.stroke();
   }
 
   text(t, x, y, size, c = '#fff2d6', align = 'center', edge = true) {
@@ -133,10 +192,10 @@ export class Stage {
 /** Hold to reel, let go before the line snaps. Three bites. */
 function fishing(s) {
   let fish = null, caught = 0, bites = 0, wait = 1, line = 0, say = 'Hold to reel in', big = 0;
-  const KINDS = [['A cloud-trout', '#6fd0ea', 1], ['A moonfish', '#f7d98a', 1.35], ['Something with LEGS', '#c58bff', 1.7]];
+  const KINDS = [['A cloud-trout', '#6fd0ea', 1], ['A moonfish', '#f7d98a', 1.35], ['Something with LEGS', '#c58bff', 1.7, 'play-turtle']];
   s.frame = (g, dt) => {
     const { w, h } = s, top = h * 0.4, tip = [w * 0.42, h * 0.2];
-    s.sky('#242050', '#8a5a78');
+    s.sky('#242050', '#8a5a78', true, 0.25);
     if (!fish && bites < 3 && (wait -= dt) <= 0) (fish = { kind: KINDS[bites], far: 0.62, pull: 0, x: w * 0.62, tug: 1 }), bites++, (line = 0.2), (say = 'A bite!'), s.sound.hear('bell');
     if (fish) {
       const f = fish, hold = s.at.down;
@@ -162,16 +221,18 @@ function fishing(s) {
       g.save();
       g.translate(fish.x, fy);
       g.rotate(-0.9 + wag * 0.4);
+      if (fish.kind[3]) s.sprite(fish.kind[3], 0, 0, z * 3.4, { rot: 0.9 }); else {
       s.shape((q) => { q.moveTo(-z * 0.9, 0); q.lineTo(-z * 1.7, -z * 0.6 + wag * 12); q.lineTo(-z * 1.7, z * 0.6 + wag * 12); q.closePath(); }, fish.kind[1]);
       s.shape((q) => q.ellipse(0, 0, z * 1.15, z * 0.62, 0, 0, TAU), fish.kind[1]);
       g.fillStyle = INK;
       g.beginPath();
       g.arc(z * 0.62, -z * 0.12, z * 0.12, 0, TAU);
       g.fill();
+      }
       g.restore();
     }
-    for (let i = 0; i < 7; i++) s.cloud(((i * 0.19 * w + s.t * 9) % (w * 1.4)) - w * 0.2, top + 16 + (i % 3) * 14, 58, `rgba(233,216,236,${0.55 + 0.1 * (i % 3)})`);
-    for (let i = 0; i < 5; i++) s.cloud(((i * 0.31 * w + s.t * 14) % (w * 1.4)) - w * 0.2, h * 0.93 + (i % 2) * 18, 84, '#d9c2dc');
+    for (let i = 0; i < 7; i++) s.cloud(((i * 0.19 * w + s.t * 9) % (w * 1.6)) - w * 0.3, top + 20 + (i % 3) * 16, 62, 0.8, true);
+    for (let i = 0; i < 5; i++) s.cloud(((i * 0.31 * w + s.t * 14) % (w * 1.7)) - w * 0.35, h * 0.93 + (i % 2) * 18, 110, 1, true);
     s.shape((q) => q.rect(-10, h * 0.33, w * 0.36, 13), '#a9723f');
     s.shape((q) => q.rect(w * 0.25, h * 0.33, 12, h * 0.12), '#7d4e29');
     s.sprite(`big-${s.host}`, w * 0.15, h * 0.335, h * 0.22);
@@ -208,10 +269,9 @@ function cups(s) {
   };
   s.frame = (g, dt) => {
     const { w, h } = s;
-    s.sky('#2b2450', '#6b4460');
-    s.sprite(`big-${s.host}`, w * 0.5, h * 0.44, h * 0.27);
-    s.shape((q) => q.roundRect(-20, h * 0.6, w + 40, h * 0.14, 8), '#a06b3c');
-    s.shape((q) => q.roundRect(-20, h * 0.595, w + 40, 16, 6), '#c98f56');
+    s.room(h * 0.62, 0.4);
+    s.sprite(`big-${s.host}`, w * 0.5, h * 0.6, h * 0.36);
+    s.table(h * 0.53, h * 0.5);
     if (state === 'show' && (wait -= dt) <= 0) { state = 'mix'; say = 'Round and round…'; moves = Array.from({ length: 3 + round * 2 }, () => { const a = floor(random() * 3); return [a, (a + 1 + floor(random() * 2)) % 3]; }); go = 0; }
     const speed = 1.5 + round * 0.65;
     if (state === 'mix') {
@@ -233,10 +293,14 @@ function cups(s) {
       let x = X(spots[c]), y = Y();
       if (state === 'mix') { const [a, b] = moves[0], e = go * go * (3 - 2 * go); if (spots[c] === a) (x = X(a) + (X(b) - X(a)) * e), (y -= sin(go * PI) * 24); if (spots[c] === b) (x = X(b) + (X(a) - X(b)) * e), (y += sin(go * PI) * 24); }
       const up = (state === 'show' && c === coin) || (state === 'reveal' && (c === chosen || wait < 0.5)) || state === 'ask' ? min(1, state === 'show' ? min(1, (1.1 - wait) * 3) * min(1, wait * 4) : 1) : 0;
-      if (c === coin && up > 0.05) s.shape((q) => q.ellipse(x, y + 32, 17, 9, 0, 0, TAU), '#f0bf4a');
+      
       y -= up * 62;
-      s.shape((q) => { q.moveTo(x - 38, y + 42); q.lineTo(x - 27, y - 40); q.quadraticCurveTo(x, y - 50, x + 27, y - 40); q.lineTo(x + 38, y + 42); q.quadraticCurveTo(x, y + 52, x - 38, y + 42); }, ['#c04a39', '#3f8f8c', '#7d62a8'][c]);
-      s.shape((q) => { q.moveTo(x - 33, y + 6); q.quadraticCurveTo(x, y + 15, x + 33, y + 6); q.lineTo(x + 35, y + 18); q.quadraticCurveTo(x, y + 27, x - 35, y + 18); q.closePath(); }, '#f0bf4a', 1.5);
+      g.fillStyle = `rgba(30,12,5,${0.45 - 0.25 * up})`;
+      g.beginPath();
+      g.ellipse(x + 4, Y() + 42, 40, 11, 0, 0, TAU);
+      g.fill();
+      if (c === coin && up > 0.05) s.shape((q) => q.ellipse(x, Y() + 34, 18, 10, 0, 0, TAU), '#f0bf4a');
+      s.sprite('play-cup', x, y - 2, 108);
     }
     s.text(say, w / 2, 40, 24);
     buttons = [];
@@ -266,12 +330,16 @@ function targets(s) {
   const aim = () => { const v = 1.25 + shot * 0.2, a = s.t * v; return [1.15 * sin(a * 1.9), 0.85 * sin(a * 1.27 + 1)]; };
   s.frame = (g, dt) => {
     const { w, h } = s, r = min(w * 0.33, h * 0.24), swing = shot > 3 ? sin(s.t * (0.7 + shot * 0.1)) * w * 0.12 : 0, cx = w / 2 + swing, cy = h * 0.44;
-    s.sky('#24305a', '#8a6a78');
-    s.shape((q) => q.ellipse(w / 2, h * 1.02, w * 0.9, h * 0.26, 0, 0, TAU), '#4f6a35', 0);
-    g.strokeStyle = '#6f5a3a';
-    g.lineWidth = 4;
-    for (const q of [-1, 1]) { g.beginPath(); g.moveTo(w / 2 + q * r * 0.5, -10); g.lineTo(cx + q * r * 0.6, cy - r * 0.8); g.stroke(); }
-    for (const [k, c] of [[1, '#f4ecda'], [0.78, '#c04a39'], [0.55, '#f4ecda'], [0.3, '#c04a39'], [0.12, '#f0bf4a']]) s.shape((q) => q.arc(cx, cy, r * k, 0, TAU), c, 2);
+    s.sky('#24305a', '#8a6a78', true, 0.3);
+    s.shape((q) => q.ellipse(w / 2, h * 1.02, w * 0.9, h * 0.26, 0, 0, TAU), '#55703a', 7);
+    g.lineCap = 'round';
+    for (const [c, wide] of [['#5e4022', 7], ['#cfa873', 4]]) for (const q of [-1, 1]) { g.strokeStyle = c; g.lineWidth = wide; g.beginPath(); g.moveTo(w / 2 + q * r * 0.5, -10); g.lineTo(cx + q * r * 0.6, cy - r * 0.8); g.stroke(); }
+    // Straw, bound with rope, and painted rings.
+    s.shape((q) => q.arc(cx, cy, r * 1.13, 0, TAU), '#c79a5c', 6);
+    g.strokeStyle = 'rgba(92,58,24,.55)';
+    g.lineWidth = 2;
+    for (let i = 0; i < 44; i++) { const a = (i / 44) * TAU; g.beginPath(); g.moveTo(cx + cos(a) * r * 1.02, cy + sin(a) * r * 1.02); g.lineTo(cx + cos(a + 0.13) * r * 1.12, cy + sin(a + 0.13) * r * 1.12); g.stroke(); }
+    for (const [k, c] of [[1, '#efe3c6'], [0.78, '#3f78a4'], [0.55, '#efe3c6'], [0.3, '#c04a39'], [0.12, '#f0bf4a']]) s.shape((q) => q.arc(cx, cy, r * k, 0, TAU), c, 3);
     if (stuck && wait > 0) { const [x, y] = [cx + stuck[0] * r, cy + stuck[1] * r]; g.strokeStyle = '#6f4726'; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 34, y + 26); g.stroke(); s.shape((q) => { q.moveTo(x + 30, y + 14); q.lineTo(x + 48, y + 28); q.lineTo(x + 28, y + 34); q.closePath(); }, '#f0657a'); }
     s.sprite(`big-${s.host}`, w * 0.17, h * 0.96, h * 0.25);
     if ((wait -= dt) <= 0 && shot >= 8) return s.end(points / 62, { line: points > 62 ? `${points}. She had 62. She wants to go again. Now.` : points > 40 ? `${points}. “Not bad,” says Gwen, which is the most she’s ever said.` : `${points}. “It’s all in the breathing,” she says, kindly, for her.` });
@@ -282,25 +350,18 @@ function targets(s) {
   };
 }
 
-const THINGS = {
-  carrot: (s, z) => { s.shape((q) => { q.moveTo(-z * 0.35, -z * 0.5); q.lineTo(z * 0.35, -z * 0.5); q.lineTo(0, z); q.closePath(); }, '#e8833a'); s.shape((q) => { q.moveTo(-z * 0.2, -z * 0.5); q.lineTo(-z * 0.35, -z * 1.05); q.lineTo(0, -z * 0.65); q.lineTo(z * 0.35, -z * 1.05); q.lineTo(z * 0.2, -z * 0.5); q.closePath(); }, '#7fb14a'); },
-  turnip: (s, z) => { s.shape((q) => { q.arc(0, 0, z * 0.68, 0, TAU); }, '#f4e6f0'); s.shape((q) => q.arc(0, 0, z * 0.68, PI, TAU), '#b56a9a'); s.shape((q) => { q.moveTo(0, -z * 0.6); q.lineTo(-z * 0.4, -z * 1.15); q.lineTo(z * 0.4, -z * 1.15); q.closePath(); }, '#7fb14a'); },
-  onion: (s, z) => { s.shape((q) => { q.moveTo(0, -z); q.quadraticCurveTo(z * 0.9, -z * 0.2, z * 0.55, z * 0.55); q.quadraticCurveTo(0, z * 0.95, -z * 0.55, z * 0.55); q.quadraticCurveTo(-z * 0.9, -z * 0.2, 0, -z); }, '#d9a24a'); },
-  shroom: (s, z) => { s.shape((q) => q.rect(-z * 0.22, 0, z * 0.44, z * 0.8), '#f4ead2'); s.shape((q) => { q.arc(0, 0, z * 0.8, PI, TAU); q.closePath(); }, '#c04a39'); },
-  boot: (s, z) => s.shape((q) => { q.moveTo(-z * 0.5, -z); q.lineTo(z * 0.1, -z); q.lineTo(z * 0.15, z * 0.1); q.lineTo(z * 0.9, z * 0.35); q.lineTo(z * 0.9, z * 0.75); q.lineTo(-z * 0.5, z * 0.75); q.closePath(); }, '#5a3b23'),
-  sock: (s, z) => s.shape((q) => { q.moveTo(-z * 0.4, -z); q.lineTo(z * 0.2, -z); q.lineTo(z * 0.2, z * 0.1); q.quadraticCurveTo(z, z * 0.4, z * 0.6, z * 0.8); q.lineTo(-z * 0.1, z * 0.7); q.quadraticCurveTo(-z * 0.5, z * 0.4, -z * 0.4, -z); }, '#7d62a8'),
-};
+/** What falls: painted things, each this many times the size of the rest. */
+const THINGS = { cheese: 1, bread: 1.1, apples: 1, honey: 0.9, boots: 1.05, helmet: 1.05 };
 /** Catch what goes in a stew. Not the boots. */
 function pot(s) {
   const falling = [], pops = [];
   let left = 28, next = 0.4, good = 0, bad = 0, x = s.w / 2;
   s.frame = (g, dt) => {
     const { w, h } = s;
-    s.sky('#5a3a2a', '#c98a4a', false);
-    for (let i = 0; i < 6; i++) s.shape((q) => q.rect(-10, h * 0.1 + i * h * 0.12, w + 20, 5), '#4a2f1e', 0);
+    s.room(h * 0.97, 0.42);
     left -= dt;
     x += (clamp(s.at.x, 50, w - 50) - x) * min(1, dt * 14);
-    if ((next -= dt) <= 0 && left > 1) { next = max(0.3, 0.75 - (28 - left) * 0.018); const nasty = random() < 0.3; falling.push({ kind: nasty ? pick(['boot', 'sock']) : pick(['carrot', 'turnip', 'onion', 'shroom']), nasty, x: 40 + random() * (w - 80), y: -30, v: h * (0.3 + random() * 0.18 + (28 - left) * 0.006), r: random() * 6, vr: random() * 4 - 2 }); }
+    if ((next -= dt) <= 0 && left > 1) { next = max(0.3, 0.75 - (28 - left) * 0.018); const nasty = random() < 0.3; falling.push({ kind: nasty ? pick(['boots', 'helmet']) : pick(['cheese', 'bread', 'apples', 'honey']), nasty, x: 40 + random() * (w - 80), y: -30, v: h * (0.3 + random() * 0.18 + (28 - left) * 0.006), r: random() * 6, vr: random() * 4 - 2 }); }
     s.sprite(`big-${s.host}`, w * 0.14, h * 0.34, h * 0.22);
     for (const f of falling) {
       f.y += f.v * dt;
@@ -308,16 +369,14 @@ function pot(s) {
       g.save();
       g.translate(f.x, f.y);
       g.rotate(f.r);
-      THINGS[f.kind](s, 20);
+      s.sprite(`play-${f.kind}`, 0, 0, 52 * THINGS[f.kind]);
       g.restore();
       if (f.y > h * 0.8 && f.y < h * 0.87 && abs(f.x - x) < 52) { f.gone = true; f.nasty ? bad++ : good++; pops.push({ t: 0, x, text: f.nasty ? 'Eugh!' : pick(['Yum', 'Plop', 'In it goes', 'Lovely']), c: f.nasty ? '#ff8a6a' : '#d8ffb8' }); s.sound.hear(f.nasty ? 'no' : 'splash'); }
       if (f.y > h + 40) f.gone = true;
     }
     for (let i = falling.length; i--; ) if (falling[i].gone) falling.splice(i, 1);
     const py = h * 0.87;
-    s.shape((q) => { q.moveTo(x - 60, py - 34); q.quadraticCurveTo(x - 66, py + 48, x, py + 50); q.quadraticCurveTo(x + 66, py + 48, x + 60, py - 34); q.closePath(); }, '#4a4f5c', 3.5);
-    s.shape((q) => q.ellipse(x, py - 34, 64, 13, 0, 0, TAU), '#5d6472', 3.5);
-    s.shape((q) => q.ellipse(x, py - 33, 52, 8, 0, 0, TAU), '#d9803a', 2);
+    s.sprite('play-pot', x, py - 2, 178);
     for (const p of pops) (p.t += dt), (g.globalAlpha = clamp(1 - p.t, 0, 1)), s.text(p.text, p.x, py - 60 - p.t * 40, 19, p.c);
     g.globalAlpha = 1;
     s.bar(24, 18, w - 48, 16, left / 28, '#f0b52f');
@@ -354,8 +413,11 @@ function bubbles(s) {
     }
     if (state === 'well' && wait <= 0) { if (list.length >= 8) return s.end(1, { line: 'Eight! He’s written it down, and lost the paper.' }); more(); }
     if (state === 'over' && wait <= 0) return s.end((best - 2) / 6, { line: best > 5 ? 'It exploded beautifully.' : best > 3 ? 'It exploded a bit. He says that’s how you know it’s ready.' : 'It exploded early. So did his hat.' });
-    s.shape((q) => { q.moveTo(w / 2 - 120, h * 0.76); q.quadraticCurveTo(w / 2 - 130, h * 0.97, w / 2, h * 0.98); q.quadraticCurveTo(w / 2 + 130, h * 0.97, w / 2 + 120, h * 0.76); q.closePath(); }, '#4a4f5c', 4);
-    s.shape((q) => q.ellipse(w / 2, h * 0.76, 126, 22, 0, 0, TAU), '#8dff7a', 4);
+    s.sprite('play-pot', w / 2, h * 0.86, 330);
+    g.fillStyle = `rgba(120,255,110,${0.4 + 0.12 * sin(s.t * 3)})`;
+    g.beginPath();
+    g.ellipse(w / 2 - 2, h * 0.86 - 70, 82, 15, 0, 0, TAU);
+    g.fill();
     s.sprite(`big-${s.host}`, w * 0.14, h * 0.99, h * 0.23);
     for (let i = 0; i < 5; i++) {
       const [x, y0] = spot(i), y = y0 + 5 * sin(s.t * 2 + i), on = lit === i && litT > 0;
@@ -383,18 +445,24 @@ function wrestle(s) {
   };
   s.frame = (g, dt) => {
     const { w, h } = s;
-    s.sky('#4a2f2a', '#a86a3a', false);
+    s.room(h * 0.66, 0.38);
     left -= dt;
     arm -= dt * 0.03;
     flash -= Math.sign(flash) * min(abs(flash), dt);
     if (arm >= 1) return s.end(1, { line: 'You WON! He’s lifted you up. He’s crying. He’s introduced you to everybody as his cousin.' });
     if (arm <= 0 || left <= 0) return s.end(clamp(arm, 0, 0.85), { line: arm > 0.6 ? 'A draw! He says that a draw’s what he got with the winter.' : 'He won, and then he hugged you. The hug was worse.' });
     s.sprite('big-bjorn', w * 0.72, h * 0.62, h * 0.42, { flip: true, rot: 0.05 * sin(s.t * 9) });
-    s.shape((q) => q.roundRect(-20, h * 0.6, w + 40, h * 0.08, 8), '#8c5a30');
+    s.table(h * 0.6, h * 0.42);
+    s.sprite('play-mug', w * 0.12, h * 0.63, h * 0.11);
     // two arms over the table
     const a = (0.5 - arm) * 2.1, [bx, by] = [w * 0.46, h * 0.6], [hx, hy] = [bx + sin(a) * 120, by - cos(a) * 120];
-    for (const [x0, c] of [[bx - 70, '#c98a35'], [bx + 78, '#e7b48c']]) { g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 42; g.beginPath(); g.moveTo(x0, by); g.lineTo(hx, hy); g.stroke(); g.strokeStyle = c; g.lineWidth = 36; g.stroke(); }
-    s.shape((q) => q.arc(hx, hy, 32, 0, TAU), flash > 0 ? '#ffe08a' : flash < 0 ? '#e0745a' : '#f2c6a0', 3);
+    for (const [x0, c, cuff] of [[bx - 70, '#eab88f', '#5b7f3a'], [bx + 78, '#e7b48c', '#7a4a2c']]) {
+      const n = hypot(hx - x0, hy - by) || 1, ux = (hx - x0) / n, uy = (hy - by) / n, limb = (from, to, a2, b2) => (q) => { const p = (t, k) => [x0 + ux * t - uy * k, by + uy * t + ux * k]; q.moveTo(...p(from, -a2)); q.lineTo(...p(to, -b2)); q.lineTo(...p(to, b2)); q.lineTo(...p(from, a2)); q.closePath(); };
+      s.shape(limb(-6, n, 23, 16), c, 4);
+      s.shape(limb(-14, n * 0.36, 28, 25), cuff, 4);
+    }
+    s.shape((q) => q.roundRect(hx - 29, hy - 27, 58, 52, 22), flash > 0 ? '#ffe08a' : flash < 0 ? '#e0745a' : '#eebf97', 5);
+    for (let k = -1; k < 2; k++) s.shape((q) => q.roundRect(hx - 8 + k * 15 - 5, hy - 29, 13, 28, 6), flash > 0 ? '#ffe08a' : flash < 0 ? '#e0745a' : '#f4cba6', 2.5);
     const X = 30, W2 = w - 60, Y = h * 0.8;
     s.shape((q) => q.roundRect(X, Y, W2, 34, 12), '#4a3220', 3);
     s.shape((q) => q.roundRect(X + (mid - wide()) * W2, Y + 3, wide() * 2 * W2, 28, 8), '#f0b52f', 1.5);
@@ -450,7 +518,7 @@ function storm(s) {
   let left = 26, next = 0.6, x = s.w / 2, hits = 0, got = 0, hurt = 0, star = 2;
   s.frame = (g, dt) => {
     const { w, h } = s, sy = h * 0.8;
-    s.sky(hurt > 0 ? '#c8c4e8' : '#2f3a5a', '#6a7488', false);
+    s.sky(hurt > 0 ? '#c8c4e8' : '#1f2a4a', '#4a5470', false, 0.62);
     left -= dt;
     hurt -= dt;
     const was = x;
@@ -463,7 +531,7 @@ function storm(s) {
     for (const q of stars) { q.y += q.v * dt; s.shape((p) => { for (let i = 0; i < 10; i++) { const a = -PI / 2 + (i * PI) / 5 + s.t, r = i % 2 ? 7 : 15; p[i ? 'lineTo' : 'moveTo'](q.x + cos(a) * r, q.y + sin(a) * r); } p.closePath(); }, '#ffe27a'); if (hypot(q.x - x, q.y - sy) < 44) (q.gone = true), got++, s.sound.hear('coin'); }
     for (const c of clouds) {
       c.y += c.v * dt;
-      s.cloud(c.x + 16 * sin(s.t * 1.4 + c.sway), c.y, c.z, '#4a4f6b', '#2b2e44');
+      s.cloud(c.x + 16 * sin(s.t * 1.4 + c.sway), c.y, c.z * 1.25, 1, true);
       if (!c.hit && abs(c.y - sy) < c.z * 0.55 && abs(c.x + 16 * sin(s.t * 1.4 + c.sway) - x) < c.z * 0.85 + 16) (c.hit = true), hits++, (hurt = 0.35), s.sound.hear('boom');
     }
     for (const a of [clouds, stars]) for (let i = a.length; i--; ) if (a[i].gone || a[i].y > h + 90) a.splice(i, 1);

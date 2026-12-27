@@ -326,6 +326,9 @@ in `src/sim/realm/` so it can be spun out into a game of its own.
 - [x] Saving, errands, letters, and shops that sell while you're away
 - [x] Sound (made in the browser)
 - [x] Decide whether it takes Realm's place: it leads the menu, and Realm stays below it
+- [x] Eleven quiet isles to gather on, with six wild creatures and five regular visitors to meet
+- [x] Seven later buildings, goblin watchtowers, lamps and other things about town
+- [x] Painted ships, bridges, tavern and evening games
 - [ ] Tune it with real players: how long a day feels, how hard the last isles are
 - [ ] Painted portraits for Vexa and Nib (Nib uses his model)
 - [ ] Autumn and winter decorations for the shops

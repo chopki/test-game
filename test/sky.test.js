@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/sim/config.js';
-import { canSave, comeBack, errandGives, errandsOut, fromSave, sendOnErrand, toSave } from '../src/sim/sky/away.js';
+import { canSave, comeBack, errandGives, errandTime, errandsOut, fromSave, sendOnErrand, toSave } from '../src/sim/sky/away.js';
 import { BANTER, CAST, FIRESIDE, HERO_IDS } from '../src/sim/sky/cast.js';
 import { DEEDS, claim, toClaim } from '../src/sim/sky/deeds.js';
 import { optionsFor } from '../src/sim/sky/events.js';
@@ -15,8 +15,11 @@ import { SkyWorld } from '../src/sim/sky/SkyWorld.js';
 import { armour, blow, maxHp } from '../src/sim/sky/stats.js';
 import { STEPS } from '../src/sim/sky/story.js';
 import { STOPS, tourWorld } from '../src/sim/sky/tour.js';
-import { CAPTAINS, CHOICES, FRIENDS, LETTERS, TREASURES } from '../src/sim/sky/tales.js';
-import { PARTS, SHOPS, canFill, chipIn, collectAll, fillOrder, improve, inTills, mind, renown, rivalCalls, rivalDone, specialise, takeOrders, tier, tradeFor, wants } from '../src/sim/sky/town.js';
+import { CAPTAINS, CHOICES, FRIENDS, LETTERS, TREASURES, VISITORS } from '../src/sim/sky/tales.js';
+import { PARTS, SHOPS, canFill, chipIn, collectAll, callers, fillOrder, improve, inTills, mind, priceOf, renown, tillMost, rivalCalls, rivalDone, specialise, takeOrders, tier, tradeFor, wants } from '../src/sim/sky/town.js';
+import { WAY_IDS, stranger, waysideToday } from '../src/sim/sky/wayside.js';
+import { WAYS } from '../src/sim/sky/ways.js';
+import { BESIDE, BOARD, DECOR } from '../src/sky/decor.js';
 
 const run = (w, seconds, until = () => false) => {
   for (let i = 0; i < seconds * 30 && !until(); i++) w.update(1 / 30);
@@ -644,6 +647,133 @@ describe('Sky Isles: while you’re away', () => {
   });
 });
 
+/** Out to a quiet isle and back; `on` once they've landed. */
+function quiet(w, way, on = () => {}) {
+  for (const id of WAY_IDS) if (id !== way) w.ways[id] ??= 1;
+  expect(waysideToday(w)?.way).toBe(way);
+  expect(w.chooseIsle('way')).toBe(true);
+  expect(w.sail()).toBe(true);
+  run(w, 90, () => w.ship.state === 'landed');
+  expect(w.exp.quiet).toBe(true);
+  on(w);
+  run(w, 150, () => w.exp.won);
+  expect(w.exp.won).toBe(true);
+  w.recall();
+  run(w, 120, () => w.ship.state === 'berth');
+}
+
+describe('Sky Isles: quiet isles', () => {
+  it('each has three things to gather, somewhere to stand, and somebody who lives there', () => {
+    for (const id of WAY_IDS) {
+      const d = SKY.wayside.list[id];
+      expect(d.has.every((k) => SKY.wayside.finds[k]), id).toBe(true);
+      expect(WAYS[id].spots.length, id).toBe(d.has.length);
+      for (const [x, z] of WAYS[id].spots) expect(Math.hypot(x, z) < SKY.wayside.room, id).toBe(true);
+      expect(d.pet ? Boolean(SKY.pets[d.pet]?.wild) : Boolean(VISITORS[d.who]?.meet && SKY.visitors[d.who]), id).toBe(true);
+    }
+    // Every wild creature lives somewhere, and only there.
+    expect(Object.keys(SKY.pets).filter((p) => SKY.pets[p].wild).sort()).toEqual(WAY_IDS.map((id) => SKY.wayside.list[id].pet).filter(Boolean).sort());
+  });
+  it('every one can be called at: all gathered, nobody fought, and the day moves on to another', () => {
+    const w = world({ step: STEPS.length, heroes: ['gwen', 'pip'] });
+    for (const id of WAY_IDS) {
+      const before = w.stats.trips;
+      w.tripsLeft = 3;
+      quiet(w, id);
+      expect(w.stats.slain).toBe(0);
+      expect(w.stats.trips).toBe(before + 1);
+      expect(stranger(w, id), id).toBe(false);
+      expect(waysideToday(w)).toBe(null); // (one a day)
+      w.wayDay = 0;
+      for (const k of WAY_IDS) if (w.ways[k] === 1 && k !== id && stranger(w, k)) delete w.ways[k];
+    }
+    expect(w.regulars).toHaveLength(5);
+    expect(callers(w).includes('lad')).toBe(true);
+    expect(w.eggs).toBe(0);
+  });
+  it('goes round in the order it is told, and brings home what was there', () => {
+    const w = world({ step: STEPS.length, heroes: ['gwen'] }), had = { ...w.mats }, order = [];
+    w.events.on('gathered', ({ spot }) => order.push(spot.i));
+    quiet(w, 'orchard', () => expect(w.gather(2)).toBe(true));
+    expect(order[0]).toBe(2);
+    expect(order).toHaveLength(3);
+    expect(w.mats.timber).toBe(had.timber + 2 * SKY.wayside.finds.timber.timber);
+    expect(w.pets).toEqual(['squirrel']);
+    expect(w.heroes.some((h) => h.pet === 'squirrel')).toBe(true);
+    expect(w.ship.dest).toBe(null);
+    expect(w.isles.every((i) => i.state === 'wild')).toBe(true); // (it isn't towed home)
+  });
+  it('can be left early; wild creatures never come out of eggs', () => {
+    const w = world({ step: STEPS.length, heroes: ['gwen'] });
+    w.chooseIsle('way');
+    w.sail();
+    run(w, 90, () => w.ship.state === 'landed');
+    w.recall();
+    run(w, 120, () => w.ship.state === 'berth');
+    expect(w.pets).toEqual([]);
+    expect(Object.keys(w.ways)).toEqual([]);
+    expect(w.petsLeft().some((p) => SKY.pets[p].wild)).toBe(false);
+  });
+  it('is remembered by a save', () => {
+    const w = world({ step: STEPS.length, heroes: ['gwen'] });
+    quiet(w, 'outpost');
+    const v = new SkyWorld({ seed: 9, clock: w.clock, first: 'osric' });
+    expect(fromSave(v, JSON.parse(JSON.stringify(toSave(w))))).toBe(true);
+    expect(v.regulars).toEqual(['guard']);
+    expect(v.ways.outpost).toBe(1);
+    expect(waysideToday(v)).toBe(null);
+  });
+});
+
+describe('Sky Isles: the seven later buildings', () => {
+  const town = (...types) => {
+    const w = world({ step: STEPS.length, heroes: ['gwen'] });
+    w.hall.level = 3;
+    types.forEach((t, i) => expect(w.build(t, i + 1), t).toBe(true));
+    return w;
+  };
+  const morning = (w) => { let news; w.events.on('morning', (n) => (news = n)); w.nextRaid = Infinity; w.tripsToday = w.tripsMost; w.callItADay(); w.nextDay(); return news; };
+  it('bring timber, rent and tonic in the morning', () => {
+    const w = town('carpenter', 'mill', 'herbalist'), plain = world({ step: STEPS.length, heroes: ['gwen'] });
+    plain.hall.level = 3;
+    const news = morning(w);
+    expect(news.timber).toBe(SKY.buildings.carpenter.grow.timber[0]);
+    expect(news.rent - morning(plain).rent).toBe(SKY.buildings.mill.grow.rent[0]);
+    expect(w.potions.mend).toBe(1);
+    for (let i = 0; i < 9; i++) morning(w);
+    expect(w.potions.mend).toBe(w.potionsMost); // (and no more than can be carried)
+  });
+  it('make meals last, tills deeper, prices better and errands shorter', () => {
+    const w = town('kitchen'), b = w.building('kitchen')[0], till = tillMost(w, b), price = priceOf(w, b), minutes = errandTime(w, 'map');
+    w.cook('stew');
+    const trips = w.meal.trips;
+    for (const [i, t] of ['bakery', 'potter', 'clock'].entries()) expect(w.build(t, i + 2)).toBe(true);
+    w.cook('stew');
+    expect(w.meal.trips).toBe(trips + 1);
+    expect(tillMost(w, b)).toBeGreaterThan(till);
+    expect(priceOf(w, b)).toBeGreaterThan(price);
+    expect(errandTime(w, 'map')).toBe(Math.round(minutes * 0.9));
+    sendOnErrand(w, 'gwen', 'map');
+    expect((w.hero('gwen').errand.ends - w.clock()) / 60000).toBe(errandTime(w, 'map'));
+  });
+  it('the nets catch something now and then', () => {
+    const w = town('fishery');
+    let caught = 0;
+    for (let i = 0; i < 60; i++) { const n = morning(w); if (n.net || n.netted) caught++; }
+    expect(caught > 1 && caught < 30).toBe(true);
+  });
+  it('a watchtower shoots, stays where it is, and can be brought down', () => {
+    const { w, h, foe } = field('gwen'), t = foe('tower', 3);
+    let shots = 0;
+    w.events.on('hurt', () => shots++);
+    run(w, 6);
+    expect([t.x, t.z]).toEqual([3, 3]);
+    expect(h.hp < h.maxHp).toBe(true);
+    run(w, 90, () => !t.alive || !h.alive);
+    expect(t.alive && h.alive).toBe(false);
+  });
+});
+
 describe('Sky Isles: pictures', () => {
   const dir = new URL('../public/sky/', import.meta.url);
   const atlas = JSON.parse(readFileSync(new URL('sky.json', dir), 'utf8'));
@@ -662,6 +792,10 @@ describe('Sky Isles: pictures', () => {
     for (const k of Object.keys(SKY.pets)) need.push(`pet-${k}`);
     for (const k of Object.keys(SKY.raids.traps.list)) need.push(`trap-${k}`);
     for (const c of Object.values(CAPTAINS)) if (c.face !== 'corsair') need.push(c.face);
+    need.push('guest', 'barge', 'bear-front', 'bear-back', 'hut', 'tower', 'post', BOARD.id, ...DECOR.map((d) => d.id), ...Object.values(BESIDE));
+    for (const v of Object.values(VISITORS)) need.push(`${v.looks}-front`, `${v.looks}-back`);
+    for (const id of WAY_IDS) need.push(`way-${id}`);
+    for (const k of Object.keys(SKY.wayside.finds)) need.push(`node-${k}`);
     const missing = need.filter((id) => !atlas.sprites[id]);
     expect(missing).toEqual([]);
   });
@@ -678,6 +812,14 @@ describe('the tour', () => {
         run(w, 150, () => w.exp.won || w.exp.lost);
         expect(w.exp.won, `${s.id}, ${seed}`).toBe(true);
       }
+    }
+  });
+  it('calls at every quiet isle', () => {
+    for (const s of STOPS.filter((q) => q.kind === 'way')) {
+      const { world: w } = tourWorld(s.id);
+      expect(w.exp?.way, s.id).toBe(s.way);
+      run(w, 150, () => w.exp.won);
+      expect(w.exp.won, s.id).toBe(true);
     }
   });
   it('has a grown-up town by day and of an evening, and a raid to see off', () => {

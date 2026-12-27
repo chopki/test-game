@@ -13,8 +13,7 @@ export const aboard = (w) => w.heroes.filter((h) => h.at === 'ship');
 /** Where she lies off the landing islet. */
 export const MOORING = [-2.3, SKY.spotRadius + 4.2];
 /** …and off a quiet isle: further out, not to stand in front of it. */
-const OFF = [-5.2, SKY.spotRadius + 6.4];
-const mooring = (w) => (w.exp?.quiet ? OFF : MOORING);
+const mooring = (w) => (w.exp?.quiet ? [w.exp.berth, SKY.spotRadius + 6.4] : MOORING);
 const LANDING = [-0.9, SKY.spotRadius * 0.72];
 
 /** The ship's call on a hero: walk to her and hop aboard. True while it holds them. */

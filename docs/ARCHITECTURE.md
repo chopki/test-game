@@ -425,9 +425,9 @@ Gwen and the interface are made of soft shapes melted together (`sdf.js`) and th
 
 `docs/reference/sky-ui/` has the four painted screens it follows and `docs/reference/sky-heroes/` the ten heroes. `cut.py` lifts icons, isles, leather tiles and the pedestal scene out of the screens; `paint.py` makes the materials, clouds, skies and the chart's paper; `heroes.py` packs the heroes and their faces. `paint(id)` in `src/sky/art.js` finds a painted picture, and `icon(id)` prefers a painted icon to a clay one. `SkyHud._where` sets the classes that choose between the two looks: `airy` at home with nothing open, `page-dock` when a page leaves the dock showing, and `page-chart`.
 
-**Painted buildings and foes.** Every building, and every foe but the barrel hut and the corsair, is a picture, kept on white in `docs/reference/sky-renders/`.
+**Painted buildings and foes.** Every building, and every foe but the corsair, is a picture, kept on white in `docs/reference/sky-renders/`.
 `scripts/sky-art/painted/renders.py` cuts them out, keeps the shadow of buildings, makes their dusk look (windows stay lit) and packs `renders-<group>` sheets;
-`addRenders` in `scripts/sky-art/traced/heroes.mjs` puts those in `sky.json`, and the bake leaves out the models they replace. Nine buildings have a plain picture for level 1 and a grander one for 2 and 3; for the rest, one serves all three levels of a
+`addRenders` in `scripts/sky-art/traced/heroes.mjs` puts those in `sky.json`, and the bake leaves out the models they replace. Many have a plain picture for level 1 and a grander one (`-2`) for 2 and 3, and one may have a third (`-3`); for the rest, one serves all three levels of a
 building, a little bigger each time. `sky.json` also has `smoke`: where each chimney is, for the puffs `SkyView._smoke` draws.
 
 **Painted people and rooms.** `folk.py` (same folder) makes the heroes' poses by bending the pictures in `docs/reference/sky-heroes/` about their feet (`poses`): a lifted foot, a lean back, a lunge.
@@ -436,4 +436,12 @@ how much has been built: `roomOf` in `pages.js`) and a picture of each part (`pa
 
 **Painted isles.** `isles.py` (same folder) does the ground. A painted isle has its ship or trees where heroes fight, so it keeps the painting's rock and turf lip, bent to the
 round edge the game counts on, makes flat ground in the same colours with paths and plots where `SKY.home` has them, and stands the cut-out scenery round the back.
-`isles_plan.py` has the cut-outs and where they stand. It writes `isles.json` (each sheet with its group) and the `chart-…` pictures. Home in autumn is made out of the summer one, and Crystal Isle's landmark is still a baked model, till they have their own.
+`isles_plan.py` has the cut-outs and where they stand. It writes `isles.json` (each sheet with its group) and the `chart-…` pictures. Home in autumn is made out of the summer one, and Crystal Isle's landmark is a painted cluster of crystal, till they have their own.
+
+**Quiet isles.** `ways.py` (same folder) uses `way-<id>.webp` just as painted. It marks where the party steps ashore, the three things to gather and whoever lives there, in the picture's own dots, and writes them
+in the game's units to `src/sim/sky/ways.js` (don't edit that by hand). The rules are in `src/sim/sky/wayside.js` (numbers and words in `SKY.wayside`): such an expedition has `exp.quiet`, one node, and `spots` instead of camps.
+Each has a sheet of its own, loaded when it's sailed to.
+
+**Ships and small things.** `folk.py` also cuts out the ships (our own ship's near side again as `ship-side`, drawn over the crew), the bear and sheep, things to gather (`node-…`), what stands about in town
+(`src/sky/decor.js` says where), bigger pieces for the evening games (`play-…`), the tavern, and small signs into `src/assets/ui/sky/` (`pot-`, `arm-`, `food-`, `game-`, `badge-`). Bridges are drawn plank by plank in `SkyView`, in painted wood.
+Only the clouds and coins are still baked models.

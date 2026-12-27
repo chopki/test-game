@@ -48,6 +48,7 @@
   painted heroes from `docs/reference/sky-heroes/` (then `node scripts/sky-art/traced/heroes.mjs`), and the `.svg` frames are drawn by hand.
   Buildings and foes painted elsewhere (`docs/reference/sky-renders/building-<id>.webp`, `foe-<id>.webp`; `building-<id>-2.webp` takes over from level 2) replace the baked models: `python3 scripts/sky-art/painted/renders.py [new pictures…]` files and cuts them out (sizes in its tables), then `npm run sky-art`.
   People, pets, props, shop rooms and trick badges: `python3 scripts/sky-art/painted/folk.py [new pictures…]` (`hero-…` for a painted back, `folk-…`, `set-…`, `rooms-…`, `parts-…`). It bends each hero's one picture into its walking, striking and cheering poses.
+  Quiet isles (`way-<id>.webp`): `python3 scripts/sky-art/painted/ways.py [new pictures…]`, which also writes `src/sim/sky/ways.js` (where things are on each).
   Isles too (`isle-<id>.webp`, and `won-<id>.webp` once they're yours): `python3 scripts/sky-art/painted/isles.py [new pictures…]` takes each apart and rebuilds it with clear, flat ground (what goes where is in `isles_plan.py`; `+isle-home` previews one to `/tmp`), and makes the sky chart's pictures. The clay icons still in use come from `scripts/sky-art/traced/ui.mjs` into `src/assets/ui/soft/`.
   Keep its modules loadable without a bundler (no
   `import.meta.glob`, no CSS imports). See "Sky Isles" in ARCHITECTURE.md.

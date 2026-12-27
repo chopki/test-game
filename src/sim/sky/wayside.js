@@ -31,7 +31,9 @@ export function landOnWayside(w, isle) {
   const nodes = [{ i: 0, x: 0, z: 0, r: Q.room, kind: 'landing', art: 0, seen: true, reached: true, done: true }];
   const spots = def.has.map((kind, i) => ({ i, kind, x: place.spots[i][0], z: place.spots[i][1], done: false, t: 0 }));
   const here = def.who || stranger(w, way) ? { id: 'host', pet: def.pet ?? null, looks: def.who ? VISITORS[def.who].looks : null, x: place.host[0], z: place.host[1], face: 1, alive: true, at: 'isle', node: 0, speech: null, def: {} } : null;
-  return { isle, way, quiet: true, land: null, weather: 'clear', landing: w.ship.landing, whose: null, nodes, edges: [], spots, spot: null, host: here, wait: 1.2, goal: 0, back: 0, pace: 1.8, won: false, lost: false, auto: false, t: 0, tally: { gold: 0, slain: 0, found: [], by: {}, xp: 0, timber: 0, crystal: 0, chests: 0, fallen: 0 } };
+  // She lies to whichever side of the landing there's less going on.
+  const berth = place.spots.reduce((t, [x]) => t + x, 0) / place.spots.length < -1.2 ? 3.4 : -5.2;
+  return { isle, way, quiet: true, berth, land: null, weather: 'clear', landing: w.ship.landing, whose: null, nodes, edges: [], spots, spot: null, host: here, wait: 1.2, goal: 0, back: 0, pace: 1.8, won: false, lost: false, auto: false, t: 0, tally: { gold: 0, slain: 0, found: [], by: {}, xp: 0, timber: 0, crystal: 0, chests: 0, fallen: 0 } };
 }
 
 /** Send the party to something there. */

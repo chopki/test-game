@@ -44,6 +44,7 @@ SETS = {
     'animals': {'bear-front': ((95, 55, 435, 490), 1.25, 0.08, 'day'), 'bear-back': ((590, 55, 925, 490), 1.25, 0.08, 'day'), 'sheep': ((110, 560, 415, 975), 0.72, 0.08, 'day')},
     'nodes': {'node-ore': ((40, 210, 350, 475), 1.15, 0.2, 'day'), 'node-crystal': ((370, 180, 652, 475), 1.05, 0.2, 'day'), 'node-herbs': ((680, 205, 985, 475), 1.1, 0.2, 'day'),
               'node-timber': ((40, 595, 345, 850), 1.15, 0.2, 'day'), 'node-gold': ((355, 570, 670, 850), 1.15, 0.2, 'day'), 'node-mushrooms': ((685, 560, 980, 850), 1.1, 0.2, 'day')},
+    'nodes+': {f'mark-crystal-{n}': ((370, 180, 652, 475), w, 0.24, 'lit') for n, w in ((1, 2.1), (2, 2.6), (3, 3.1))},
     'flora': {'pine': ((60, 130, 318, 515), 1.25, 0.14, 'lit'), 'glowcaps': ((695, 185, 970, 510), 0.95, 0.18, 'lit'), 'berries': ((42, 620, 335, 888), 0.95, 0.18, 'lit')},
     'garden': {'bench': ((58, 232, 355, 500), 1.25, 0.2, 'lit'), 'well': ((390, 160, 645, 500), 1.2, 0.2, 'lit'), 'keg': ((720, 212, 932, 497), 0.7, 0.2, 'lit'),
                'daisies': ((58, 592, 355, 850), 0.8, 0.2, 'lit'), 'picnic': ((385, 580, 640, 842), 0.62, 0.2, 'lit'), 'hay': ((678, 608, 975, 845), 0.95, 0.2, 'lit')},
@@ -73,7 +74,7 @@ ICONS = {'pot-mend': ('potions', (68, 88, 338, 482)), 'pot-bang': ('potions', (3
 BADGES2 = {'badges': ((122, 317.5, 512, 707, 903), (399, 629), ('logs', 'iron', 'gold', 'crystal', 'herbs', 'potion', 'bread', 'cog', 'leather', 'key')),
            'badges2': ((114, 314, 516, 711, 910), (407, 619), ('hammer', 'flag', 'book', 'helm', 'compass', 'pouch', 'hourglass', 'bell', 'wheel', 'cup'))}
 ERASE = {'traps': [(528, 185, 590, 274)]}  # smoke (the game has its own)
-GROUPS = {'painted-tavern': 'bar', 'painted-boats': 'town'}
+GROUPS = {'painted-plays': 'book', 'painted-tavern': 'bar', 'painted-boats': 'town'}
 PALE = {'villager', 'scholar', 'steward', 'pet-puff', 'pet-owlet', 'egg', 'pet-spirit', 'sheep', 'baker', 'lamplighter', 'pot-pearl', 'daisies', 'arm-helmet', 'food-teapot', 'guard', 'knight'}
 GAPS = ('garden', 'crafting', 'pottery', 'lamps')  # these have legs and rungs to see through  # partly white themselves
 PARTS = {'works': (0, 0), 'counter': (1, 0), 'window': (2, 0), 'bench': (0, 1), 'store': (1, 1), 'sign': (2, 1)}
@@ -280,6 +281,22 @@ def boats(sheets):
             add(sheets, sheet, px[:, ::-1].copy(), 'ship-side', px.shape[1] - 1 - ax, ay, ppu)
 
 
+# Bigger pieces for the evening games, as large as they were painted.
+PLAYS = {'play-cup': ('evening', (361, 285, 463, 426)), 'play-pot': ('evening', (68, 564, 312, 852)), 'play-target': ('evening', (722, 183, 970, 477)), 'play-cheese': ('food', (56, 228, 340, 458)),
+         'play-bread': ('food', (368, 240, 655, 445)), 'play-apples': ('food', (678, 204, 972, 454)), 'play-honey': ('food', [(406, 566), (596, 566), (602, 740), (560, 800), (520, 808), (420, 808)]), 'play-boots': ('gear', (362, 612, 650, 870)),
+         'play-helmet': ('gear', (720, 554, 946, 876)), 'play-table': ('evening', (351, 584, 674, 852)), 'play-whale': ('pets2', SETS['pets2']['pet-whale'][0]), 'play-turtle': ('pets2', SETS['pets2']['pet-turtle'][0]), 'play-mug': ('evening', (400, 590, 462, 668))}
+
+
+def plays(sheets):
+    for i, (pic, where) in PLAYS.items():
+        im = cv2.imread(f'{REF}set-{pic}.webp')
+        px = alone(im, where, i[5:] in ('helmet',), low=(0, 0) if pic in ('gear', 'evening', 'pets2') else (0.4, 190))
+        if pic == 'food' or i in ('play-boots', 'play-cup', 'play-table'):
+            px[..., 3] = windows(im, px[..., 3], (160, 185), 22)
+        px = crop(px)[0]
+        add(sheets, 'painted-plays', px, i, px.shape[1] / 2, px.shape[0] / 2, px.shape[1])
+
+
 def tavern(sheets):
     im = cv2.imread(f'{REF}rooms-tavern.webp')
     rgb, a, _ = matte(im, holes=False)
@@ -360,7 +377,7 @@ def main():
             fx, _ = feet(px)
             add(sheets, 'painted-folk', px, [f'{who}-{side}'] + (['captain'] if who == 'captain' and side == 'front' else []), fx, px.shape[0] * 0.965, ppu)
     for name, things in SETS.items():
-        im = cv2.imread(f'{REF}set-{name}.webp')
+        im = cv2.imread(f'{REF}set-{name.rstrip('+')}.webp')
         for x0, y0, x1, y1 in ERASE.get(name, ()):
             im[y0:y1, x0:x1] = 255
         for i, (where, wide, up, light) in things.items():
@@ -368,7 +385,7 @@ def main():
             if name in GAPS and i not in PALE:
                 px[..., 3] = windows(im, px[..., 3], (205, 228))
             px = crop(px)[0]
-            ppu = 170
+            ppu = min(170, px.shape[1] / wide)
             px = shrink(px, wide * ppu / px.shape[1])
             add(sheets, 'painted-folk' if light == 'lit' else 'painted-props', px, i, px.shape[1] / 2, px.shape[0] - up * px.shape[1], ppu)
     rooms = {}
@@ -396,12 +413,13 @@ def main():
             add(sheets, f'inside-{shop}', px, f'part-{shop}-{part}', px.shape[1] / 2, px.shape[0] * 0.94, px.shape[1] / 1.5)
     boats(sheets)
     tavern(sheets)
+    plays(sheets)
     badges()
     icons()
     places = {}
     for sheet, items in sheets.items():
         w, h = pack(items, 2040)
-        only = sheet in ('painted-props', 'painted-tavern') or sheet.startswith('inside')
+        only = sheet in ('painted-props', 'painted-tavern', 'painted-plays') or sheet.startswith('inside')
         for t in ('day',) if only else ('day', 'night'):
             page = np.zeros((h, w, 4), np.float32)
             for it in items:

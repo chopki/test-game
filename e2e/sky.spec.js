@@ -230,6 +230,28 @@ test('Sky Isles: the bars and buttons fit the screen, and have their pictures', 
   expect(errors).toEqual([]);
 });
 
+test('Sky Isles: a quiet isle is gathered by tapping, and somebody new is met there', async ({ page }) => {
+  const errors = await open(page);
+  await world(page, () => window.sky.tour('way-starfall'));
+  await page.waitForFunction(() => window.sky.art.has('way-starfall') && window.sky.art.has('node-crystal'));
+  await page.waitForFunction(() => window.sky.view.signs?.length > 1, null, { timeout: 20000 });
+  // Nobody to fight, so there's nothing about fighting to press.
+  await expect(page.locator('#sk-dock [data-id="targets"]')).toHaveCount(0);
+  const [i, x, y] = await world(page, () => { const s = window.sky.view.signs.at(-1); return [s[0], s[1], s[2]]; });
+  await page.mouse.click(x, y);
+  expect(await world(page, () => window.sky.world.exp.spot)).toBe(i);
+  await world(page, () => { for (let k = 0; k < 4000 && !window.sky.world.exp.won; k++) window.sky.world.update(1 / 30); });
+  await expect(page.locator('#note')).toContainText('Brunna Cogwright');
+  await dismiss(page);
+  await page.locator('#sk-dock [data-act="recall"]').click();
+  await world(page, () => { for (let k = 0; k < 4000 && window.sky.world.ship.state !== 'berth'; k++) window.sky.world.update(1 / 30); });
+  await expect(page.locator('#tale-body')).toContainText('A quiet day at Starfall Isle');
+  await dismiss(page);
+  await world(page, () => window.sky.hud._open({ kind: 'chart' }));
+  await expect(page.locator('#pg-map')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('Sky Isles: the tour goes everywhere, and back to your own game as you left it', async ({ page }) => {
   const errors = await open(page, 'seed=3&intro=0');
   await page.locator('[data-act="begin-with"]').click();
@@ -237,10 +259,10 @@ test('Sky Isles: the tour goes everywhere, and back to your own game as you left
   await world(page, () => { window.sky.world.gold = 1234; window.sky.save(); });
   await page.locator('#sk-cog').click();
   await page.locator('#sky-tour').click();
-  for (const id of ['winter', 'raid', 'wreck', 'summer']) {
+  for (const id of ['winter', 'raid', 'wreck', 'way-orchard', 'summer']) {
     await page.locator(`#tour [data-id="${id}"]`).click();
     await expect(page.locator('#sk-tour')).toBeVisible();
-    expect(await world(page, () => window.sky.world.scene)).toBe(id === 'wreck' ? 'isle' : 'home');
+    expect(await world(page, () => window.sky.world.scene)).toBe(['wreck', 'way-orchard'].includes(id) ? 'isle' : 'home');
     await page.waitForTimeout(900);
     await dismiss(page);
     if (id === 'raid') await page.locator('#sk-page [data-act="closepage"]').click();

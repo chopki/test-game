@@ -496,11 +496,40 @@ word, and "Good night" brings the rents in. Nothing runs on a clock, and nothing
 **The shops** (Smithy, Kitchen, Curio Shop, Apothecary) are built up inside, part by part: the works (better goods), counter (till and prices), window (visitors), bench (what it
 gives your heroes), store and sign (renown); at the top the works take one of two specialities. A hero can mind the counter. Travellers buy what's in stock, by day,
 by evening and while you're away, and the gold waits in the till. **Renown** has five names, from "Unheard of" to "Legendary": the better known, the more and the richer
-the visitors and the better the **orders**. A Market brings the travelling merchant. Eleven other buildings each do one thing and grow through three levels.
+the visitors and the better the **orders**. A Market brings the travelling merchant. Eighteen other buildings each do one thing and grow through three levels.
 
 **Isles.** An expedition goes from islet to islet over bridges: camps, chests, shrines, something that wants an answer, and the lord on the last. Seven isles in the story (Goblin,
 Crystal, Frost Pass, Dragon Rock, the Overdue Library, the Ghost Ship, the Upside-Down Isle). A won isle moors beside home for good: its landmark gives something
 and grows, and there's room on it for two buildings. **Weather** changes how an isle plays. A **drifting isle** is always about, tougher each time; **today's isle** is the same for everyone that day, with a score.
+
+**Quiet isles** come within reach one a day, once the first orders are in: a trip with nobody to fight. There are three things to gather, in whatever order you tap them, and somebody lives there. The first visit brings
+home a wild creature for a hero, or a new regular for the shops; after that an old friend has a small present. Herbs make a bottle of tonic, and mushrooms go in the pot.
+
+| Quiet isle | To gather | Who lives there |
+| ---- | ---- | ---- |
+| Cloud Meadow | herbs ×2, timber | Small Cloud (slowly mends) |
+| The Old Dock | timber ×2, ore | Winged Turtle (7% less harm) |
+| Lavender Terraces | herbs ×2, timber | Granny Thyme |
+| Windfall Orchard | timber ×2, mushrooms | Flying Squirrel (strikes 7% faster) |
+| The Quiet Quarry | ore, gold, crystal | Pebble (hurts whoever hits them) |
+| Mushroom Grove | mushrooms ×2, herbs | Fennel |
+| Halfway Outpost | timber, gold, ore | Sergeant Bootle |
+| The Cloud Beacon | crystal ×2, gold | Sky Calf (friends nearby mend) |
+| The Wishing Tree | herbs ×2, crystal | Wren, who lights the lamps |
+| Sunset Spire | herbs, gold, ore | Griffin Chick (+8% might and speed) |
+| Starfall Isle | crystal ×2, gold | Brunna Cogwright |
+
+**Later buildings** (all need a Keep; levels 1, 2, 3):
+
+| Building | Gives |
+| ---- | ---- |
+| Carpenter's | 2, 4, 7 timber each morning |
+| Fishing Hut | rent 20, 40, 70; something in the nets 12%, 20%, 30% of mornings |
+| Mill | rent 35, 70, 120 |
+| Bakery | meals last 1, 1, 2 trips longer and do 0, 15, 30% more |
+| Pottery | tills 25, 50, 90% bigger; prices 6, 12, 20% better |
+| Herb Garden | 1, 1, 2 bottles of tonic each morning; tonic 0, 20, 40% stronger |
+| Clocktower | errands 10, 20, 35% shorter; 10, 20, 35% more visitors |
 
 **Raids** are seen on the chart days off, and come when you're ready: face them early for more. Place your heroes, set traps, and they come over one edge. Three captains
 return with a new plan each time, and are won round at the third. Losing costs some gold and nothing else.
