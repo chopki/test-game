@@ -1,5 +1,6 @@
 import { canSave, comeBack, fromSave, toSave } from '../sim/sky/away.js';
 import { SkyWorld } from '../sim/sky/SkyWorld.js';
+import { startAt } from '../sim/sky/starts.js';
 import { tourWorld } from '../sim/sky/tour.js';
 import { loadSprites, wear } from './art.js';
 import { SkyHud } from './SkyHud.js';
@@ -10,6 +11,7 @@ import { SkyView } from './SkyView.js';
 const STEP = 1 / 30;
 const SPEEDS = [1, 2, 3];
 const KEY = 'hold-the-hall:sky-isles';
+const PUT_BY = `${KEY}:own`; // your own game, while you're testing another
 const SAVE_EVERY = 6; // seconds
 
 class SkyGame {
@@ -94,6 +96,36 @@ class SkyGame {
     this.touring = null;
     wear.season = null;
     this.newGame(this._load());
+  }
+
+  /** For testing: play from the start of a chapter (0: the very beginning). Your own game is put by first, once. */
+  restart(chapter) {
+    if (this.touring) (this.touring = null), (wear.season = null), this.newGame(this._load());
+    this.save();
+    if (!this.putBy()) this.own = this._read(KEY) ?? (canSave(this.world) ? JSON.stringify(toSave(this.world)) : null), this.own && this._write(PUT_BY, this.own);
+    if (!chapter) this.params.delete('first'), this._write(KEY, null); // (from the choice at the bar)
+    this.newGame(chapter ? toSave(startAt(chapter, { seed: Math.floor(Math.random() * 1e9) })) : null);
+    this.save();
+  }
+
+  putBy() {
+    return this._read(PUT_BY) ?? this.own ?? null;
+  }
+
+  /** …and back to it, as it was. */
+  ownBack() {
+    const own = this.putBy();
+    this.own = null;
+    this._write(PUT_BY, null);
+    if (own) this.touring = null, wear.season = null, this.newGame(JSON.parse(own)), this.save();
+  }
+
+  _read(key) {
+    try { return this.keep ? localStorage.getItem(key) : null; } catch { return null; }
+  }
+
+  _write(key, text) {
+    try { if (this.keep) text === null ? localStorage.removeItem(key) : localStorage.setItem(key, text); } catch { /* (then it's only kept till the page is closed) */ }
   }
 
   /** The choice at the bar. */

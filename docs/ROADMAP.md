@@ -330,6 +330,8 @@ in `src/sim/realm/` so it can be spun out into a game of its own.
 - [x] Seven later buildings, goblin watchtowers, lamps and other things about town
 - [x] Painted ships, bridges, tavern and evening games
 - [x] A bigger home isle, buildings without stands, and people who walk round things
+- [x] Goals: six chapters with small tasks, rewards and chests, cards for what's new, an arrow that shows the way, and a page on how it all works
+- [x] The ship's hold, to see what's been won and everything put by
 - [ ] Tune it with real players: how long a day feels, how hard the last isles are
 - [ ] Painted portraits for Vexa and Nib (Nib uses his model)
 - [ ] Autumn and winter decorations for the shops

@@ -900,9 +900,23 @@ export const SKY = {
   startingGold: 60,
   /** A day is so many trips, then an evening in town. The first days are shorter, so the first evening comes soon. */
   trips: [1, 2, 3],
+  /**
+   * Goals (src/sim/sky/goals.js), a chapter at a time: what each step of the story pays, what each small task does, and what's in the chest for
+   * finishing the lot. `perk` is for good: meals last a trip longer, tills hold more, another errand at once, another of each potion.
+   */
+  goals: [
+    { step: { gold: 20 }, task: { gold: 10 }, chest: { gold: 40, finds: ['keepsake'] } },
+    { step: { gold: 30 }, task: { gold: 15 }, chest: { gold: 60, timber: 6, finds: ['recipe'], perk: { meals: 1 } } },
+    { step: { gold: 50, timber: 2 }, task: { gold: 30 }, chest: { gold: 120, timber: 8, crystal: 4, finds: ['keepsake'], perk: { errands: 1 } } },
+    { step: { gold: 80, timber: 3, crystal: 2 }, task: { gold: 50 }, chest: { gold: 200, crystal: 10, finds: ['book'], perk: { potions: 1 } } },
+    { step: { gold: 160, crystal: 4 }, task: { gold: 90 }, chest: { gold: 400, timber: 12, crystal: 12, finds: ['book', 'keepsake'], perk: { tills: 0.25 } } },
+    { step: { gold: 350, crystal: 8 }, task: { gold: 160 }, chest: { gold: 1000, crystal: 25, finds: ['book', 'keepsake'], fame: 25 } },
+  ],
   /** The tour (src/sim/sky/tour.js): how far along its worlds are. */
   tour: { day: 40, gold: 6000, timber: 200, crystal: 120, xp: 6000, purse: 80, till: 60,
     lord: { goblin: 6, crystal: 3, frost: 2, dragon: 0.8, library: 0.6, wreck: 0.17, crown: 0.06 } }, // (how much of each lord there is to beat, so that a fight lasts about half a minute)
+  /** Menu > Testing: go back to the start, or to the start of any chapter, with about what one would have by then. Off for a release. */
+  testing: { on: true, starts: [null, { day: 3, gold: 130, xp: 45 }, { day: 6, gold: 260, timber: 14, xp: 130 }, { day: 12, gold: 600, timber: 24, crystal: 12, xp: 420 }, { day: 22, gold: 2600, timber: 46, crystal: 34, xp: 1300 }, { day: 32, gold: 3200, timber: 70, crystal: 60, xp: 2600 }] },
   raidRadius: 5.6, // the last islet, where an isle's lord waits
   spotRadius: 3.4, // the islets on the way there
   home: {

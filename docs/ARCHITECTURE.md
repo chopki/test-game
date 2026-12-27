@@ -430,6 +430,14 @@ Gwen and the interface are made of soft shapes melted together (`sdf.js`) and th
 `addRenders` in `scripts/sky-art/traced/heroes.mjs` puts those in `sky.json`, and the bake leaves out the models they replace. Many have a plain picture for level 1 and a grander one (`-2`) for 2 and 3, and one may have a third (`-3`); for the rest, one serves all three levels of a
 building, a little bigger each time. `sky.json` also has `smoke`: where each chimney is, for the puffs `SkyView._smoke` draws. It also writes `src/sim/sky/feet.js`, the ground each building covers (don't edit that by hand).
 
+**Goals.** `src/sim/sky/story.js` has the story's steps, the chapters they're in, and what opens when (`OPENS`). `src/sim/sky/goals.js` has the small tasks beside them (each with a `count(w)` that says when it's done),
+the chapters' chests, and `HOW`: a card for everything there is to know, shown when it opens and kept under Goals > How to. Numbers are in `SKY.goals`. For a new feature: add a key to `OPENS`, a card to `HOW` (and its picture to `HOW_ART` in `sheets.js`), and perhaps a task.
+Each step and task needs a way in `src/sky/guide.js` (`WAYS`): places for the arrow to point, the furthest along first, so that it leads from a plate to the very button. `hint(w)` decides when it turns up unasked (Menu > Hints turns that off).
+
+**Testing from any point.** Menu > Testing goes back to the start of any chapter (`src/sim/sky/starts.js`, numbers in `SKY.testing`); your own game is put by in the browser until you ask for it back. Set `SKY.testing.on` to false for a release.
+
+**The hold.** Out on an isle, `earn` and `haul` fill `w.hold` (`src/sim/sky/hold.js`), and `unload` brings it ashore as the ship docks; `w.lastHaul` is kept to look back at. The page is `src/sky/hold.js`, over a picture put together by `scripts/sky-art/painted/hold.py`.
+
 **Getting about town.** `src/sim/sky/paths.js` keeps a map of small squares: the home isle, moored isles, bridges (`SKY.home.bridges` says where each lands) and jetty, less buildings (`feet.js`), trees, landmarks and
 whatever stands about (`decor.js`). `go(w, u, x, z, speed, dt)` walks round things; `openSpot` finds the nearest place to stand, `doorstep` a shop's door. The map is made again only when the town changes.
 If you move a plot, tree or bridge in `SKY.home`, run `isles.py` (they're painted on) and the tests, which shuffle the town and try every door. In a raid, houses with somebody behind them fade (`SkyView._seeThrough`).

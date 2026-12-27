@@ -1,3 +1,5 @@
+import { SKY } from '../config.js';
+
 /**
  * How the game opens up: one thing to aim for at a time. Each step has a goal and what comes of it; `OPENS` says at which step each part of
  * the game appears (nothing that isn't there yet is shown, so the first minutes are one hero, a tavern and a ship).
@@ -27,19 +29,32 @@ export const STEPS = [
   { id: 'wreck', goal: 'Lay the Ghost Ship to rest', why: 'She’s been going round and round for a hundred years.', to: 'chart', done: won('wreck') },
   { id: 'crown', goal: 'Turn the Upside-Down Isle the right way up', why: 'Its king says it’s the rest of the sky that’s wrong.', to: 'chart', done: won('crown') },
 ];
+/** The story in chapters: which steps are in each, in order. */
+export const CHAPTERS = [
+  { id: 'c1', name: 'A ship and a tavern', steps: ['sail', 'goblin', 'evening'] },
+  { id: 'c2', name: 'Open for business', steps: ['smithy', 'kitchen', 'part', 'market'] },
+  { id: 'c3', name: 'Word gets round', steps: ['errand', 'raid', 'yard', 'order', 'keep'] },
+  { id: 'c4', name: 'Further out', steps: ['crystal', 'grove', 'apothecary', 'frost'] },
+  { id: 'c5', name: 'Everyone’s here', steps: ['citadel', 'dragon', 'library'] },
+  { id: 'c6', name: 'Off the edge of the chart', steps: ['wreck', 'crown'] },
+];
+/** Which chapter a step is in, from 0. */
+export const chapterOf = (step) => { const id = STEPS[Math.min(step, STEPS.length - 1)].id; return CHAPTERS.findIndex((c) => c.steps.includes(id)); };
 const at = (id) => STEPS.findIndex((s) => s.id === id);
 const OPENS = {
   goblin: 0, inn: 0, heroes: 0,
   build: at('smithy'), forge: at('smithy'), gear: at('smithy'), games: at('smithy'),
   shops: at('kitchen'), kitchen: at('kitchen'),
-  market: at('market'), orders: at('order'), deeds: at('market'), curio: at('errand'),
-  chart: at('evening'), drift: at('evening'),
+  market: at('market'), orders: at('order'), merchant: at('errand'), deeds: at('market'), curio: at('errand'),
+  chart: at('evening'), drift: at('evening'), evenings: at('evening'),
   errands: at('errand'), raids: at('errand'),
-  warriors: at('yard'), hall2: at('keep'), treasures: at('keep'),
-  crystal: at('crystal'), today: at('crystal'), wizards: at('crystal'), library: at('crystal'), rangers: at('grove'), bandstand: at('grove'), apothecary: at('apothecary'), watch: at('apothecary'),
+  warriors: at('yard'), hall2: at('keep'), treasures: at('keep'), levels: at('crystal'),
+  crystal: at('crystal'), today: at('apothecary'), wizards: at('crystal'), library: at('grove'), books: at('grove'), rangers: at('grove'), bandstand: at('grove'), apothecary: at('apothecary'), watch: at('apothecary'),
   wayside: at('order'), carpenter: at('crystal'), fishery: at('crystal'), mill: at('grove'), bakery: at('apothecary'), potter: at('apothecary'), herbalist: at('apothecary'), clock: at('frost'),
   shipyard: at('frost'), frost: at('frost'), hall3: at('citadel'), trophies: at('dragon'), nursery: at('dragon'), dragon: at('dragon'), library2: at('library'), wreck: at('wreck'), crown: at('crown'), table: at('library'),
 };
+/** At which step something opens. */
+export const opensAt = (key) => OPENS[key] ?? 0;
 /** (The isle and the building called Library open at different times.) */
 const NAMES = { 'isle:library': 'library2' };
 
@@ -49,8 +64,12 @@ export const open = (w, key) => w.step >= (OPENS[NAMES[key] ?? key.replace('isle
 export function updateStory(w) {
   const s = STEPS[w.step];
   if (!s || !s.done(w)) return;
+  const got = SKY.goals[chapterOf(w.step)].step;
   w.step++;
-  w.events.emit('step', { done: s, next: STEPS[w.step] ?? null });
+  // (Paid at home, whenever it was earned.)
+  w.earn(got.gold, w.hall);
+  w.haul(got, null);
+  w.events.emit('step', { done: s, next: STEPS[w.step] ?? null, got, step: w.step });
   s.then?.(w);
   if (s.id === 'market') w.takeOrders();
 }

@@ -470,6 +470,22 @@ and the shops go on after it. All numbers are in `SKY` in `src/sim/config.js`.
 **The tour** (from the tavern or the menu) shows what's ahead without getting there: a grown-up town in summer, in the snow or of an evening, a raid about to land, and a strong
 party at each lord's door. Nothing in it is kept, and your own game is as you left it.
 
+**Goals.** The story's 21 steps come in six chapters. Each step pays a little as it's done, and a card says what's new and how it works. Beside them, 24 small tasks each teach one thing (mark a foe, use a
+trick, mind a shop, cast a spell…) for a small reward, collected from the book at the side of the screen. Doing everything in a chapter opens its chest: gold, something found, and usually something for good.
+"Show me" has an arrow lead the way, tap by tap; for beginners it turns up by itself after a few seconds' pause. Nothing but the story is needed to get on.
+
+| Chapter | Each step | Each task | Chest | For good |
+| ---- | ---- | ---- | ---- | ---- |
+| 1. A ship and a tavern | 20 gold | 10 gold | 40 gold, a keepsake | |
+| 2. Open for business | 30 gold | 15 gold | 60 gold, 6 timber, a recipe | meals last a trip longer |
+| 3. Word gets round | 50 gold, 2 timber | 30 gold | 120 gold, 8 timber, 4 crystal, a keepsake | one more hero on errands |
+| 4. Further out | 80 gold, 3 timber, 2 crystal | 50 gold | 200 gold, 10 crystal, a book | one more of each potion |
+| 5. Everyone's here | 160 gold, 4 crystal | 90 gold | 400 gold, 12 timber, 12 crystal, a book, a keepsake | tills hold 25% more |
+| 6. Off the edge of the chart | 350 gold, 8 crystal | 160 gold | 1000 gold, 25 crystal, a book, a keepsake | 25 renown |
+
+**The hold.** What's won on an isle goes into the ship's hold, and is unloaded when she's home (win or lose). The chest at the side of the screen looks inside: this trip's loot, or the last one's, and
+everything put by (keepsakes, books, eggs, potions, trophies), with what each is for.
+
 **The day.** One, then two, then three **trips** a day (by Hall level), then an **evening** by the fire: heroes do their shopping, two games are on offer, friends have a
 word, and "Good night" brings the rents in. Nothing runs on a clock, and nothing attacks unasked.
 

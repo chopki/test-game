@@ -58,6 +58,7 @@ export function post(w, id, x, z) {
   const h = w.hero(id);
   if (w.phase !== 'prep' || h?.at !== 'home') return false;
   h.post = onGround(w, x, z);
+  w.stats.posts++;
   return true;
 }
 export const trapsFor = (w) => Object.entries(R.traps.list).filter(([, t]) => w.level(t.from) > 0);

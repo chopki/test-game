@@ -13,6 +13,8 @@ import { updateHero } from './minds.js';
 import { apart, together } from './move.js';
 import { begin, lookOut, prepare, updateRaid, updateRafts } from './raids.js';
 import { settle, updateShip } from './ship.js';
+import { claimChest, claimTask, perk, updateGoals } from './goals.js';
+import { empty, look, stow, unload } from './hold.js';
 import { canLearn } from './skills.js';
 import { armour, forget, gives, maxHp } from './stats.js';
 import { STEPS, open, updateStory } from './story.js';
@@ -81,6 +83,11 @@ export class SkyWorld {
     this.rivalDay = 0;
     this.rivalWins = 0;
     this.benches = 0; // at the long table (SKY.table)
+    this.tasks = []; // goals whose rewards have been collected (goals.js)
+    this.noted = []; // …and those that have been announced
+    this.chests = []; // chapters whose chests have been opened
+    this.hold = empty(); // the ship's (hold.js)
+    this.lastHaul = null;
     this.fame = 0; // renown for things that happened once
     this.verses = 40;
     this.best = {}; // each mini game's best
@@ -101,7 +108,7 @@ export class SkyWorld {
     this.traps = [];
     this.evening = null;
     this.today = { date: '', best: 0, won: false };
-    this.stats = { slain: 0, raids: 0, raidsLost: 0, errands: 0, trips: 0, evenings: 0, parts: 0, orders: 0, sold: 0, till: 0, bought: 0, gear: 0, scenes: 0, choices: 0, games: 0, royal: 0, fairs: 0 };
+    this.stats = { slain: 0, raids: 0, raidsLost: 0, errands: 0, trips: 0, evenings: 0, parts: 0, orders: 0, sold: 0, till: 0, bought: 0, gear: 0, scenes: 0, choices: 0, games: 0, royal: 0, fairs: 0, led: 0, marks: 0, tricks: 0, skills: 0, cooked: 0, minded: 0, posts: 0, casts: 0, drunk: 0, grown: 0, hold: 0 };
     this.isles = SKY.isles.map((def) => ({ id: def.id, def, x: 0, z: -40, state: 'wild', slot: null, level: 1 }));
     this.exp = null;
     this.ship = { x: SKY.home.berth[0], z: SKY.home.berth[1], heading: 1, state: 'berth', t: 0, next: 0, dest: null, isle: null, crew: [], tow: null, tale: null, figurehead: null, landing: 0 };
@@ -190,7 +197,7 @@ export class SkyWorld {
 
   get potionsMost() {
     const b = this.building('apothecary')[0];
-    return SKY.potions.carry + (b ? b.shop.parts.store + (spec(b)?.id === 'plenty' ? 2 : 0) : 0);
+    return SKY.potions.carry + perk(this, 'potions') + (b ? b.shop.parts.store + (spec(b)?.id === 'plenty' ? 2 : 0) : 0);
   }
 
   /** Is there a fight on that wants watching? */
@@ -306,6 +313,7 @@ export class SkyWorld {
     if (!c || c.need > this.hall.level || !this.pay(c)) return false;
     b.level++;
     b.age = 0;
+    this.stats.grown++;
     this.changed();
     this.events.emit('grown', { building: b });
     return true;
@@ -315,6 +323,7 @@ export class SkyWorld {
     const i = this.isle(id), c = i && this.markCost(i);
     if (!c || c.need > this.hall.level || !this.pay(c)) return false;
     i.level++;
+    this.stats.grown++;
     this.changed();
     this.events.emit('markGrown', { isle: i });
     return true;
@@ -407,6 +416,7 @@ export class SkyWorld {
     const h = this.hero(id);
     if (!h || !canLearn(h, i)) return false;
     h.skills[i]++;
+    this.stats.skills++;
     this.changed();
     h.cheer = 1.5;
     this.events.emit('skill', { hero: h, path: i, n: h.skills[i] });
@@ -497,6 +507,7 @@ export class SkyWorld {
     const k = this.rng.pick(fresh);
     this.keepsakes.push(k);
     this.exp?.tally.found.push(SKY.keepsakes[k].name);
+    stow(this, 'keepsake', k);
     return k;
   }
 
@@ -509,6 +520,7 @@ export class SkyWorld {
     this.books++;
     this.booksFound++;
     this.exp?.tally.found.push('A book');
+    stow(this, 'book');
     return true;
   }
 
@@ -520,6 +532,7 @@ export class SkyWorld {
     if (!this.petsLeft().length) return false;
     this.eggs++;
     this.exp?.tally.found.push('An egg');
+    stow(this, 'egg');
     return true;
   }
 
@@ -533,6 +546,7 @@ export class SkyWorld {
     if (!r) return null;
     this.recipes.push(r);
     this.exp?.tally.found.push(`Recipe: ${SKY.meals.list[r].name}`);
+    stow(this, 'recipe', r);
     return r;
   }
 
@@ -542,8 +556,9 @@ export class SkyWorld {
     const m = SKY.meals.list[id], b = this.building('kitchen')[0];
     if (!m || !b || !this.recipes.includes(id) || this.scene !== 'home' || !this.pay({ gold: m.cost })) return false;
     const best = spec(b)?.id;
-    this.meal = { id, trips: SKY.meals.lasts + this.gain('bakery', 'trips') + (best === 'hearty' ? 2 : 0) + (b.shop.parts.works > 1 ? 1 : 0), times: 1 + SKY.shops.bench * b.shop.parts.bench + (best === 'sweet' ? 0.5 : 0) + this.gain('bakery', 'good') + 0.4 * this.stock };
+    this.meal = { id, trips: SKY.meals.lasts + perk(this, 'meals') + this.gain('bakery', 'trips') + (best === 'hearty' ? 2 : 0) + (b.shop.parts.works > 1 ? 1 : 0), times: 1 + SKY.shops.bench * b.shop.parts.bench + (best === 'sweet' ? 0.5 : 0) + this.gain('bakery', 'good') + 0.4 * this.stock };
     this.stock = 0;
+    this.stats.cooked++;
     if (this.hero('osric')) this.did(this.hero('osric'), 'meals', 1);
     this.changed();
     this.events.emit('cooked', { meal: m });
@@ -566,6 +581,7 @@ export class SkyWorld {
     const p = SKY.potions.list[k], here = this.heroes.filter((h) => h.alive && h.at === this.scene), lead = here[0];
     if (!p || !(this.potions[k] > 0) || !lead || (k !== 'mend' && !this.fighting)) return false;
     this.potions[k]--;
+    this.stats.drunk++;
     const b = this.building('apothecary')[0], up = 1 + (b ? SKY.shops.bench * b.shop.parts.bench + (spec(b)?.id === 'strong' ? 0.4 : 0) : 0) + (k === 'mend' ? this.gain('herbalist', 'strong') : 0);
     if (p.heal) for (const h of here) this.mend(h, h.maxHp * p.heal * up);
     const foes = this.foes.filter((f) => f.alive && f.awake);
@@ -645,7 +661,9 @@ export class SkyWorld {
 
   /** Point the party to an islet it can see. */
   goTo(node) {
-    return pointTo(this, node);
+    const ok = pointTo(this, node);
+    if (ok !== false) this.stats.led++;
+    return ok;
   }
 
   /** On a quiet isle: what to gather next. */
@@ -668,6 +686,7 @@ export class SkyWorld {
     const h = this.hero(id);
     if (!h || !trickReady(this, h)) return false;
     h.asked = true;
+    this.stats.tricks++;
     return true;
   }
 
@@ -679,8 +698,9 @@ export class SkyWorld {
     else {
       if (this.marks.length >= SKY.targets.maxMarks) this.marks.shift();
       this.marks.push(id);
+      this.stats.marks++;
       // A mark on an islet the party can see is also where to go.
-      if (this.exp && f.node !== this.exp.goal) this.goTo(f.node);
+      if (this.exp && f.node !== this.exp.goal) pointTo(this, f.node);
     }
     for (const h of this.heroes) h.retarget = 0;
     this.events.emit('marked', { foe: f });
@@ -711,6 +731,7 @@ export class SkyWorld {
   cast(spell, x, z) {
     const def = SKY.spells[spell];
     if (!def || !this.canCast() || this.spells[spell] > 0) return false;
+    this.stats.casts++;
     const mark = this.isle('crystal').state === 'home' ? this.markGain('spells') : 1;
     this.spells[spell] = def.cooldown * mark * this.gain('wizards', 'wait');
     const near = (u) => Math.hypot(u.x - x, u.z - z) < def.radius + (u.def.size ?? 1) * 0.3;
@@ -719,6 +740,19 @@ export class SkyWorld {
     if (def.heal) for (const u of [...this.heroes, ...(this.scene === 'home' ? this.buildings : [])]) if (u.alive && ['home', 'isle'].includes(u.at) && near(u)) this.mend(u, def.heal * up);
     this.events.emit('cast', { spell, x, z, radius: def.radius });
     return true;
+  }
+
+  // ---- goals, and the hold
+  claimTask(id) {
+    return claimTask(this, id);
+  }
+
+  claimChest(id) {
+    return claimChest(this, id);
+  }
+
+  lookInHold() {
+    return look(this);
   }
 
   // ---- days and evenings
@@ -812,6 +846,7 @@ export class SkyWorld {
     updateHelpers(this, dt);
     this._updateShots(dt);
     this._spread(dt);
+    updateGoals(this, dt);
     this.foes = this.foes.filter((f) => f.alive || (f.gone += dt) < 1.2);
     this.marks = this.marks.filter((id) => this.foe(id)?.alive);
     if (this.protectId && ![...this.buildings, ...this.heroes].some((u) => u.id === this.protectId && u.alive)) this.protectId = null;
@@ -964,7 +999,7 @@ export class SkyWorld {
     this.events.emit('slain', { foe: f });
     if (f.def.lord) for (const h of there) this.did(h, 'lords', 1);
     if (f.def.lord && this.exp && !this.exp.won) {
-      if (SKY.trophies[f.type] && !this.trophies.includes(f.type)) this.trophies.push(f.type), this.exp.tally.found.push(SKY.trophies[f.type].name);
+      if (SKY.trophies[f.type] && !this.trophies.includes(f.type)) this.trophies.push(f.type), this.exp.tally.found.push(SKY.trophies[f.type].name), stow(this, 'trophy', f.type);
       win(this);
       this.events.emit('isleWon', { isle: this.exp.isle, lord: f });
     }
@@ -1028,8 +1063,9 @@ export class SkyWorld {
     if (e.won && e.isle.def.last) this.won = true;
     // What the hold makes room for, what the isle was good for, and wages.
     const hold = this.gain('shipyard', 'hold') + this.markGain('hold'), extra = Math.round(e.tally.gold * hold);
-    this.gold += extra;
-    if (e.won) for (const [k, n] of Object.entries(e.isle.def.haul ?? {})) this.haul({ [k]: Math.round(n * (1 + hold)) }, null, e);
+    this.hold.gold += extra;
+    if (e.won) for (const [k, q] of Object.entries(e.isle.def.haul ?? {})) { const n = Math.round(q * (1 + hold)); this.hold[k] += n; e.tally[k] += n; }
+    unload(this, e.isle);
     const wages = payWages(this, e.tally.gold, crew);
     this.gold -= wages;
     spentTime(this, crew, SKY.bonds.trip);
@@ -1141,8 +1177,9 @@ export class SkyWorld {
 
   earn(gold, where) {
     if (gold <= 0) return;
-    this.gold += gold;
-    if (this.exp) this.exp.tally.gold += gold;
+    // (Out on an isle it goes into the hold.)
+    if (this.exp) (this.hold.gold += gold), (this.exp.tally.gold += gold);
+    else this.gold += gold;
     this.events.emit('earned', { gold, x: where?.x ?? 0, z: where?.z ?? 0 });
   }
 
@@ -1150,7 +1187,8 @@ export class SkyWorld {
   haul({ timber = 0, crystal = 0 }, where = null, e = this.exp) {
     for (const [k, n] of [['timber', timber], ['crystal', crystal]]) {
       if (!(n > 0)) continue;
-      this.mats[k] += n;
+      if (this.exp) this.hold[k] += n;
+      else this.mats[k] += n;
       if (e) e.tally[k] += n;
       if (where) this.events.emit('hauled', { kind: k, n, x: where.x, z: where.z });
     }

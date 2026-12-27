@@ -50,6 +50,7 @@
   People, pets, props, shop rooms and trick badges: `python3 scripts/sky-art/painted/folk.py [new pictures…]` (`hero-…` for a painted back, `folk-…`, `set-…`, `rooms-…`, `parts-…`). It bends each hero's one picture into its walking, striking and cheering poses.
   Quiet isles (`way-<id>.webp`): `python3 scripts/sky-art/painted/ways.py [new pictures…]`, which also writes `src/sim/sky/ways.js` (where things are on each).
   Isles too (`isle-<id>.webp`, and `won-<id>.webp` once they're yours): `python3 scripts/sky-art/painted/isles.py [new pictures…]` takes each apart and rebuilds it with clear, flat ground (what goes where is in `isles_plan.py`; `+isle-home` previews one to `/tmp`), and makes the sky chart's pictures. The clay icons still in use come from `scripts/sky-art/traced/ui.mjs` into `src/assets/ui/soft/`.
+  New features get an unlock step, a how-to card and a way for the arrow to point: see "Goals" in ARCHITECTURE.md.
   Keep its modules loadable without a bundler (no
   `import.meta.glob`, no CSS imports). See "Sky Isles" in ARCHITECTURE.md.
   **To look at anything late in the game, use the tour** (`src/sim/sky/tour.js`, menu > Take the tour, or `sky.tour('wreck')` in the console): grown-up towns, a raid, and a party at each lord's door. It never touches the save.

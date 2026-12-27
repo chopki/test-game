@@ -2,6 +2,8 @@ import { SKY } from '../sim/config.js';
 import { errandRoom, errandsOut, minutesLeft } from '../sim/sky/away.js';
 import { CAST, HERO_IDS } from '../sim/sky/cast.js';
 import { DEEDS, ready, showing } from '../sim/sky/deeds.js';
+import { CHAPTERS } from '../sim/sky/story.js';
+import { chapter, known, progress, unfinished, waiting } from '../sim/sky/goals.js';
 import { forecast } from '../sim/sky/expedition.js';
 import { GAMES } from '../sim/sky/games.js';
 import { bounty, captainOf, daysOff, planOf, trapsFor } from '../sim/sky/raids.js';
@@ -25,6 +27,12 @@ export const doing = (w, h) => {
 const KINDS = { healer: ['Healers', 'shaman-front'], beast: ['Big beasts', 'ogre-front'], flyer: ['Flyers', 'imp-front'], foot: ['Foot soldiers', 'goblin-front'], building: ['Buildings', 'hut'] };
 export const LINE = ['1st', '2nd', '3rd', '4th', 'Last'];
 const need = (w, n) => (n > w.hall.level ? `Needs a ${SKY.hall[n - 1].name}` : '');
+
+/** What a chapter's chest does for good. */
+export const PERKS = { meals: 'Meals last a trip longer', errands: 'One more hero can be out on errands', potions: 'You can carry one more of each potion', tills: 'Every till holds a quarter more' };
+/** What stands for each thing there is to know. */
+const HOW_ART = { trips: 'p:chart-ship', isles: 'pin', fights: 'targets', hold: 'chest', evenings: 'moon', chart: 'chart', drift: 'p:chart-drift', build: 'build', wages: 'sack', skills: 'star', games: 'die', shops: 'shops', merchant: 'coin', deeds: 'medal', errands: 'boot', raids: 'arms', orders: 'orders', wayside: 'p:chart-way-meadow', hall: 'home', treasures: 'aim', landmarks: 'p:chart-won-frost', today: 'p:chart-today', books: 'book', magic: 'magic', potions: 'mend', eggs: 'egg', table: 'p:game-table' };
+export const howPic = (id, size) => { const a = HOW_ART[id]; return `<span class="gl-pic">${img(a.startsWith('p:') ? paint(a.slice(2)) : a === 'aim' ? paint('aim') : icon(a), size)}</span>`; };
 
 export const SHEETS = {
   // ---------------------------------------------------------------- build
@@ -60,10 +68,10 @@ export const SHEETS = {
       ${missing.length ? row({ pic: `<span class="sk-face sk-who" style="width:50px;height:50px"><img src="${portrait(missing[0])}" alt="" /></span>`, title: 'Somebody else', sub: esc(CAST[missing[0]].how), cls: 'card' }) : ''}`;
   },
 
-  // ---------------------------------------------------------------- orders, deeds and renown
-  orders(hud, w) {
-    const tab = hud.tab ?? 'orders', claim = DEEDS.filter((d) => ready(w, d)).length, fill = w.orders.filter((o) => canFill(w, o)).length;
-    const top = tabs([['orders', 'Orders', fill], ['deeds', 'Deeds', claim], ['name', 'Your name']], tab);
+  // ---------------------------------------------------------------- goals, deeds, your name, and how things work
+  goals(hud, w) {
+    const claims = DEEDS.filter((d) => ready(w, d)).length, known2 = w.open('deeds'), tab = !known2 && ['deeds', 'name'].includes(hud.tab) ? 'goals' : hud.tab ?? 'goals';
+    const top = tabs([['goals', 'Goals', waiting(w)], ...(known2 ? [['deeds', 'Deeds', claims], ['name', 'Your name']] : []), ['how', 'How to']], tab);
     if (tab === 'deeds') return `${top}${showing(w, 7).map((d) => { const n = Math.min(d.of, d.count(w)), done = ready(w, d); return row({ title: esc(d.name), sub: esc(d.text), below: done ? '' : bar(n / d.of), right: done ? btn('claim', `Claim ${prize(d.prize)}`, { id: d.id, cls: 'small wax' }) : `<span>${n}/${d.of}</span>`, cls: done ? 'card' : '' }); }).join('')}<p class="sk-note">${w.deeds.length} of ${DEEDS.length} done.</p>`;
     if (tab === 'name') {
       const t = tier(w), T = SKY.renown.tiers;
@@ -71,13 +79,28 @@ export const SHEETS = {
         <p class="sk-note">Isles, villains beaten, orders filled and shop signs all add to it. The better known you are, the more people come, and the better the orders.</p>
         ${T.map((q, i) => row({ title: esc(q.name), sub: q.who.map((k) => VISITORS[k].name.replace(/^(A|The) /, '').replace(/^./, (c) => c.toUpperCase())).join(', '), cls: i === t.i ? 'card' : 'dim', right: `${q.at}` })).join('')}${w.regulars.length ? `${head('Friends from the quiet isles')}${w.regulars.map((k) => row({ pic: thumb(hud.art, `${VISITORS[k].looks}-front`, 48), title: esc(VISITORS[k].name), sub: 'Calls at your shops now' })).join('')}` : ''}`;
     }
-    if (!w.open('orders')) return `${top}<p class="sk-note">Word’s getting round. Orders will come in once you’re a bit further on.</p>`;
+    if (tab === 'how') return `${top}${known(w).slice().reverse().map((h) => `<details class="sk-row gl-how"><summary>${howPic(h.id, 40)}<b>${esc(h.name)}</b></summary><p>${esc(h.text)}</p></details>`).join('')}`;
+    const now = chapter(w), c = progress(w, hud.chap ?? now), step = c.steps.find((q) => q.now), P = SKY.goals[c.i];
+    const lead = (id) => btn('lead', hud.leading === id ? 'Stop' : 'Show me', { id, cls: 'small' });
+    const story = step ? `<div class="sk-card gl-now"><small>Your story</small><h4>${esc(step.goal)}</h4><p>${esc(step.why)}</p><div>${prize(P.step)}${btn('lead', hud.leading === step.id ? 'Stop showing me' : 'Show me', { id: step.id, cls: 'small wax' })}</div></div>` : '';
+    const tasks = c.tasks.map((t) => (t.state === 'collected' ? `<div class="gl-task off"><i class="gl-tick on"></i><b>${esc(t.name)}</b></div>`
+      : `<div class="gl-task ${t.state}"><i class="gl-tick ${t.state === 'done' ? 'on' : ''}"></i><span><b>${esc(t.name)}</b><small>${t.state === 'later' ? 'A little further on in this chapter' : esc(t.how)}</small></span>${t.state === 'done' ? btn('claimtask', `Collect ${prize(P.task)}`, { id: t.id, cls: 'small wax' }) : t.state === 'later' ? '' : `<span class="gl-go">${prize(P.task)}${lead(t.id)}</span>`}</div>`)).join('');
+    const inside = [prize(P.chest), ...(P.chest.finds ?? []).map((f) => `<span class="sk-got">${{ keepsake: `${glyph('gem', 17)} a keepsake`, recipe: `${glyph('meal', 17)} a recipe`, book: `${glyph('book', 17)} a book` }[f]}</span>`), P.chest.fame ? `<span class="sk-got">${glyph('star', 17)}+${P.chest.fame}</span>` : ''].join('');
+    const chest = `<div class="sk-card gl-chest ${c.ready ? 'can' : ''}">${thumb(hud.art, c.opened ? 'chest-open' : 'chest', 66)}<div><b>${c.opened ? 'Opened' : 'For the whole chapter'}</b>${c.opened ? '' : `<p>${inside}</p>`}${P.chest.perk ? `<small>For good: ${esc(PERKS[Object.keys(P.chest.perk)[0]].toLowerCase())}</small>` : ''}${c.ready ? btn('chest', 'Open it', { id: c.id, cls: 'wax wide' }) : ''}</div></div>`;
+    const back = unfinished(w).filter((q) => q.i !== c.i).map((q) => row({ title: `${q.i + 1}. ${esc(q.name)}`, sub: q.ready ? 'Everything’s done. The chest’s waiting' : `${q.of - q.done} still to do`, act: 'chap', id: q.i, cls: q.ready ? 'card' : '' })).join('');
+    return `${top}<div class="gl-chap"><small>Chapter ${c.i + 1} of ${CHAPTERS.length}</small><h3>${esc(c.name)}</h3>${steps(c.done, c.of)}</div>${story}
+      ${head('Things to try')}${tasks}${chest}${c.i !== now ? btn('chap', 'Back to where you are', { cls: 'wide' }) : ''}${back ? head('Not quite finished') + back : ''}`;
+  },
+
+  // ---------------------------------------------------------------- orders
+  orders(hud, w) {
+    const top = head('Orders', '<small>An order you miss costs nothing</small>');
     const rival = w.rival ? row({ pic: thumb(hud.art, 'trader-front', 50), title: 'Outsell Mr Grimble', sub: `He’s opposite till morning. Sold so far: ${Math.min(rivalSold(w), w.rival.need)} of ${w.rival.need}`, below: bar(rivalSold(w) / w.rival.need), cls: 'card' }) : '';
     return `${top}${rival}${w.orders.map((o) => {
       const b = w.building(o.shop)[0], can = canFill(w, o), days = o.due - w.day, goods = { forge: 'pans', kitchen: 'cakes', curio: 'trinkets', apothecary: 'bottles' }[o.shop];
       const why = !b ? '' : b.shop.parts.works < o.grade ? `Your ${b.def.name} can’t make ${SKY.gear.names[o.grade]} ones yet` : b.shop.stock < o.n ? `${b.shop.stock} of ${o.n} in stock. More are made each trip` : o.royal ? 'Whenever you can' : (days < 1 ? 'By tonight' : days === 1 ? 'By tomorrow night' : `Within ${days} days`);
       return row({ pic: sign(o.shop, 52), title: esc(o.who), sub: `${o.n} ${SKY.gear.names[o.grade]} ${goods}. ${why}`, right: can ? btn('fill', `Fill ${COIN.gold}${o.pay}`, { id: o.id, cls: 'small wax' }) : `${COIN.gold}${o.pay}${o.extra ? ' +' : ''}`, cls: can ? 'card' : '' });
-    }).join('') || '<p class="sk-note">No orders just now. More come with the morning.</p>'}<p class="sk-note">An order you miss costs nothing.</p>`;
+    }).join('') || '<p class="sk-note">No orders just now. More come with the morning.</p>'}`;
   },
 
   // ---------------------------------------------------------------- setting sail
@@ -91,6 +114,7 @@ export const SHEETS = {
       ${row({ pic: isleArt(hud, isle ? pictureOf(isle) : 'goblin', 58), title: isle ? `${esc(isle.def.name)} ${skulls(isle.def.skulls)}` : 'Where to?', sub: isle ? weather(w, isle) : 'Look at the chart', act: 'chart', cls: 'card' })}
       ${w.level('kitchen') ? row({ pic: w.meal ? dish(w.meal.id) : glyph('meal', 34), title: w.meal ? esc(SKY.meals.list[w.meal.id].name) : 'Nobody’s eaten', sub: w.meal ? `${esc(SKY.meals.list[w.meal.id].text)}. ${w.meal.trips} ${w.meal.trips === 1 ? 'trip' : 'trips'} left` : 'Cook something first?', act: 'shop', id: 'kitchen' }) : ''}
       ${w.stats.trips > 3 ? `<button type="button" class="sk-check" data-act="helm" aria-pressed="${hud.helm}"><i>${hud.helm ? '✓' : ''}</i> Take the helm yourself: a smooth flight gives the party a better start</button>` : ''}
+      ${w.stats.trips ? row({ pic: glyph('chest', 34), title: 'The hold', sub: w.lastHaul ? `Last trip: ${Math.round(w.lastHaul.gold)} gold${w.lastHaul.things.length ? `, and ${w.lastHaul.things.length} other ${w.lastHaul.things.length === 1 ? 'thing' : 'things'}` : ''}` : 'Everything you’ve put by', act: 'hold' }) : ''}
       ${btn('sail', `${glyph('sail', 30)} Set sail`, { cls: 'wax wide big', off: Boolean(w.stuck) })}
       ${w.step >= 2 ? btn('day', `${glyph('moon', 18)} Call it a day`, { cls: 'plain wide' }) : ''}`;
   },

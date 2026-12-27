@@ -13,7 +13,10 @@ import { bounty, lookOut, post, prepare, raidersLeft, setTrap } from '../src/sim
 import { SKILLS, canLearn, pointsLeft } from '../src/sim/sky/skills.js';
 import { SkyWorld } from '../src/sim/sky/SkyWorld.js';
 import { armour, blow, maxHp } from '../src/sim/sky/stats.js';
-import { STEPS } from '../src/sim/sky/story.js';
+import { HOW, TASKS, chapter, known, newAt, perk, progress, unfinished, waiting } from '../src/sim/sky/goals.js';
+import { CHAPTERS, STEPS, chapterOf } from '../src/sim/sky/story.js';
+import { WAYS as SHOWN } from '../src/sky/guide.js';
+import { startAt } from '../src/sim/sky/starts.js';
 import { STOPS, tourWorld } from '../src/sim/sky/tour.js';
 import { CAPTAINS, CHOICES, FRIENDS, LETTERS, TREASURES, VISITORS } from '../src/sim/sky/tales.js';
 import { PARTS, SHOPS, canFill, chipIn, collectAll, callers, fillOrder, improve, inTills, mind, priceOf, renown, tillMost, rivalCalls, rivalDone, specialise, takeOrders, tier, tradeFor, wants } from '../src/sim/sky/town.js';
@@ -575,6 +578,7 @@ describe('Sky Isles: while you’re away', () => {
     const w = world({ step: stepOf('errand'), heroes: ['gwen'] });
     expect(sendOnErrand(w, 'gwen', 'map')).toBe(true);
     expect(w.ship.crew.includes('gwen')).toBe(false);
+    run(w, 0.1); // (it's a goal of the story too, and that pays)
     const { gold } = w, { xp } = w.hero('gwen');
     const gives = errandGives(w, w.hero('gwen'), 'map');
     expect(gives.loved).toBe(true);
@@ -773,6 +777,136 @@ describe('Sky Isles: the seven later buildings', () => {
     expect(h.hp < h.maxHp).toBe(true);
     run(w, 90, () => !t.alive || !h.alive);
     expect(t.alive && h.alive).toBe(false);
+  });
+});
+
+describe('Sky Isles: goals', () => {
+  it('every step of the story is in one chapter, in order, and every goal teaches something, pays, and can be pointed at', () => {
+    expect(CHAPTERS.flatMap((c) => c.steps)).toEqual(STEPS.map((s) => s.id));
+    expect(SKY.goals).toHaveLength(CHAPTERS.length);
+    const tasks = Object.values(TASKS).flat();
+    expect(new Set([...tasks, ...STEPS].map((t) => t.id)).size).toBe(tasks.length + STEPS.length);
+    for (const t of tasks) expect(Boolean(t.name && t.how.length > 40 && t.how.length < 190) && (!t.from || stepOf(t.from) >= 0), t.id).toBe(true);
+    for (const { id } of [...tasks, ...STEPS]) expect(SHOWN[id]?.length > 0, id).toBe(true);
+    SKY.goals.forEach((g, i) => expect(g.step.gold > g.task.gold && g.chest.gold > g.step.gold && (!i || g.step.gold > SKY.goals[i - 1].step.gold)).toBe(true));
+  });
+  it('a step pays, says what is new, and how each thing works can be looked up from then on', () => {
+    const w = world({ step: stepOf('smithy'), gold: 100 }), told = [];
+    w.events.on('step', (e) => told.push(e));
+    w.build('forge', 1);
+    run(w, 0.2);
+    expect(told.map((e) => e.done.id)).toEqual(['smithy']);
+    expect(w.gold).toBe(100 - SKY.buildings.forge.cost + SKY.goals[1].step.gold);
+    expect(newAt(told[0].step).how.map((h) => h.id)).toEqual(['shops']);
+    expect(newAt(told[0].step).buildings).toEqual(['kitchen']);
+    expect(known(w).some((h) => h.id === 'shops')).toBe(true);
+    expect(known(w).some((h) => h.id === 'orders')).toBe(false);
+    // All of it's told by the end, and never too much at once.
+    expect(known(world({ step: STEPS.length }))).toHaveLength(HOW.length);
+    for (let i = 1; i <= STEPS.length; i++) expect(newAt(i).how.length <= 4, String(i)).toBe(true);
+  });
+  it('a task is announced once when it’s done, and pays once', () => {
+    const w = world({ step: stepOf('part') }), told = count(w.events, 'task');
+    run(w, 1);
+    expect(told()).toBe(0);
+    expect(w.claimTask('skill')).toBe(null);
+    w.learn(w.heroes[0], 200);
+    w.learnSkill('osric', 0);
+    run(w, 2);
+    expect(told()).toBe(1);
+    expect(waiting(w)).toBe(1);
+    const { gold } = w;
+    expect(Boolean(w.claimTask('skill'))).toBe(true);
+    expect(w.gold - gold).toBe(SKY.goals[1].task.gold);
+    expect(w.claimTask('skill')).toBe(null);
+    expect(waiting(w)).toBe(0);
+    // Nothing from a chapter that hasn't come yet.
+    w.stats.minded = 1;
+    expect(w.claimTask('mind')).toBe(null);
+  });
+  it('a chapter’s chest opens when everything in it is done, even later on, and what’s for good stays', () => {
+    const w = world({ step: stepOf('errand'), heroes: ['gwen'] });
+    expect(chapter(w)).toBe(2);
+    expect(unfinished(w).map((c) => c.id)).toEqual(['c1', 'c2']);
+    expect(w.claimChest('c2')).toBe(null);
+    Object.assign(w.stats, { games: 1, skills: 1, till: 5, gear: 1, cooked: 1 });
+    const recipes = w.recipes.length, { gold } = w;
+    expect(perk(w, 'meals')).toBe(0);
+    expect(w.claimChest('c2').found).toHaveLength(1);
+    expect(w.gold - gold).toBe(SKY.goals[1].chest.gold + TASKS.c2.length * SKY.goals[1].task.gold);
+    expect(w.recipes).toHaveLength(recipes + 1);
+    expect(perk(w, 'meals')).toBe(1);
+    expect(w.claimChest('c2')).toBe(null);
+    expect(progress(w, 1).opened).toBe(true);
+    const again = new SkyWorld({ seed: 9, first: 'osric' });
+    fromSave(again, JSON.parse(JSON.stringify(toSave(w))));
+    expect(perk(again, 'meals')).toBe(1);
+    expect(again.claimChest('c2')).toBe(null);
+  });
+  it('a save from before there were goals can collect what it’s done, without a fuss', () => {
+    const w = world({ step: stepOf('errand'), heroes: ['gwen'] });
+    Object.assign(w.stats, { games: 4, till: 90 });
+    const s = JSON.parse(JSON.stringify(toSave(w)));
+    for (const k of ['noted', 'tasks', 'chests', 'lastHaul']) delete s[k];
+    const again = new SkyWorld({ seed: 9, first: 'osric' }), told = count(again.events, 'task');
+    fromSave(again, s);
+    run(again, 2);
+    expect(told()).toBe(0);
+    expect(waiting(again)).toBe(2);
+  });
+  it('playing counts: leading, marking, tricks', () => {
+    const w = landed('goblin');
+    expect(w.stats.led).toBe(0);
+    w.goTo(choices(w.exp).find((n) => n.i !== w.exp.goal).i);
+    expect(w.stats.led).toBe(1);
+    const f = w.foes[0];
+    w.mark(f.id);
+    expect(w.stats.marks).toBe(1);
+    expect(chapterOf(STEPS.length + 5)).toBe(CHAPTERS.length - 1);
+  });
+});
+
+describe('Sky Isles: testing from any chapter', () => {
+  it('starts each with what the story has asked for, and goes on from there', () => {
+    for (let i = 1; i < CHAPTERS.length; i++) {
+      const a = startAt(i), w = new SkyWorld({ seed: 4, first: 'osric' }), told = count(w.events, 'step');
+      expect(fromSave(w, JSON.parse(JSON.stringify(toSave(a)))), CHAPTERS[i].id).toBe(true);
+      run(w, 3);
+      expect(w.goal.id, CHAPTERS[i].id).toBe(CHAPTERS[i].steps[0]);
+      expect(told()).toBe(0);
+      expect(w.day).toBe(SKY.testing.starts[i].day);
+      expect(w.heroes.length >= i + 1, CHAPTERS[i].id).toBe(true);
+      w.ship.crew = w.heroes.slice(0, w.partySize).map((h) => h.id);
+      w.chooseIsle(w.sights[0].id);
+      expect(w.sail(), CHAPTERS[i].id).toBe(true);
+    }
+  });
+});
+
+describe('Sky Isles: the ship’s hold', () => {
+  it('keeps what’s won on an isle till the ship’s home, then it’s yours', () => {
+    const w = landed('goblin'), { gold } = w, timber = w.mats.timber;
+    w.earn(50, w.hall);
+    w.haul({ timber: 4 }, w.hall);
+    const k = w.findKeepsake();
+    expect([w.gold, w.mats.timber]).toEqual([gold, timber]);
+    expect(w.hold.gold >= 50 && w.hold.timber >= 4).toBe(true);
+    expect(w.hold.things.some((t) => t.kind === 'keepsake' && t.k === k)).toBe(true);
+    expect(w.lookInHold()).toBe(w.hold);
+    const { gold: aboard, timber: logs } = w.hold;
+    let unloaded = null;
+    w.events.on('unloaded', (e) => (unloaded = e.haul));
+    w.recall();
+    run(w, 90, () => w.ship.state === 'berth');
+    expect(unloaded.gold >= aboard).toBe(true);
+    expect(w.mats.timber >= timber + logs).toBe(true);
+    expect(w.gold > gold).toBe(true); // (less wages)
+    expect(w.hold).toEqual({ gold: 0, timber: 0, crystal: 0, things: [] });
+    expect(w.lastHaul.name).toBe('Goblin Isle');
+    expect(w.lookInHold()).toBe(w.lastHaul);
+    const again = new SkyWorld({ seed: 9, first: 'osric' });
+    fromSave(again, JSON.parse(JSON.stringify(toSave(w))));
+    expect(again.lastHaul.things).toEqual(w.lastHaul.things);
   });
 });
 

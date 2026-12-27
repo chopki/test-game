@@ -24,10 +24,11 @@
           <p class="intro-objective">A small green isle, adrift in a big sky, with a Hall, a tavern and a ship. Build it up, and see who turns up.</p>
           <ul>
             <li>A day is a few <strong>trips</strong>, then an <strong>evening</strong> by the fire. Nothing hurries you.</li>
-            <li>The <strong>ribbon</strong> at the top says what to aim for. Tap it to go there.</li>
+            <li>The <strong>ribbon</strong> at the top says what to aim for. Tap it, and an <strong>arrow</strong> shows you the way.</li>
+            <li>The <strong>book</strong> at the side has your goals, a reward for each, and how everything works.</li>
             <li>A small <strong>!</strong> on a building means that it could be better. A <strong>coin</strong> means there’s gold in the till.</li>
             <li>Out on an isle, tap a <strong>sign</strong> to lead the way, a <strong>foe</strong> to mark it, or a <strong>face</strong> to use their trick.</li>
-            <li>When you go, your shops carry on selling, and heroes come home from errands with stories.</li>
+            <li>Whatever you win goes into the ship’s <strong>hold</strong>. Tap the chest to look inside.</li>
           </ul>
           <button class="primary" type="button" data-close>Right you are</button>
         </div>
@@ -40,9 +41,11 @@
           <div class="dialog-buttons">
             <button type="button" id="snd-music">Music: on</button>
             <button type="button" id="snd-noise">Sounds: on</button>
+            <button type="button" id="sky-hints">Hints: on</button>
             <button type="button" id="sky-help">How to play</button>
             <button type="button" id="sky-tour">Take the tour</button>
             <a id="sky-home" class="sky-paper" href="./index.html">Main menu</a>
+            <button type="button" id="sky-testing" hidden>Testing: go back</button>
             <button type="button" id="start-again">Start again</button>
             <button class="primary" type="button" data-close>Carry on</button>
           </div>
@@ -64,6 +67,16 @@
       </div>
       <div id="choice" class="overlay" hidden>
         <div class="panel dialog sky-meet"><div id="choice-body"></div></div>
+      </div>
+
+      <!-- A goal done: what it paid, what's new, and what's next (filled by SkyHud). -->
+      <div id="fresh" class="overlay" hidden>
+        <div class="panel dialog sky-meet sky-fresh"><div id="fresh-body"></div><button class="primary" type="button" data-close>Carry on</button></div>
+      </div>
+
+      <!-- For testing: back to the start, or to any chapter (filled by SkyHud). -->
+      <div id="testing" class="overlay" hidden>
+        <div class="panel dialog sky-meet"><h2>Testing</h2><p>Go back and play from any point. Your own game is put by, and you can have it back.</p><div id="testing-body"></div><button class="primary" type="button" data-close>Close</button></div>
       </div>
 
       <!-- The tour: somewhere to look at (filled by SkyHud). -->

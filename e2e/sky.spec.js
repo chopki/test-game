@@ -217,8 +217,10 @@ test('Sky Isles: the bars and buttons fit the screen, and have their pictures', 
   await page.locator('#dock-chart').click();
   await expect(page.locator('#sk-page')).toBeHidden();
   await page.locator('#sk-journal').click();
-  await expect(page.locator('#sk-body')).toContainText('Deeds');
-  await page.locator('#dock-orders').click();
+  await expect(page.locator('#sk-body')).toContainText('Things to try');
+  for (const tab of ['deeds', 'name', 'how']) await page.locator(`#sk-body [data-act=tab][data-id=${tab}]`).click();
+  await page.locator('#sk-body summary').first().click();
+  for (let i = 0; i < 2; i++) await page.locator('#dock-orders').click();
   await page.locator('#sk-trip').click();
   await expect(page.locator('#sk-page')).toContainText('The Sky Chart');
   await page.locator('#dock-shops').click();
@@ -227,6 +229,87 @@ test('Sky Isles: the bars and buttons fit the screen, and have their pictures', 
   const zoom = await world(page, () => window.sky.view.zoom);
   await page.locator('#sk-zoom button').first().click();
   expect(await world(page, () => window.sky.view.zoom)).toBeGreaterThan(zoom);
+  expect(errors).toEqual([]);
+});
+
+test('Sky Isles: goals show the way, pay, and say what’s new', async ({ page }) => {
+  const errors = await open(page, 'seed=3&intro=0&save=0&first=gwen');
+  await world(page, () => Object.assign(window.sky.world, { step: 3, gold: 200 })); // (time for a Smithy)
+  await page.locator('#sk-journal').click();
+  await expect(page.locator('#sk-body')).toContainText('Open for business');
+  await page.locator('#sk-body .gl-now [data-act=lead]').click();
+  // The arrow leads from the plate, to the card, to a spot on the grass.
+  await expect(page.locator('#sk-point')).toContainText('Tap Build');
+  await page.locator('#dock-build').click();
+  await expect(page.locator('#sk-point')).toContainText('Tap to build it');
+  await page.locator('#sk-body [data-act=place][data-id=forge]').click();
+  await expect(page.locator('#sk-point')).toContainText('Tap any green spot');
+  await page.waitForTimeout(900);
+  await page.mouse.click(...(await spot(page, 6.3, -1.6, 0.3)));
+  await expect(page.locator('#fresh')).toContainText('You can now build');
+  await expect(page.locator('#fresh')).toContainText('Kitchen');
+  await page.locator('#fresh [data-close]').click();
+  await expect(page.locator('#sk-point')).toBeHidden();
+  // A small task: its reward's collected from the same place.
+  await world(page, () => { const w = window.sky.world; w.learn(w.heroes[0], 200); w.learnSkill('gwen', 0); });
+  await expect(page.locator('#sk-journal q')).toHaveText('1');
+  await page.locator('#sk-journal').click();
+  const before = await world(page, () => window.sky.world.gold);
+  await page.locator('#sk-body [data-act=claimtask]').click();
+  expect(await world(page, () => window.sky.world.gold)).toBe(before + 15);
+  // Hints can be turned off.
+  await page.locator('#sk-cog').click();
+  await page.locator('#sky-hints').click();
+  await expect(page.locator('#sky-hints')).toContainText('off');
+  expect(errors).toEqual([]);
+});
+
+test('Sky Isles: the hold shows what’s been won, on the way and at home', async ({ page }) => {
+  const errors = await open(page, 'seed=3&intro=0&save=0&first=gwen');
+  await expect(page.locator('#sk-hold')).toBeHidden();
+  await world(page, () => {
+    const w = window.sky.world;
+    w.sail();
+    for (let i = 0; i < 4000 && !(w.ship.state === 'landed' && w.party().length > 1); i++) w.update(1 / 30);
+    window.sky.hud.queue = [];
+    window.sky.hud.close();
+    w.earn(40, w.hall);
+    w.findKeepsake();
+  });
+  await page.locator('#sk-hold').click();
+  await expect(page.locator('#sk-page')).toContainText('This trip');
+  await expect(page.locator('#sk-page')).toContainText('40 gold');
+  await page.locator('#sk-page [data-act=closepage]').click();
+  await world(page, () => { const w = window.sky.world; w.recall(); for (let i = 0; i < 4000 && w.ship.state !== 'berth'; i++) w.update(1 / 30); });
+  await dismiss(page);
+  await page.waitForTimeout(1300);
+  await dismiss(page);
+  await page.locator('#sk-hold').click();
+  await expect(page.locator('#sk-page')).toContainText('Keepsakes');
+  await page.locator('#sk-page [data-act=give]').first().click();
+  await page.locator('#sk-page [data-act=carry]').first().click();
+  expect(await world(page, () => window.sky.world.heroes.some((h) => h.keepsake))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('Sky Isles: testing goes back to any chapter, and your own game can be had back', async ({ page }) => {
+  const errors = await open(page, 'seed=3&intro=0&first=osric');
+  await world(page, () => { window.sky.world.gold = 777; window.sky.save(); });
+  const go = async (sel) => { await page.locator('#sk-cog').click(); await page.locator('#sky-testing').click(); await page.locator(`#testing-body ${sel}`).click(); await page.waitForTimeout(300); };
+  await go('[data-id="3"]');
+  expect(await world(page, () => window.sky.world.goal.id)).toBe('crystal');
+  await go('[data-id="1"]');
+  expect(await world(page, () => window.sky.world.goal.id)).toBe('smithy');
+  // It's remembered through closing the page.
+  await page.reload();
+  await page.waitForFunction(() => window.sky?.world);
+  expect(await world(page, () => window.sky.world.goal.id)).toBe('smithy');
+  await go('[data-act=ownback]');
+  expect(await world(page, () => window.sky.world.gold)).toBe(777);
+  await go('[data-id="0"]');
+  await expect(page.locator('#sk-page')).toContainText('Who’s buying the drinks?');
+  await page.locator('#sk-page [data-act=begin-with]').click();
+  expect(await world(page, () => window.sky.world.day)).toBe(1);
   expect(errors).toEqual([]);
 });
 

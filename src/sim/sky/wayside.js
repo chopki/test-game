@@ -1,3 +1,4 @@
+import { stow } from './hold.js';
 import { SKY } from '../config.js';
 import { VISITORS } from './tales.js';
 import { walk } from './move.js';
@@ -95,6 +96,7 @@ function meet(w, party) {
     const alone = party.find((h) => !h.pet) ?? w.heroes.find((h) => !h.pet);
     if (alone) (alone.pet = d.pet), w.refit(alone);
     e.tally.found.push(SKY.pets[d.pet].name);
+    stow(w, 'pet', d.pet);
     if (alone) e.host = null;
   } else if (first) {
     w.regulars.push(d.who);

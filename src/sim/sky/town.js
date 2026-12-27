@@ -1,3 +1,4 @@
+import { perk } from './goals.js';
 import { SKY } from '../config.js';
 import { doorstep, go } from './paths.js';
 import { CAST } from './cast.js';
@@ -37,7 +38,7 @@ export const KEEPERS = {
 export const newShop = () => ({ parts: { ...S.start }, spec: null, till: 0, stock: S.stock[0], keeper: null });
 export const shopOf = (w, type) => w.building(type)[0]?.shop ?? null;
 export const stockMost = (b) => S.stock[b.shop.parts.store];
-export const tillMost = (w, b) => Math.round(S.till[b.shop.parts.counter] * S.dearer[b.type] * (1 + w.gain('potter', 'till')));
+export const tillMost = (w, b) => Math.round(S.till[b.shop.parts.counter] * S.dearer[b.type] * (1 + w.gain('potter', 'till') + perk(w, 'tills')));
 export const spec = (b) => (b?.shop?.spec ? S.specs[b.type].find((q) => q.id === b.shop.spec) : null);
 export const price = (b) => S.price[b.shop.parts.works - 1] * S.dearer[b.type] * (1 + S.better * (b.shop.parts.counter - 1)) * (1 + (KEEPERS[b.shop.keeper]?.price ?? 0)) * (1 + S.bench * b.shop.parts.bench);
 /** …and with the Pottery's best on the shelves. */
@@ -77,6 +78,7 @@ export function mind(w, id, hero) {
   if (!b?.shop || (hero && (!h || h.at !== 'home'))) return false;
   for (const q of w.buildings) if (q.shop?.keeper === hero) q.shop.keeper = null;
   b.shop.keeper = hero || null;
+  if (hero) w.stats.minded++;
   if (hero) w.ship.crew = w.ship.crew.filter((q) => q !== hero);
   return true;
 }

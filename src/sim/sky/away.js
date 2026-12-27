@@ -1,5 +1,6 @@
 import { SKY } from '../config.js';
 import { CAST } from './cast.js';
+import { noteAll, perk } from './goals.js';
 import { STEPS, open } from './story.js';
 import { LETTERS } from './tales.js';
 import { SHOPS, stockMost, tillMost } from './town.js';
@@ -9,7 +10,7 @@ import { SHOPS, stockMost, tillMost } from './town.js';
  * ever happens while you're gone: no raids, no losses.
  */
 export const errandsOut = (w) => w.heroes.filter((h) => h.errand);
-export const errandRoom = (w) => SKY.errandsAtOnce + w.hall.level - 1 + w.gain('inn', 'errands') + (w.level('shipyard') >= 2 ? 1 : 0);
+export const errandRoom = (w) => SKY.errandsAtOnce + w.hall.level - 1 + w.gain('inn', 'errands') + (w.level('shipyard') >= 2 ? 1 : 0) + perk(w, 'errands');
 /** How long an errand takes, in minutes: less with a Clocktower to be back by. */
 export const errandTime = (w, kind) => Math.round(SKY.errands[kind].minutes * (1 - w.gain('clock', 'early')));
 export const minutesLeft = (w, h) => Math.max(0, (h.errand.ends - w.clock()) / 60000);
@@ -90,7 +91,7 @@ export function comeBack(w, since) {
 export const canSave = (w) => ['day', 'evening'].includes(w.phase) && w.scene === 'home' && ['berth', 'unloading'].includes(w.ship.state) && w.heroes.length > 0;
 
 /** What's kept as it stands. */
-const PLAIN = ['first', 'step', 'day', 'tripsLeft', 'tripsToday', 'won', 'gold', 'mats', 'order', 'drifts', 'called', 'ways', 'wayDay', 'regulars', 'books', 'booksFound', 'eggs', 'egg', 'pets', 'recipes', 'meal', 'stock', 'potions', 'trophies', 'deeds', 'fame', 'verses', 'best', 'bonds', 'scenes', 'lately', 'orders', 'merchant', 'merchantDay', 'boxDay', 'curio', 'raid', 'nextRaid', 'captains', 'today', 'stats', 'keepsakes', 'polished', 'met', 'nextId', 'calledDay', 'benches', 'rival', 'rivalDay', 'rivalWins'];
+const PLAIN = ['first', 'step', 'day', 'tripsLeft', 'tripsToday', 'won', 'gold', 'mats', 'order', 'drifts', 'called', 'ways', 'wayDay', 'regulars', 'books', 'booksFound', 'eggs', 'egg', 'pets', 'recipes', 'meal', 'stock', 'potions', 'trophies', 'deeds', 'fame', 'verses', 'best', 'bonds', 'scenes', 'lately', 'orders', 'merchant', 'merchantDay', 'boxDay', 'curio', 'raid', 'nextRaid', 'captains', 'today', 'stats', 'keepsakes', 'polished', 'met', 'nextId', 'calledDay', 'benches', 'rival', 'rivalDay', 'rivalWins', 'tasks', 'noted', 'chests', 'lastHaul'];
 
 export function toSave(w) {
   const out = { v: 2, saved: w.clock(), evening: w.phase === 'evening' };
@@ -137,6 +138,7 @@ export function fromSave(w, s) {
   }
   w.changed();
   Object.assign(w.ship, { dest: s.ship.dest, figurehead: s.ship.figurehead ?? null, crew: s.ship.crew.filter((id) => w.hero(id)?.at === 'home') });
+  if (!s.noted) noteAll(w);
   if (s.evening) w.resumeEvening();
   return true;
 }
