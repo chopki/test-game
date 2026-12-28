@@ -1579,3 +1579,6 @@ body.page-chart .sk-top { visibility: visible; z-index: 7; }
 #battle .bt-plate button.dim { border-color: #6d5231; background: linear-gradient(#3a3028, #241e19); }
 body.battling #hud { visibility: hidden; }
 @media (max-height: 700px) { #bt-order button:nth-child(n + 6) { display: none; } }
+
+.pg-two { display: flex; gap: 10px; }
+.pg-two > button { flex: 1; }

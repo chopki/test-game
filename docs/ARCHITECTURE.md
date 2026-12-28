@@ -434,7 +434,7 @@ building, a little bigger each time. `sky.json` also has `smoke`: where each chi
 the chapters' chests, and `HOW`: a card for everything there is to know, shown when it opens and kept under Goals > How to. Numbers are in `SKY.goals`. For a new feature: add a key to `OPENS`, a card to `HOW` (and its picture to `HOW_ART` in `sheets.js`), and perhaps a task.
 Each step and task needs a way in `src/sky/guide.js` (`WAYS`): places for the arrow to point, the furthest along first, so that it leads from a plate to the very button. `hint(w)` decides when it turns up unasked (Menu > Hints turns that off).
 
-**Testing from any point.** Menu > Testing goes back to the start of any chapter (`src/sim/sky/starts.js`, numbers in `SKY.testing`); your own game is put by in the browser until you ask for it back. Set `SKY.testing.on` to false for a release.
+**Testing from any point.** The cog > Testing goes back to the start of any chapter (`src/sim/sky/starts.js`, numbers in `SKY.testing`); your own game is put by in the browser until you ask for it back. Set `SKY.testing.on` to false for a release.
 
 **Turn-based battles (a trial).** With `SKY.battle.on` (or `?turns=1`, or Menu > Testing > Isle fights), a camp out on an isle is fought turn by turn. `src/sim/sky/battle.js` has the
 rules: `startBattle` sets units on a board (`boards.js`: the plates painted on each battlefield, and the map from squares to the picture), `walk`, `useSkill`, `drink` and `endTurn` are the

@@ -85,6 +85,10 @@ test('Sky Isles: choosing who to be, and winning Goblin Isle', async ({ page }) 
   await expect(page.locator('#dock-sail')).toContainText('Evening', { timeout: 20_000 });
   await dismiss(page);
   await page.locator('#dock-sail').click();
+  // (A goal done can come up over it just then.)
+  await page.waitForTimeout(700);
+  await dismiss(page);
+  if (!(await page.locator('#sk-body [data-act=morning]').isVisible())) await page.locator('#dock-sail').click();
   await page.locator('#sk-body [data-act=morning]').click();
   await expect(page.locator('#dock-build')).toBeVisible();
   expect(await world(page, () => window.sky.world.day)).toBe(2);
@@ -377,7 +381,8 @@ test('a turn-based battle: walk, look, strike, end the turn, let them get on wit
   test.setTimeout(120000);
   const errors = await open(page, 'seed=3&intro=0&save=0&first=gwen&turns=1');
   await dismiss(page);
-  await world(page, () => void window.sky.trial());
+  await page.locator('#sk-cog').click();
+  await page.locator('#sky-battle').click();
   await page.waitForFunction(() => window.sky.battle?._mine());
   await expect(page.locator('#battle')).toBeVisible();
   await expect(page.locator('#bt-tip')).toContainText('Gwen’s turn');
@@ -422,5 +427,18 @@ test('a camp out on an isle is fought turn by turn, and the trip goes on after',
   await world(page, () => Object.assign(window.sky.battle, { auto: true, quick: 8 }));
   await page.locator('[data-bt="done:on"]').click({ timeout: 60000 });
   expect(await world(page, () => [window.sky.battle, window.sky.world.fighting, window.sky.world.scene])).toEqual([null, false, 'isle']);
+  expect(errors).toEqual([]);
+});
+
+test('a battle can be tried from the very first screen, and leads back to it', async ({ page }) => {
+  const errors = await open(page, 'seed=3&intro=0&save=0');
+  await page.locator('#sk-page [data-act=trial]').click();
+  await page.waitForFunction(() => window.sky.battle);
+  await expect(page.locator('#battle')).toBeVisible();
+  await page.locator('.bt-gear').click();
+  await page.locator('[data-bt=fly]').click();
+  await page.locator('[data-bt="done:back"]').click({ timeout: 15000 });
+  await expect(page.locator('#sk-page')).toContainText('Who’s buying the drinks?');
+  await expect(page.locator('#battle')).toBeHidden();
   expect(errors).toEqual([]);
 });

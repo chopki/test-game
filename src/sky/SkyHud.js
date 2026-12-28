@@ -88,7 +88,8 @@ export class SkyHud {
     });
     onPress($('sky-help'), () => this.open('intro'));
     onPress($('sky-tour'), () => this._tour());
-    $('sky-testing').hidden = !SKY.testing.on;
+    $('sky-testing').hidden = $('sky-battle').hidden = !SKY.testing.on;
+    onPress($('sky-battle'), () => ((this.queue = []), this.close(), game.trial()));
     onPress($('sky-testing'), () => this._testing());
     onPress($('sk-tour'), () => this._tour());
     this._chartDrag();
