@@ -1570,6 +1570,7 @@ body.page-chart .sk-top { visibility: visible; z-index: 7; }
 #battle #bt-turn { position: absolute; top: 57%; left: 88.8%; width: 20.5%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; }
 #battle #bt-turn:disabled { background: radial-gradient(#0a0a0c99 52%, #0a0a0c00 54%); }
 #battle #bt-turn:not(:disabled):active { background: #fff3; }
+#bt-ask,
 #bt-end { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #0a0c10a8; }
 .bt-plate { width: min(330px, 86vw); padding: 20px 20px 18px; border: 3px solid #7a5f38; border-radius: 8px; background: linear-gradient(#2c2621, #171412); box-shadow: 0 0 0 1px #0d0a08, 0 14px 40px #000d, inset 0 0 0 1px #c49a5a55; text-align: center; }
 .bt-plate small { color: #cfa565; font: 600 13px/1.2 var(--hud); letter-spacing: 0.06em; text-transform: uppercase; }
@@ -1582,3 +1583,15 @@ body.battling #hud { visibility: hidden; }
 
 .pg-two { display: flex; gap: 10px; }
 .pg-two > button { flex: 1; }
+
+#bt-goal u { display: flex; gap: 5px; align-items: center; margin: 4px 0 1px; text-decoration: none; }
+#battle #bt-goal u i { width: 9px; height: 9px; border: 1.5px solid #cfa565; background: #14110e; rotate: 45deg; }
+#battle #bt-goal u i.done { background: #cfa565; }
+#battle #bt-goal u i.now { background: #ffd06a; box-shadow: 0 0 8px #ffb43f; }
+#bt-goal u em { margin-left: 4px; color: #ead9b8; font: 600 12.5px/1 var(--hud); }
+#bt-turn span { position: absolute; inset: 14%; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(#7ec46a, #3f7f3a 68%, #28561f); box-shadow: 0 0 16px #8fe07a; color: #fff; font: 700 15px/1.05 var(--hud); letter-spacing: 0.04em; text-transform: uppercase; }
+#battle #bt-turn:has(span):disabled { background: none; }
+#bt-ask .bt-plate { max-height: 80vh; overflow: auto; }
+#battle #bt-ask .bt-plate h2 { font-size: 24px; }
+#battle #bt-ask .bt-plate button { font-size: 15.5px; line-height: 1.2; }
+#battle .bt-plate button:disabled { opacity: 0.45; }

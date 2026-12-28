@@ -436,12 +436,17 @@ Each step and task needs a way in `src/sky/guide.js` (`WAYS`): places for the ar
 
 **Testing from any point.** The cog > Testing goes back to the start of any chapter (`src/sim/sky/starts.js`, numbers in `SKY.testing`); your own game is put by in the browser until you ask for it back. Set `SKY.testing.on` to false for a release.
 
-**Turn-based battles (a trial).** With `SKY.battle.on` (or `?turns=1`, or Menu > Testing > Isle fights), a camp out on an isle is fought turn by turn. `src/sim/sky/battle.js` has the
-rules: `startBattle` sets units on a board (`boards.js`: the plates painted on each battlefield, and the map from squares to the picture), `walk`, `useSkill`, `drink` and `endTurn` are the
-moves, `think` makes one for a foe (or a hero left to it), and everything that happens is written to `b.steps`. `campBattle(w)` makes one from the camp a party has woken, `settleBattle(w, b)`
-gives the world back who was hurt and who fell. `src/sky/battle.js` is the screen, with its own canvas and controls (`#battle`): it acts the steps out one by one, while the world waits.
-Numbers, skills, kits and which steampunk machine stands in for which foe are in `SKY.battle`. Pictures: `python3 scripts/sky-art/painted/steampunk.py` cuts them from
-`docs/reference/steampunk/`; the scrap walker, spider, sentry and Core are stand-ins modelled in `scripts/sky-art/brass/brass.c`. Raids at home are still fought as they were.
+**Turn-based isles (a trial).** With `SKY.battle.on` (or `?turns=1`, or the cog > Testing > Isle fights), a whole isle is one turn-based battle (`isleReady`, then `isleBattle(w)`),
+started from `main.js` once everybody's ashore and no card is waiting to be read; the world stands still meanwhile, and `settleBattle(w, b)` gives it back who was hurt, who fell and who was
+beaten. `src/sim/sky/battle.js` has the rules. A battle is a row of `areas` (one for each camp, the lord's last), each on a board (`boards.js`); only the one they're in (`b.a`) is fought over, and
+whoever's further on waits in `b.ahead`. `walk`, `useSkill`, `drink` and `endTurn` are the moves, and `think` makes one for a foe (or a hero left to it). When an area's cleared it's calm
+(`b.calm`): `fetch` picks up what's lying about (islets off to the side: chests, shrines, a cage, a question in `b.asking` for `answer`), and `goOn` takes them over the bridge.
+A board is made of `plates`, blocks of squares with their corners on the painting, so it can have steps and several levels; `layAreas` puts paintings one beyond another up the sky.
+Everything that happens is written to `b.steps`, and `src/sky/battle.js` (its own canvas and controls, `#battle`) acts it out one by one: the rules are always ahead of the screen, so the screen
+goes by `show`, not by the battle, for where anybody is. Numbers, skills, kits, area names and which machine stands in for which foe are in `SKY.battle`. Pictures:
+`python3 scripts/sky-art/painted/steampunk.py` cuts them from `docs/reference/steampunk/`; the scrapper, skitter, sentry and Core are stand-ins modelled in `scripts/sky-art/brass/brass.c`.
+To add a battlefield: a painting there, its name in `fields()`, and its plates in `BOARDS` (`land`/`heroes` to start on, `foes`, `things`, `vents`, `core`, and `door`/`out` where bridges meet it).
+Raids at home are still fought as they were.
 
 **The hold.** Out on an isle, `earn` and `haul` fill `w.hold` (`src/sim/sky/hold.js`), and `unload` brings it ashore as the ship docks; `w.lastHaul` is kept to look back at. The page is `src/sky/hold.js`, over a picture put together by `scripts/sky-art/painted/hold.py`.
 

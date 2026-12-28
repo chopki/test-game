@@ -7,7 +7,7 @@ import { SkyHud } from './SkyHud.js';
 import { Sound } from './sound.js';
 import { SKY } from '../sim/config.js';
 import { createRng } from '../sim/rng.js';
-import { campBattle, settleBattle, trialRaid } from '../sim/sky/battle.js';
+import { isleBattle, isleReady, settleBattle, trialRaid } from '../sim/sky/battle.js';
 import { BattleScreen, loadBattle } from './battle.js';
 import { SkyView } from './SkyView.js';
 
@@ -33,7 +33,7 @@ class SkyGame {
     this.keep = this.params.get('save') !== '0'; // (?save=0: neither load nor save, for the tests)
     this.sinceSave = 0;
     this.battle = null;
-    // Whether camps out on the isles are fought turn by turn (?turns=0 or 1; or Menu > Testing).
+    // Whether the isles are fought turn by turn (?turns=0 or 1; or Menu > Testing).
     this.turns = this.params.has('turns') ? this.params.get('turns') !== '0' : (this._read(TURNS) ?? (SKY.battle.on ? '1' : '0')) === '1';
     this.newGame(this._load());
     this._pointers();
@@ -121,7 +121,7 @@ class SkyGame {
     this._write(TURNS, on ? '1' : '0');
   }
 
-  /** Fight something out turn by turn: a camp on an isle, or (`trial`) the raid on the dock. */
+  /** Fight something out turn by turn: an isle, or (`trial`) the raid on the dock. */
   async fight(make, trial = false) {
     if (this.battle || this.readying) return;
     this.readying = true;
@@ -233,9 +233,9 @@ class SkyGame {
         this.behind -= STEP;
         this.world.update(STEP);
         const w = this.world;
-        if (this.turns && w.scene === 'isle' && w.fighting && w.ship.state === 'landed' && !w.exp.quiet && !w.exp.won && !w.exp.lost) {
+        if (this.turns && isleReady(w) && !this.hud.dialog && !this.hud.queue.length) {
           this.behind = 0;
-          this.fight(() => campBattle(w));
+          this.fight(() => isleBattle(w));
           break;
         }
       }

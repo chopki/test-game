@@ -1,19 +1,25 @@
 import { SKY } from '../sim/config.js';
-import { BOARDS, onPicture } from '../sim/sky/boards.js';
-import { active, aims, at, canUse, drink, endTurn, gap, harm, means, skillsOf, struck, taken, think, useSkill, walk, walks } from '../sim/sky/battle.js';
+import { BOARDS, inWorld, layAreas, middleOf, onPicture } from '../sim/sky/boards.js';
+import { active, aims, answer, at, canUse, drink, endTurn, everyone, fetch as pick, gap, goOn, harm, means, skillsOf, struck, taken, think, useSkill, walk, walks } from '../sim/sky/battle.js';
 import { paint, portrait } from './art.js';
 
 /**
  * The turn-based battles' screen, a trial: its own canvas and controls, over everything else. The rules (sim/sky/battle.js) are done at once and
- * written down as steps; `show` is where everybody seems to be meanwhile, as the steps are acted out one by one. Pictures: scripts/sky-art/painted/steampunk.py.
+ * written down as steps; `show` is where everybody seems to be meanwhile, as the steps are acted out one by one. Areas are laid out one beyond another
+ * (`land`), and every place here is in the pixels of the first one's picture till `_to` puts it on the screen. Pictures: scripts/sky-art/painted/steampunk.py.
  */
 const { sin, cos, PI, min, max, abs, hypot, random, round, floor } = Math;
 const TAU = PI * 2, clamp = (v, a, b) => min(b, max(a, v)), ease = (t) => t * t * (3 - 2 * t);
 const $ = (id) => document.getElementById(id);
 const TALL = { knight: 1.12, mage: 1.08, golem: 1.28, scrap: 1.02, spider: 0.62, drone: 0.8, core: 1.15 }; // against a square's `who`
-const ICON = { hammer: 'badge-hammer', quake: 'bt-sk-beam', hook: 'trick-rowan', wall: 'bt-sk-shield', axe: 'trick-bjorn', burst: 'trick-vexa', roar: 'trick-nib', patch: 'bt-sk-gear', bolt: 'spark', storm: 'spell-storm', blink: 'bt-sk-turn', ward: 'bt-sk-shield', shot: 'trick-gwen', volley: 'arm-bow', snare: 'trick-rowan', watch: 'bt-sk-turn', stab: 'arm-sword', vanish: 'bt-sk-turn', bomb: 'pot-bang', dodge: 'bt-sk-shield', light: 'arm-wand', prayer: 'trick-amity', tonic: 'pot-mend' };
+const ICON = { hammer: 'badge-hammer', quake: 'bt-sk-beam', hook: 'trick-rowan', wall: 'bt-sk-shield', axe: 'trick-bjorn', burst: 'trick-vexa', roar: 'trick-nib', patch: 'bt-sk-gear', bolt: 'bt-spark', storm: 'spell-storm', blink: 'bt-sk-turn', ward: 'bt-sk-shield', shot: 'trick-gwen', volley: 'arm-bow', snare: 'trick-rowan', watch: 'bt-sk-turn', stab: 'arm-sword', vanish: 'bt-sk-turn', bomb: 'pot-bang', dodge: 'bt-sk-shield', light: 'arm-wand', prayer: 'trick-amity', tonic: 'pot-mend' };
 const MEANS = { strike: ['⚔', 'means to strike'], shoot: ['➶', 'means to shoot'], mend: ['✚', 'means to mend a friend'], make: ['⚙', 'is building another'], stunned: ['✱', 'is stunned'] };
 const BLUE = '92,214,255', GOLD = '255,196,86', RED = '255,92,64', GREEN = '126,232,140';
+/** What each kind of isle does to the light, and how tall the things lying about are. */
+const TINT = { goblin: '#e9efcf', crystal: '#ddd2ff', frost: '#c9defc', dragon: '#ffcdb0', library: '#f6e0bb', wreck: '#bcdcd6', crown: '#ffdcef' };
+const THING = { chest: ['chest', 54], book: ['chest', 54], hero: ['cage', 118], shrine: ['shrine', 118], choice: ['lamp', 96] };
+/** The ship that's only at the first dock. */
+const SHIP = [[30, 90], [486, 90], [486, 285], [446, 292], [420, 328], [374, 336], [344, 338], [300, 352], [262, 377], [140, 398], [30, 398]];
 const picture = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(`Could not load ${src}`)); i.src = src; });
 
 let loaded = null;
@@ -25,7 +31,7 @@ export function loadBattle(base = './sky/') {
 export class BattleScreen {
   /** `done(b)` is called once it's over and has been read. */
   constructor({ art, sound, pics, battle, done, trial = false }) {
-    Object.assign(this, { art, sound, pics, b: battle, done, trial, field: BOARDS[battle.board] });
+    Object.assign(this, { art, sound, pics, b: battle, done, trial, a: 0, land: layAreas(battle.areas.map((q) => q.board)), out: battle.areas.map(() => 0) });
     this.root = $('battle');
     this.canvas = $('bt-canvas');
     this.g = this.canvas.getContext('2d', { alpha: false });
@@ -41,14 +47,17 @@ export class BattleScreen {
     this.auto = false;
     this.quick = 1;
     this.shake = 0;
-    this.cam = { x: 0, y: 0, z: 1 };
+    this.cam = { z: 1, held: false };
+    this.paint = {};
     this.cut = {};
     this.faces = {};
     for (const g of ['core', 'town', 'far', 'folk']) art.want(g);
-    for (const u of battle.units) this._appear(u);
+    for (const u of everyone(battle)) this._appear(u);
+    // (Where they'll be standing once the ship's in: the steps start from there.)
+    [this.cam.x, this.cam.y] = this._middle();
     this.root.hidden = false;
     document.body.classList.add('battling');
-    $('bt-end').hidden = $('bt-menu').hidden = true;
+    $('bt-end').hidden = $('bt-ask').hidden = $('bt-menu').hidden = true;
     this._controls();
     this.size();
     this._resize = () => this.size();
@@ -65,7 +74,7 @@ export class BattleScreen {
   }
 
   _appear(u, pop = 0) {
-    this.show.set(u.uid, { u, i: u.cell[0], j: u.cell[1], hp: u.hp, shield: u.shield, alive: u.alive, back: u.side === 'hero', left: false, flash: 0, lunge: null, die: 0, pop, hop: 0 });
+    this.show.set(u.uid, { u, area: u.area, p: this._place(u.area, u.cell), hp: u.hp, shield: u.shield, alive: u.alive, back: u.side === 'hero' && u.area > 0, left: false, flash: 0, lunge: null, die: 0, pop, hop: 0 });
   }
 
   size() {
@@ -76,39 +85,66 @@ export class BattleScreen {
     // What's left between the bars, and the board as large as fits.
     this.top = 78;
     this.bottom = $('bt-foot').getBoundingClientRect().height || 190;
-    this.fit = min(r.width / 600, (r.height - this.top - this.bottom) / 520);
+    this.fit = min(r.width / 655, (r.height - this.top - this.bottom) / 540);
   }
 
   // ---- places
-  /** From the picture to the screen. */
-  _to([x, y]) {
-    const k = this.fit * this.cam.z, [mx, my] = this.field.middle;
-    return [this.w / 2 + (x - mx + this.cam.x) * k + (this.shake ? (random() - 0.5) * this.shake * 12 : 0), this.top + (this.h - this.top - this.bottom) * 0.52 + (y - my + this.cam.y) * k + (this.shake ? (random() - 0.5) * this.shake * 9 : 0), k];
+  field(a = this.a) {
+    return BOARDS[this.b.areas[a].board];
   }
 
+  /** The middle of a square, in the world. */
+  _place(a, c) {
+    return inWorld(this.land[a], middleOf(this.field(a), c));
+  }
+
+  /** Where a spot on an area's picture is in the world. */
+  _on(a, p) {
+    return inWorld(this.land[a], p);
+  }
+
+  /** Whoever has to fall here, to be looked at on the way in. */
+  _boss() {
+    const goal = this.b.areas[this.a].goal, s = [...this.show.values()].find((q) => q.u.id === goal);
+    return goal !== 'all' && s ? s.p : null;
+  }
+
+  /** What to look at: the area they're in, and whoever's turn it is. */
+  _middle() {
+    if (this.crossing) { const l = [...this.show.values()].filter((s) => s.u.side === 'hero' && s.alive); return [l.reduce((n, s) => n + s.p[0], 0) / l.length, l.reduce((n, s) => n + s.p[1], 0) / l.length - 40]; }
+    if (this.peek) return this.step?.s.type === 'area' && this.step.t < 1.5 ? this.peek : ((this.peek = null), this._middle());
+    const [x, y] = this._on(this.a, this.field().middle), s = this.show.get(this.turn), k = s?.alive && s.area === this.a ? (s.u.side === 'foe' ? 0.8 : 0.55) : 0;
+    if (this.b.calm && !k) { const [ox, oy] = this._on(this.a, this.field().out.at); return [x + (ox - x) * 0.4, y + (oy - y) * 0.4]; }
+    return [x + ((s?.p[0] ?? x) - x) * k, y + ((s?.p[1] ?? y) - y) * k];
+  }
+
+  /** From the world to the screen. */
+  _to([x, y]) {
+    const k = this.fit * this.cam.z, r = this.shake ? () => (random() - 0.5) * this.shake * 11 : () => 0;
+    return [this.w / 2 + (x - this.cam.x) * k + r(), this.top + (this.h - this.top - this.bottom) * 0.52 + (y - this.cam.y) * k + r(), k];
+  }
+
+  /** The middle of a square of the area they're in, on the screen. */
   _spot(i, j) {
-    return this._to(onPicture(this.field, i + 0.5, j + 0.5));
+    return this._to(this._place(this.a, [i, j]));
   }
 
   /** Which square is under a finger. (Somebody's head counts as where they stand.) */
   _under(x, y) {
-    for (const s of [...this.show.values()].filter((q) => q.alive).sort((a, b) => b.i + b.j - a.i - a.j)) {
-      const [px, py, k] = this._spot(s.i, s.j), tall = this._tall(s.u) * k;
-      if (abs(x - px) < tall * 0.24 && y < py + 4 && y > py - tall * 0.86) {
-        // (Unless there's a lit square behind them that's nearer the finger.)
-        return [...s.u.cell];
-      }
+    for (const s of [...this.show.values()].filter((q) => q.alive && q.area === this.a).sort((a, b) => b.p[1] - a.p[1])) {
+      const [px, py, k] = this._to(s.p), tall = this._tall(s.u) * k;
+      if (abs(x - px) < tall * 0.24 && y < py + 4 && y > py - tall * 0.86) return [...s.u.cell];
     }
     let best = null;
-    for (const c of this.field.squares) {
+    for (const c of this.field().squares) {
       const [px, py, k] = this._spot(...c), d = hypot(x - px, (y - py) * 1.7) / k;
-      if (d < 62 && (!best || d < best[0])) best = [d, c];
+      if (d < 46 && (!best || d < best[0])) best = [d, c];
     }
     return best?.[1] ?? null;
   }
 
   _tall(u) {
-    return this.field.who * (TALL[u.look] ?? (u.look === 'shard' ? 1.2 : u.look === 'dragon' ? 1 : 0.98)) * (['shard'].includes(u.look) ? 1.1 : u.size ?? 1);
+    return this.field().who * (TALL[u.look] ?? (u.look === 'shard' ? 1.2 : u.look === 'dragon' ? 1 : 0.98)) * (['shard'].includes(u.look) ? 1.1 : u.size ?? 1);
   }
 
   // ---------------------------------------------------------------- controls
@@ -120,13 +156,15 @@ export class BattleScreen {
       this.sound.hear('tap');
       ({
         skill: () => this._choose(id),
-        end: () => this._mine() && (this._clear(), endTurn(this.b)),
+        end: () => (this.b.calm ? this._idle() && !this.auto && goOn(this.b) : this._mine() && (this._clear(), endTurn(this.b))),
         drink: () => this._mine() && drink(this.b, id),
         menu: () => ($('bt-menu').hidden = !$('bt-menu').hidden),
         auto: () => ((this.auto = !this.auto), this._clear(), ($('bt-menu').hidden = true)),
         quick: () => (this.quick = this.quick === 1 ? 2 : 1),
         fly: () => { $('bt-menu').hidden = true; this.b.over ??= 'lost'; this.gaveUp = true; },
         who: () => { const u = this.b.units.find((q) => q.uid === Number(id)); if (u) this.look = u.uid; },
+        answer: () => { const got = answer(this.b, Number(id)); if (got) (this.told = got), (this.last.ask = null); },
+        told: () => { this.told = null; $('bt-ask').hidden = true; },
         done: () => this.done(this.b, id),
       })[what]?.();
       this.last = {};
@@ -144,16 +182,28 @@ export class BattleScreen {
         if (spread) this.cam.z = clamp((this.cam.z * d) / spread, 0.8, 2.4);
         spread = d;
       }
-      if (moved > 9) (this.cam.x = clamp(this.cam.x + dx / k, -330, 330)), (this.cam.y = clamp(this.cam.y + dy / k, -300, 300));
+      if (moved > 9) (this.cam.held = true), (this.cam.x -= dx / k), (this.cam.y -= dy / k), this._fence();
     };
     c.onpointerup = c.onpointercancel = (e) => { on.delete(e.pointerId); spread = 0; if (e.type === 'pointerup' && moved < 9) this.tap(e.clientX - c.getBoundingClientRect().left, e.clientY - c.getBoundingClientRect().top); };
     c.onwheel = (e) => { e.preventDefault(); this.cam.z = clamp(this.cam.z * Math.exp(-e.deltaY * 0.0012), 0.8, 2.4); };
   }
 
+  /** Not off into the blue. */
+  _fence() {
+    const xs = this.land.map((q) => q.x), ys = this.land.map((q) => q.y);
+    this.cam.x = clamp(this.cam.x, min(...xs) + 150, max(...xs) + 880);
+    this.cam.y = clamp(this.cam.y, min(...ys) + 150, max(...ys) + 850);
+  }
+
+  /** Has everything that's happened been seen? */
+  _idle() {
+    return !this.step && this.read >= this.b.steps.length && !this.b.asking && !this.told;
+  }
+
   /** Is it one of ours to move, and has everything finished happening? */
   _mine() {
     const u = active(this.b);
-    return Boolean(u && u.side === 'hero' && !this.auto && !this.step && this.read >= this.b.steps.length);
+    return Boolean(u && u.side === 'hero' && !this.auto && this._idle());
   }
 
   _clear() {
@@ -178,6 +228,16 @@ export class BattleScreen {
   /** A finger on the board. */
   tap(x, y) {
     if (!$('bt-menu').hidden) return void ($('bt-menu').hidden = true);
+    // Something lying about, or the way on?
+    const thing = this.b.areas[this.a].things.find((t) => { const [px, py, k] = this._spot(...t.cell); return !t.taken && abs(x - px) < 34 * k + 8 && y < py + 18 * k && y > py - 92 * k; });
+    if (this.b.calm) {
+      if (this.auto || !this._idle()) return;
+      if (thing) return void pick(this.b, thing);
+      const [ox, oy, k] = this._to(this._on(this.a, this.field().out.at));
+      if (y < oy + 50 * k && abs(x - ox) < 190 * k) goOn(this.b);
+      return;
+    }
+    if (thing && !this.skill) return void ((this.look = null), (this.saw = { t: this.t, text: { chest: 'A chest. End a walk beside it to open it.', book: 'A chest. End a walk beside it to open it.', shrine: 'A shrine. End a walk beside it, and everyone’s well again.', hero: 'Somebody’s in there! End a walk beside the cage to let them out.', choice: 'Somebody’s there. End a walk beside them to see what they want.' }[thing.kind] }));
     const c = this._under(x, y), u = active(this.b), same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
     if (!c) return void this._clear();
     const who = at(this.b, c);
@@ -208,13 +268,16 @@ export class BattleScreen {
     this._play(dt * this.quick * (this.auto ? 1.3 : 1));
     if (!this.step && this.read >= this.b.steps.length) {
       const u = active(this.b);
-      if (this.b.over) this._over(dt);
-      else if (u && (u.side === 'foe' || this.auto)) {
+      if ((this.b.asking && !this.auto) || this.told) this._ask();
+      else if (this.b.over) this._over(dt);
+      else if (u?.side === 'foe' || this.auto) {
         // (A moment to see whose turn it is.)
         if ((this.wait = (this.wait ?? 0.32) - dt * this.quick) <= 0) (this.wait = 0.22), think(this.b);
       }
     }
     this.shake = max(0, this.shake - dt * 3.2);
+    if (!this.cam.held) { const [x, y] = this._middle(), k = 1 - Math.exp(-dt * (this.crossing ? 4 : 3) * this.quick); (this.cam.x += (x - this.cam.x) * k), (this.cam.y += (y - this.cam.y) * k); }
+    this.out = this.out.map((k, n) => (n < this.a || (this.open === n) ? min(1, k + dt * 0.8) : k));
     for (const s of this.show.values()) {
       s.flash = max(0, s.flash - dt * 4);
       s.pop = max(0, s.pop - dt * 2.4);
@@ -245,30 +308,42 @@ export class BattleScreen {
     }
   }
 
-  _face(s, from, to) {
-    const i = to[0] - from[0], j = to[1] - from[1], x = i - j, y = i + j;
-    if (y) s.back = y < 0;
-    if (x) s.left = x < 0;
+  /** Turned to go from one place in the world to another. */
+  _face(s, [x0, y0], [x1, y1]) {
+    if (abs(y1 - y0) > 2) s.back = y1 < y0;
+    if (abs(x1 - x0) > 2) s.left = x1 < x0;
   }
 
   /** A step starts; how long it takes. */
   _begin(s) {
-    const q = this.show.get(s.who), cell = (r) => [r.i, r.j], hear = (n) => this.sound.hear(n);
-    if (s.type === 'round') return s.n > 1 ? ((this.banner = { text: s.n === SKY.battle.hot.from ? 'The boilers run hot: everyone hits harder' : `Round ${s.n}`, t: 0 }), 0.35) : ((this.banner = { text: this.b.name, t: 0 }), 0.7);
-    if (s.type === 'turn') return (this.turn = s.who), 0.14;
+    const q = this.show.get(s.who), cell = (r) => r.p, put = (c) => this._place(this.a, c), hear = (n) => this.sound.hear(n);
+    if (s.type === 'round') return s.n > 1 ? ((this.banner = { text: s.n === SKY.battle.hot.from ? 'The boilers run hot: everyone hits harder' : `Round ${s.n}`, t: 0 }), 0.35) : 0;
+    if (s.type === 'area') return (this.a = s.n), (this.crossing = null), (this.cam.held = false), (this.banner = { text: s.name, t: 0 }), hear('bell'), (this.peek = this._boss()) ? 2.1 : 0.7;
+    if (s.type === 'turn') return (this.turn = s.who), (this.cam.held = false), 0.14;
+    if (s.type === 'clear') return (this.turn = null), (this.open = s.n), (this.banner = { text: 'The way’s clear', t: 0 }), hear('up'), 0.9;
+    if (s.type === 'rise') return Object.assign(q, { alive: true, die: 0, hp: s.hp, shield: 0, p: put(s.cell) }), this._word(cell(q), 'Back up!', GREEN, 16, 0), hear('up'), 0.3;
+    if (s.type === 'take') return this._burst(put(s.cell), GOLD, 22), s.text && this._word(put(s.cell), s.text, GOLD, 16, 0), (this.got ??= {})[`${this.a}/${s.id}`] = true, hear(s.kind === 'shrine' ? 'magic' : 'coin'), 0.55;
+    if (s.type === 'cross') {
+      // Each their own way to the bridge, over it, and to where they'll stand: one behind another.
+      const A = this._on(s.from, this.field(s.from).out.at), B = this._on(s.to, this.field(s.to).door.at);
+      this.crossing = s.who.map((w, n) => { const pts = [...w.path.map((c) => this._place(s.from, c)), A, B, this._place(s.to, this.field(s.to).door.by), this._place(s.to, w.to)], far = [0]; for (let i = 1; i < pts.length; i++) far.push(far.at(-1) + hypot(pts[i][0] - pts[i - 1][0], (pts[i][1] - pts[i - 1][1]) * 1.3)); return { q: this.show.get(w.who), pts, far, wait: n * 0.28 }; });
+      this.cam.held = false;
+      this.out[s.from] = 1;
+      return max(...this.crossing.map((c) => c.wait + c.far.at(-1) / 250));
+    }
     if (s.type === 'move') return hear('thud'), 0.17 * (s.path.length - 1) * (q.u.move > 3 ? 0.8 : 1);
     if (s.type === 'slide') return hear('thud'), 0.2;
     if (s.type === 'crash') return hear('boom'), (this.shake = 0.7), 0.22;
     if (s.type === 'leap') return hear('magic'), this._burst(cell(q), BLUE, 16), 0.34;
-    if (s.type === 'come') return this._appear(this.b.units.find((u) => u.uid === s.who), 1), hear('build'), this._steam(this.show.get(s.who), 9), 0.35;
+    if (s.type === 'come') return this._appear(everyone(this.b).find((u) => u.uid === s.who), 1), hear('build'), this._steam(this.show.get(s.who), 9), 0.35;
     if (s.type === 'skill') {
       const k = skillsOf(q.u)[s.id];
-      this._face(q, cell(q), s.to[0] === q.i && s.to[1] === q.j && s.hit.length ? cell(this.show.get(s.hit[0])) : s.to);
+      this._face(q, cell(q), s.hit.length ? cell(this.show.get(s.hit[0])) : put(s.to));
       if (q.u.side === 'hero' && k.name && s.id !== 'hammer' && s.id !== 'shot' && s.id !== 'bolt' && s.id !== 'axe' && s.id !== 'stab') this._word(cell(q), k.name, GOLD, 15, 1);
       hear(k.on === 'self' || k.on === 'friend' || k.on === 'friends' ? 'magic' : s.far ? 'arrow' : 'blade');
       return s.id === 'storm' ? 0.62 : s.hit.length || s.far ? (s.far ? 0.42 : 0.3) : 0.25;
     }
-    if (s.type === 'shot') return hear('arrow'), this._face(q, cell(q), s.to), 0.3;
+    if (s.type === 'shot') return hear('arrow'), this._face(q, cell(q), put(s.to)), 0.3;
     if (s.type === 'hurt') {
       Object.assign(q, { hp: s.hp, shield: s.shield, flash: 1 });
       const by = this.show.get(s.by);
@@ -285,7 +360,7 @@ export class BattleScreen {
     if (s.type === 'note') return this._word(cell(q), s.text, GOLD, 15, 0), 0.24;
     if (s.type === 'die') return (q.alive = false), this._steam(q, 14), this._sparks(q, '255,150,60', 22), hear('boom'), 0.3;
     if (s.type === 'vent') {
-      for (const c of s.cells) for (let k = 0; k < 9; k++) this._puff(c, 1.5);
+      for (const c of s.cells) for (let k = 0; k < 9; k++) this._puff(put(c), 1.5);
       this.shake = 0.8;
       hear('boom');
       return 0.4;
@@ -296,75 +371,101 @@ export class BattleScreen {
 
   /** …as it goes on (`k` from 0 to 1)… */
   _act(s, k) {
-    const q = this.show.get(s.who);
+    const q = this.show.get(s.who), put = (c) => this._place(this.a, c), mix = (a, c, f) => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f];
     if (s.type === 'move') {
-      const n = s.path.length - 1, at2 = min(n - 1e-6, k * n), i = floor(at2), f = at2 - i, a = s.path[i], c = s.path[min(n, i + 1)];
+      const n = s.path.length - 1, at2 = min(n - 1e-6, k * n), i = floor(at2), f = at2 - i, a = put(s.path[i]), c = put(s.path[min(n, i + 1)]);
       this._face(q, a, c);
-      Object.assign(q, { i: a[0] + (c[0] - a[0]) * f, j: a[1] + (c[1] - a[1]) * f, hop: abs(sin(f * PI)) });
-    } else if (s.type === 'slide') Object.assign(q, { i: s.from[0] + (s.to[0] - s.from[0]) * ease(k), j: s.from[1] + (s.to[1] - s.from[1]) * ease(k) });
-    else if (s.type === 'crash') { const f = sin(k * PI) * 0.35; Object.assign(q, { i: s.from[0] + (s.to[0] - s.from[0]) * f, j: s.from[1] + (s.to[1] - s.from[1]) * f }); }
-    else if (s.type === 'leap') (q.fade = k < 0.5 ? 1 - k * 2 : k * 2 - 1), k >= 0.5 && Object.assign(q, { i: s.to[0], j: s.to[1] });
+      Object.assign(q, { p: mix(a, c, f), hop: abs(sin(f * PI)) });
+    } else if (s.type === 'cross') {
+      for (const c of this.crossing) {
+        const d = clamp((k * this.step.long - c.wait) * 250, 0, c.far.at(-1)), i = max(1, c.far.findIndex((x) => x >= d)), f = c.far[i] > c.far[i - 1] ? (d - c.far[i - 1]) / (c.far[i] - c.far[i - 1]) : 1;
+        if (d > 0 && d < c.far.at(-1)) this._face(c.q, c.pts[i - 1], c.pts[i]);
+        c.q.p = mix(c.pts[i - 1], c.pts[i], f);
+        c.q.hop = d < c.far.at(-1) ? abs(sin(d * 0.07)) : 0;
+        c.q.area = i > c.pts.length - 3 ? s.to : s.from;
+      }
+    } else if (s.type === 'slide') q.p = mix(put(s.from), put(s.to), ease(k));
+    else if (s.type === 'crash') { const F = this.field(), a = put(s.from), c = this._on(this.a, onPicture(F, s.to[0] + 0.5, s.to[1] + 0.5, s.from)); q.p = mix(a, c, sin(k * PI) * 0.35); }
+    else if (s.type === 'leap') { q.fade = k < 0.5 ? 1 - k * 2 : k * 2 - 1; if (k >= 0.5) q.p = put(s.to); }
     else if (s.type === 'skill' || s.type === 'shot') {
-      const to = s.hit?.length ? this.show.get(s.hit[0]) : { i: s.to[0], j: s.to[1] };
-      q.lunge = s.far || s.type === 'shot' || !s.hit.length ? { x: 0, y: 0, k: sin(k * PI) } : { x: (to.i - q.i) * 0.42 * sin(min(1, k * 1.15) * PI), y: (to.j - q.j) * 0.42 * sin(min(1, k * 1.15) * PI), k: sin(k * PI) };
+      const to = s.hit?.length ? this.show.get(s.hit[0]).p : put(s.to), f = 0.42 * sin(min(1, k * 1.15) * PI);
+      q.lunge = s.far || s.type === 'shot' || !s.hit.length ? { x: 0, y: 0, k: sin(k * PI) } : { x: (to[0] - q.p[0]) * f, y: (to[1] - q.p[1]) * f, k: sin(k * PI) };
     }
   }
 
   /** …and is done. */
   _end(s) {
-    const q = this.show.get(s.who);
-    if (s.type === 'move') Object.assign(q, { i: s.path.at(-1)[0], j: s.path.at(-1)[1], hop: 0 });
-    if (s.type === 'slide') Object.assign(q, { i: s.to[0], j: s.to[1] });
-    if (s.type === 'crash') Object.assign(q, { i: s.from[0], j: s.from[1] });
-    if (s.type === 'leap') Object.assign(q, { i: s.to[0], j: s.to[1], fade: 1 }), this._burst(s.to, BLUE, 18);
+    const q = this.show.get(s.who), put = (c) => this._place(this.a, c);
+    if (s.type === 'move') Object.assign(q, { p: put(s.path.at(-1)), hop: 0 });
+    if (s.type === 'slide') q.p = put(s.to);
+    if (s.type === 'crash') q.p = put(s.from);
+    if (s.type === 'cross') for (const c of this.crossing) Object.assign(c.q, { p: c.pts.at(-1), hop: 0, area: s.to, back: true });
+    if (s.type === 'leap') Object.assign(q, { p: put(s.to), fade: 1 }), this._burst(q.p, BLUE, 18);
     if (s.type === 'skill' || s.type === 'shot') {
       q.lunge = null;
-      if (s.id === 'quake' || s.id === 'burst' || s.id === 'roar') this.bits.push({ kind: 'ring', x: q.i, y: q.j, t: 0, life: 0.5, c: s.id === 'burst' ? '235,238,240' : s.id === 'roar' ? GOLD : BLUE }), (this.shake = 0.6);
-      if (s.id === 'burst') for (let n = 0; n < 16; n++) this._puff([q.i, q.j], 1.2);
-      if (s.id === 'bomb') for (let n = 0; n < 10; n++) this._puff(s.to, 1);
+      if (s.id === 'quake' || s.id === 'burst' || s.id === 'roar') this.bits.push({ kind: 'ring', at: q.p, t: 0, life: 0.5, c: s.id === 'burst' ? '235,238,240' : s.id === 'roar' ? GOLD : BLUE }), (this.shake = 0.6);
+      if (s.id === 'burst') for (let n = 0; n < 16; n++) this._puff(q.p, 1.2);
+      if (s.id === 'bomb') for (let n = 0; n < 10; n++) this._puff(put(s.to), 1);
     }
+  }
+
+  /** Somebody wants an answer; then what came of it. */
+  _ask() {
+    const q = this.b.asking, got = this.told, html = q ? `<div class="bt-plate"><small>On the way</small><h2>${q.title}</h2><p>${q.text}</p>${q.options.map((o) => `<button type="button" class="dim" data-bt="answer:${o.i}" ${o.can === false ? 'disabled' : ''}>${o.text}</button>`).join('')}</div>` : got.say ? `<div class="bt-plate"><p>${got.say}</p>${got.text && got.text !== got.say ? `<p><b>${got.text}</b></p>` : ''}<button type="button" data-bt="told">${got.foes?.length ? 'To arms!' : 'Carry on'}</button></div>` : null;
+    if (!html) return void (this.told = null);
+    if (this.last.ask !== html) (this.last.ask = html), ($('bt-ask').innerHTML = html);
+    $('bt-ask').hidden = false;
   }
 
   _over(dt) {
     if ((this.ending += dt) < 0.7 || !$('bt-end').hidden) return;
-    const b = this.b, won = b.over === 'won', slain = b.units.filter((u) => u.side === 'foe' && !u.alive).length, up = b.units.filter((u) => u.side === 'hero' && u.alive);
+    const b = this.b, won = b.over === 'won', slain = everyone(b).filter((u) => u.side === 'foe' && !u.alive).length, up = b.units.filter((u) => u.side === 'hero' && u.alive);
     $('bt-end').innerHTML = `<div class="bt-plate"><small>${b.name}</small><h2>${won ? 'Victory' : this.gaveUp ? 'Pulled back' : 'Beaten'}</h2>
-      <p>${won ? `${slain} down in ${b.round} ${b.round === 1 ? 'round' : 'rounds'}. ${up.length === b.units.filter((u) => u.side === 'hero').length ? 'Everybody’s still standing.' : `${up.length} still standing.`}` : 'Everyone’s been carried back to the ship.'}</p>
-      ${this.trial ? '<button type="button" data-bt="done:again">Fight it again</button><button type="button" class="dim" data-bt="done:back">Back to your town</button>' : '<button type="button" data-bt="done:on">Carry on</button>'}</div>`;
+      <p>${won ? `${slain} down in ${b.rounds} rounds, over ${b.areas.length} areas. ${up.length === b.units.filter((u) => u.side === 'hero').length ? 'Everybody’s still standing.' : `${up.length} still standing.`}` : 'Everyone’s been carried back to the ship.'}</p>
+      ${this.trial ? '<button type="button" data-bt="done:again">Fight it again</button><button type="button" class="dim" data-bt="done:back">Back to your town</button>' : `<button type="button" data-bt="done:on">${won ? 'Carry on' : 'Back to the ship'}</button>`}</div>`;
     $('bt-end').hidden = false;
   }
 
   // ---- sparks, steam and words
-  _word([i, j], text, c, big, up) { this.words.push({ i, j, text, c, big, up, t: 0 }); }
+  _word(p, text, c, big, up) { this.words.push({ p, text, c, big, up, t: 0 }); }
 
-  _burst([i, j], c, n) { for (let k = 0; k < n; k++) { const a = random() * TAU, v = 20 + random() * 60; this.bits.push({ kind: 'glow', at: [i, j], x: cos(a) * 16, y: -30 + sin(a) * 26, vx: cos(a) * v * 0.4, vy: -v * 0.6, t: 0, life: 0.5 + random() * 0.5, r: 3 + random() * 5, c }); } }
+  _burst(at2, c, n) { for (let k = 0; k < n; k++) { const a = random() * TAU, v = 20 + random() * 60; this.bits.push({ kind: 'glow', at: at2, x: cos(a) * 16, y: -30 + sin(a) * 26, vx: cos(a) * v * 0.4, vy: -v * 0.6, t: 0, life: 0.5 + random() * 0.5, r: 3 + random() * 5, c }); } }
 
-  _sparks(q, c, n, by) { const [i, j] = [q.i, q.j], dir = by ? sin(by.i - by.j - i + j) : 0; for (let k = 0; k < n; k++) { const a = random() * TAU, v = 70 + random() * 210; this.bits.push({ kind: 'spark', at: [i, j], x: (random() - 0.5) * 12, y: -46 + (random() - 0.5) * 22, vx: cos(a) * v - dir * 70, vy: sin(a) * v * 0.8 - 60, g: 460, t: 0, life: 0.25 + random() * 0.35, c }); } this.bits.push({ kind: 'glow', at: [i, j], x: 0, y: -46, t: 0, life: 0.22, r: 34, c }); }
+  _sparks(q, c, n, by) { const dir = by ? Math.sign(by.p[0] - q.p[0]) : 0; for (let k = 0; k < n; k++) { const a = random() * TAU, v = 70 + random() * 210; this.bits.push({ kind: 'spark', at: q.p, x: (random() - 0.5) * 12, y: -46 + (random() - 0.5) * 22, vx: cos(a) * v - dir * 70, vy: sin(a) * v * 0.8 - 60, g: 460, t: 0, life: 0.25 + random() * 0.35, c }); } this.bits.push({ kind: 'glow', at: q.p, x: 0, y: -46, t: 0, life: 0.22, r: 34, c }); }
 
-  _steam(q, n) { for (let k = 0; k < n; k++) this._puff([q.i, q.j], 1); }
+  _steam(q, n) { for (let k = 0; k < n; k++) this._puff(q.p, 1); }
 
   _puff(at2, big) { this.bits.push({ kind: 'puff', at: at2, x: (random() - 0.5) * 44, y: -random() * 26, vx: (random() - 0.5) * 34, vy: -26 - random() * 70 * big, t: -random() * 0.15, life: 0.8 + random() * 0.8, r: (11 + random() * 15) * big, c: '222,228,232' }); }
 
   // ---------------------------------------------------------------- drawing
   draw() {
-    const { g, w, h, d, b, field } = this, T = this.t;
+    const { g, w, h, d } = this, T = this.t;
     g.setTransform(d, 0, 0, d, 0, 0);
     // The storm, drifting by.
-    const sky = this.pics.sky, k = max(w / sky.width, h / sky.height) * 1.16, sx = (w - sky.width * k) / 2 + sin(T * 0.05) * w * 0.05 + this.cam.x * 0.12, sy = (h - sky.height * k) / 2 + this.cam.y * 0.12;
+    const sky = this.pics.sky, k = max(w / sky.width, h / sky.height) * 1.22, sx = (w - sky.width * k) / 2 + sin(T * 0.05) * w * 0.05 - clamp(this.cam.x - 500, -900, 900) * 0.03, sy = (h - sky.height * k) / 2 - clamp(this.cam.y / 2600, -1, 0.3) * h * 0.1;
     g.drawImage(sky, sx, sy, sky.width * k, sky.height * k);
     this._orb(w * 0.14, this.h - this.bottom - 62, min(56, w * 0.12), '96,190,255', T * 0.5);
     this._orb(w * 0.87, this.h - this.bottom - 78, min(62, w * 0.135), '255,170,80', -T * 0.42 + 2);
-    // The isle.
-    const [ix, iy, z] = this._to([0, 0]), pic = this.pics[b.board], bob = sin(T * 0.7) * 2;
+    // The areas, the furthest first, each with whoever's in it. What's a long way on is in the haze.
     g.imageSmoothingQuality = 'high';
-    g.drawImage(pic, ix, iy + bob * 0, pic.width * z, pic.height * z);
-    this._squares();
-    // Everyone, the furthest first.
-    const list = [...this.show.values()].filter((s) => s.die < 1).sort((p, q) => p.i + p.j - q.i - q.j);
-    for (const s of list) this._figure(s);
+    const all = [...this.show.values()].filter((s) => s.die < 1);
+    for (let n = this.land.length - 1; n >= 0; n--) {
+      const L = this.land[n], [x, y, z] = this._to([L.x, L.y]), on = x < w && y < h && x + 1024 * z > 0 && y + 1024 * z > 0, clear = n <= this.a + 1 ? 1 : 0.55;
+      if (on) {
+        g.globalAlpha = clear;
+        const pic = this._picture(n);
+        if (L.flip) { g.save(); g.translate(x + 1024 * z, y); g.scale(-1, 1); g.drawImage(pic, 0, 0, 1024 * z, 1024 * z); g.restore(); } else g.drawImage(pic, x, y, 1024 * z, 1024 * z);
+        g.globalAlpha = 1;
+      }
+      if (n < this.land.length - 1) this._bridge(n);
+      if (n === this.a && !this.crossing) this._squares();
+      if (!on) continue;
+      const list = [...all.filter((s) => s.area === n), ...this.b.areas[n].things.filter((t) => !(t.kind === 'hero' && this.got?.[`${n}/${t.id}`])).map((t) => ({ t, p: this._place(n, t.cell) }))].sort((p, q) => p.p[1] - q.p[1]);
+      for (const s of list) s.t ? this._thing(s.t, s.p, n, clear) : this._figure(s, clear);
+    }
     this._flying();
     for (const p of this.bits) if (p.t > 0) this._bit(p);
-    for (const s of list) if (s.alive) this._bar(s);
+    for (const s of all) if (s.alive && s.area === this.a) this._bar(s);
     for (const q of this.words) this._say(q);
     // Dark at the edges.
     if (!this.dark || this.dark.w !== w || this.dark.h !== h) { const v = g.createRadialGradient(w / 2, h * 0.46, h * 0.26, w / 2, h * 0.46, h * 0.72); v.addColorStop(0, 'rgba(8,10,14,0)'); v.addColorStop(1, 'rgba(8,10,14,.72)'); this.dark = { w, h, v }; }
@@ -382,6 +483,66 @@ export class BattleScreen {
     }
   }
 
+  /** An area's painting in its isle's light, and with the ship only where they landed. */
+  _picture(n) {
+    const id = this.b.areas[n].board, key = id === 'dock' && n ? 'pier' : id, tint = TINT[this.b.land];
+    if (this.paint[key]) return this.paint[key];
+    if (key === id && !tint) return (this.paint[key] = this.pics[id]);
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = c.height = 1024;
+    g.drawImage(this.pics[id], 0, 0);
+    if (tint) { g.globalCompositeOperation = 'multiply'; g.fillStyle = tint; g.fillRect(0, 0, 1024, 1024); g.globalCompositeOperation = 'destination-in'; g.drawImage(this.pics[id], 0, 0); }
+    if (key === 'pier') { g.globalCompositeOperation = 'destination-out'; g.beginPath(); SHIP.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); }
+    return (this.paint[key] = c);
+  }
+
+  /** The bridge from area `n` to the next: planks that run out one by one once the way's clear, and a lamp to say so. */
+  _bridge(n) {
+    const { g } = this, A = this._on(n, this.field(n).out.at), B = this._on(n + 1, this.field(n + 1).door.at), dx = B[0] - A[0], dy = B[1] - A[1], N = 9, k = ease(this.out[n]), side = dx > 0 ? [23, 11] : [23, -11], run = k * N;
+    const pt = (f, s, up = 0) => this._to([A[0] + dx * f + side[0] * s, A[1] + dy * f + side[1] * s + sin(f * PI) * 13 - up]);
+    const quad = (pts, fill) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = fill; g.fill(); };
+    if (k > 0) {
+      const end = min(1, run / N);
+      quad([pt(0, -1, -9), pt(end, -1, -9), pt(end, 1, -9), pt(0, 1, -9)], '#15110d');
+      for (let i = 0; i < N; i++) {
+        const f0 = i / N, f1 = min((i + 0.86) / N, end);
+        if (f1 <= f0) break;
+        quad([pt(f0, -1), pt(f1, -1), pt(f1, 1), pt(f0, 1)], i % 2 ? '#5a4a3a' : '#66543f');
+        quad([pt(f0, -0.72), pt(f1, -0.72), pt(f1, 0.72), pt(f0, 0.72)], i % 2 ? '#3b352f' : '#453d35');
+        for (const s of [-0.36, 0, 0.36]) quad([pt(f0, s - 0.05), pt(f1, s - 0.05), pt(f1, s + 0.05), pt(f0, s + 0.05)], '#1f1b18');
+      }
+      for (const s of [-1, 1]) for (const [c, wide] of [['#1b1410', 4.2], ['#8a6a44', 2.2]]) {
+        g.strokeStyle = c; g.lineWidth = wide * this.fit * this.cam.z * 1.3; g.beginPath();
+        for (let i = 0; i <= N; i++) { const f = min(i / N, end), [x, y] = pt(f, s), [x2, y2] = pt(f, s, 27); g.moveTo(x, y); g.lineTo(x2, y2); if (f >= end) break; }
+        for (const up of [27, 14]) { g.moveTo(...pt(0, s, up).slice(0, 2)); for (let i = 1; i <= N; i++) g.lineTo(...pt(min(i / N, end), s, up).slice(0, 2)); }
+        g.stroke();
+      }
+    }
+    const [x, y, z] = pt(0, 1.25, 34), ready = this.open === n || n < this.a, c = ready ? GREEN : RED, v = g.createRadialGradient(x, y, 0, x, y, 26 * z);
+    v.addColorStop(0, `rgba(${c},.95)`); v.addColorStop(0.2, `rgba(${c},.6)`); v.addColorStop(1, `rgba(${c},0)`);
+    g.fillStyle = v; g.fillRect(x - 26 * z, y - 26 * z, 52 * z, 52 * z);
+    if (this.b.calm && n === this.a && this._idle() && k > 0.9) {
+      const [ax, ay] = pt(0.45, 0, 46 + sin(this.t * 4) * 7);
+      g.fillStyle = `rgb(${GOLD})`; g.strokeStyle = '#2a1a08'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(ax, ay - 15); g.lineTo(ax + 14, ay + 3); g.lineTo(ax + 5, ay + 3); g.lineTo(ax + 5, ay + 15); g.lineTo(ax - 5, ay + 15); g.lineTo(ax - 5, ay + 3); g.lineTo(ax - 14, ay + 3); g.closePath(); g.stroke(); g.fill();
+    }
+  }
+
+  /** Something lying about: a chest, a shrine, a cage, or somebody with a question. */
+  _thing(t, p, n, alpha) {
+    const { g } = this, [x, y, z] = this._to(p), gone = this.got?.[`${n}/${t.id}`], who = t.kind === 'choice' && t.who, [id, tall0] = who ? [t.who, 104] : THING[t.kind], tall = tall0 * z, pic = this._look({ look: gone && id === 'chest' ? 'chest-open' : id, thing: true }, false);
+    if (t.kind === 'choice' && gone) return;
+    g.save();
+    g.globalAlpha = alpha;
+    g.fillStyle = 'rgba(6,6,8,.45)'; g.beginPath(); g.ellipse(x, y + 4 * z, tall0 * 0.36 * z, tall0 * 0.15 * z, 0, 0, TAU); g.fill();
+    if (pic) { const [img, sx, sy, w, h, ax] = pic, k = tall / h; g.drawImage(img, sx, sy, w, h, x - ax * k, y + 9 * z - tall, w * k, tall); }
+    if (!gone && n === this.a) {
+      const v = g.createRadialGradient(x, y - tall * 0.4, 0, x, y - tall * 0.4, 48 * z), a = 0.2 + 0.12 * sin(this.t * 3 + p[0]);
+      v.addColorStop(0, `rgba(${GOLD},${a})`); v.addColorStop(1, `rgba(${GOLD},0)`); g.globalCompositeOperation = 'lighter'; g.fillStyle = v; g.fillRect(x - 48 * z, y - tall * 0.4 - 48 * z, 96 * z, 96 * z); g.globalCompositeOperation = 'source-over';
+      if (t.kind === 'choice') this._text('?', x, y - tall - 8 + sin(this.t * 3) * 3, 22, `rgb(${GOLD})`);
+    }
+    g.restore();
+  }
+
   _text(s, x, y, big, fill, align = 'center', weight = '700') {
     const { g } = this;
     g.font = `${weight} ${big}px 'Fira Sans', sans-serif`;
@@ -396,7 +557,7 @@ export class BattleScreen {
   }
 
   _tile([i, j], c, fill, line, inset = 0.06, grow = 0) {
-    const { g } = this, m = inset - grow, q = [[i + m, j + m], [i + 1 - m, j + m], [i + 1 - m, j + 1 - m], [i + m, j + 1 - m]].map((p) => this._to(onPicture(this.field, ...p)));
+    const { g } = this, m = inset - grow, q = [[i + m, j + m], [i + 1 - m, j + m], [i + 1 - m, j + 1 - m], [i + m, j + 1 - m]].map((p) => this._to(this._on(this.a, onPicture(this.field(), ...p, [i, j]))));
     g.beginPath();
     q.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.closePath();
@@ -405,12 +566,13 @@ export class BattleScreen {
   }
 
   _squares() {
-    const { b, field } = this, u = active(b), beat = 0.5 + 0.5 * sin(this.t * 4), same = (p, q) => p && q && p[0] === q[0] && p[1] === q[1];
+    const { b } = this, field = this.field(), u = active(b), beat = 0.5 + 0.5 * sin(this.t * 4), same = (p, q) => p && q && p[0] === q[0] && p[1] === q[1];
+    if (this.a !== b.a) return;
     // Vents about to blow glow.
-    if (b.vent <= 1) for (const c of field.vents) this._tile(c, '255,130,50', 0.16 + 0.16 * beat, 0.6);
-    if (random() < (b.vent <= 1 ? 0.35 : 0.04)) this._puff(field.vents[floor(random() * field.vents.length)], 0.6);
+    if (b.vent <= 1 && !b.calm) for (const c of field.vents) this._tile(c, '255,130,50', 0.16 + 0.16 * beat, 0.6);
+    if (random() < (b.vent <= 1 ? 0.35 : 0.04)) this._puff(this._place(this.a, field.vents[floor(random() * field.vents.length)]), 0.6);
     const on = this.show.get(this.turn);
-    if (on?.alive) this._tile([on.i, on.j], on.u.side === 'hero' ? GOLD : RED, 0.16 + beat * 0.1, 0.95, 0.03, beat * 0.03);
+    if (on?.alive && this.step?.s.type !== 'move') this._tile(on.u.cell, on.u.side === 'hero' ? GOLD : RED, 0.16 + beat * 0.1, 0.95, 0.03, beat * 0.03);
     const l = this.look && this.b.units.find((q) => q.uid === this.look && q.alive);
     if (l) {
       this._tile(l.cell, l.side === 'foe' ? RED : GREEN, 0.18, 1);
@@ -441,7 +603,7 @@ export class BattleScreen {
 
   /** Somebody's picture: [canvas or image, x, y, w, h, where they stand across], darkened to suit if they're from the sunny side of the game. */
   _look(u, back, pose = 'idle') {
-    const own = this.pics.spots[`${u.look}-${back && u.look !== 'core' ? 'back' : 'front'}`];
+    const own = !u.thing && this.pics.spots[`${u.look}-${back && u.look !== 'core' ? 'back' : 'front'}`];
     if (own) return [this.pics.units, ...own];
     const A = this.art, name = u.look === 'shard' ? 'golem' : u.look, id = [`${name}-${back ? 'back' : 'front'}-${pose}`, `${name}-${back ? 'back' : 'front'}`, name].find((q) => A.sprites[q]);
     if (!id) return null;
@@ -459,12 +621,12 @@ export class BattleScreen {
     return (this.cut[id] = [c, 0, 0, c.width, c.height, ax * k]);
   }
 
-  _figure(s) {
-    const { g } = this, { u } = s, l = s.lunge, [x0, y0, z] = this._spot(s.i + (l?.x ?? 0), s.j + (l?.y ?? 0)), strike = l && u.side === 'hero' && l.k > 0.45;
+  _figure(s, clear = 1) {
+    const { g } = this, { u } = s, l = s.lunge, [x0, y0, z] = this._to([s.p[0] + (l?.x ?? 0), s.p[1] + (l?.y ?? 0)]), strike = l && u.side === 'hero' && l.k > 0.45;
     const p = this._look(u, s.back, strike ? 'hit1' : 'idle');
     const tall = this._tall(u) * z, foot = y0 + 9 * z, wide = tall * (u.look === 'spider' ? 0.95 : 0.5);
     g.save();
-    g.globalAlpha = (1 - s.die) * (s.fade ?? 1);
+    g.globalAlpha = (1 - s.die) * (s.fade ?? 1) * clear;
     g.fillStyle = 'rgba(6,6,8,.5)';
     g.beginPath();
     g.ellipse(x0, y0 + 5 * z, wide * 0.5, wide * 0.2, 0, 0, TAU);
@@ -485,11 +647,11 @@ export class BattleScreen {
       g.fillStyle = v; g.beginPath(); g.ellipse(x0, y, r * 0.8, r, 0, 0, TAU); g.fill();
     }
     // Their own steam.
-    if (['knight', 'mage', 'golem'].includes(u.look) && s.alive && random() < 0.07) this.bits.push({ kind: 'puff', at: [s.i, s.j], x: (s.left === s.back ? -12 : 12), y: -tall / z * 0.92, vx: (random() - 0.5) * 8, vy: -16 - random() * 14, t: 0, life: 1, r: 5 + random() * 5, c: '214,220,226' });
+    if (['knight', 'mage', 'golem'].includes(u.look) && s.alive && random() < 0.07) this.bits.push({ kind: 'puff', at: s.p, x: (s.left === s.back ? -12 : 12), y: -tall / z * 0.92, vx: (random() - 0.5) * 8, vy: -16 - random() * 14, t: 0, life: 1, r: 5 + random() * 5, c: '214,220,226' });
   }
 
   _bar(s) {
-    const { g } = this, { u } = s, [x, y0, z] = this._spot(s.i, s.j), y = y0 - this._tall(u) * z * 0.96 - (u.fly ? 26 * z : 0) - 5, wide = u.lord || u.core || u.look === 'core' ? 62 : 46, hero = u.side === 'hero', part = clamp(s.hp / u.maxHp, 0, 1);
+    const { g } = this, { u } = s, [x, y0, z] = this._to(s.p), y = y0 - this._tall(u) * z * 0.96 - (u.fly ? 26 * z : 0) - 5, wide = u.lord || u.core || u.look === 'core' ? 62 : 46, hero = u.side === 'hero', part = clamp(s.hp / u.maxHp, 0, 1);
     g.fillStyle = 'rgba(12,10,9,.88)';
     g.fillRect(x - wide / 2 - 2, y - 5, wide + 4, 10);
     g.strokeStyle = hero ? '#a98142' : '#6d3426';
@@ -514,16 +676,16 @@ export class BattleScreen {
   _flying() {
     const s = this.step?.s, { g } = this;
     if (!s || (s.type !== 'skill' && s.type !== 'shot')) return;
-    const k = this.step.t / this.step.long, q = this.show.get(s.who), [x0, y0, z] = this._spot(q.i, q.j), chest = 50 * z;
+    const k = this.step.t / this.step.long, q = this.show.get(s.who), [x0, y0, z] = this._to(q.p), chest = 50 * z, put = (c) => this._place(this.a, c);
     const look = s.type === 'shot' ? 'arrow' : { bolt: 'shard', light: 'light', shot: 'arrow', volley: 'arrow', snare: 'arrow', hook: 'chain', bomb: 'bomb', tonic: 'heal', ward: 'heal', blow: q.u.look === 'core' ? 'zap' : 'ember', mend: 'heal' }[s.id];
     if (s.id === 'storm') {
-      for (const c of this.field.squares) if (gap(c, s.to) <= 1) { const [x, y] = this._spot(...c); this._lightning(x + sin(c[0] * 7 + floor(this.t * 14)) * 8, y - 330 * z, x, y, '170,200,255', k); }
+      for (const c of this.field().squares) if (gap(c, s.to) <= 1) { const [x, y] = this._spot(...c); this._lightning(x + sin(c[0] * 7 + floor(this.t * 14)) * 8, y - 330 * z, x, y, '170,200,255', k); }
       return;
     }
     if (!s.far && s.type !== 'shot') return;
-    const ends = s.id === 'volley' ? s.hit.map((id) => this.show.get(id)) : [s.hit?.length ? this.show.get(s.hit[0]) : { i: s.to[0], j: s.to[1] }];
+    const ends = s.id === 'volley' ? s.hit.map((id) => this.show.get(id)) : [s.hit?.length ? this.show.get(s.hit[0]) : { p: put(s.to) }];
     for (const e of ends) {
-      const [x1, y1] = this._spot(e.i, e.j), a = clamp((k - 0.18) / 0.8, 0, 1), x = x0 + (x1 - x0) * a, y = y0 - chest + (y1 - y0) * a - sin(a * PI) * (look === 'bomb' ? 70 : look === 'arrow' ? 18 : 6) * z, dir = Math.atan2(y1 - y0, x1 - x0);
+      const [x1, y1] = this._to(e.p), a = clamp((k - 0.18) / 0.8, 0, 1), x = x0 + (x1 - x0) * a, y = y0 - chest + (y1 - y0) * a - sin(a * PI) * (look === 'bomb' ? 70 : look === 'arrow' ? 18 : 6) * z, dir = Math.atan2(y1 - y0, x1 - x0);
       if (look === 'zap') { if (k > 0.3) this._lightning(x0, y0 - 80 * z, x1, y1 - chest, '130,220,255', k); continue; }
       if (look === 'chain') { g.strokeStyle = '#b9a58a'; g.lineWidth = 3; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(x0, y0 - chest); g.lineTo(x, y); g.stroke(); g.setLineDash([]); continue; }
       if (k < 0.18) continue;
@@ -552,11 +714,11 @@ export class BattleScreen {
   _bit(p) {
     const { g } = this, k = p.t / p.life;
     if (p.kind === 'ring') {
-      const [x, y, z] = this._spot(p.x, p.y);
+      const [x, y, z] = this._to(p.at);
       g.strokeStyle = `rgba(${p.c},${(1 - k) * 0.9})`; g.lineWidth = 7 * (1 - k) + 1; g.beginPath(); g.ellipse(x, y, (20 + 125 * ease(k)) * z, (10 + 62 * ease(k)) * z, 0, 0, TAU); g.stroke();
       return;
     }
-    const [bx, by, z] = p.at ? this._spot(...p.at) : [0, 0, 1], x = bx + p.x * z, y = by + p.y * z;
+    const [bx, by, z] = p.at ? this._to(p.at) : [0, 0, 1], x = bx + p.x * z, y = by + p.y * z;
     if (p.kind === 'spark') { g.strokeStyle = `rgba(${p.c},${1 - k})`; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - p.vx * 0.035 * z, y - p.vy * 0.035 * z); g.stroke(); return; }
     const r = (p.kind === 'puff' ? p.r * (0.6 + k * 1.3) : p.r * (1 - k * 0.6)) * z, a = p.kind === 'puff' ? 0.3 * sin(min(1, k * 1.05) * PI) : 0.8 * (1 - k), v = g.createRadialGradient(x, y, 0, x, y, max(1, r));
     v.addColorStop(0, `rgba(${p.c},${a})`); v.addColorStop(1, `rgba(${p.c},0)`);
@@ -566,7 +728,7 @@ export class BattleScreen {
   }
 
   _say(q) {
-    const [x, y, z] = this._spot(q.i, q.j), k = q.t / 1.1;
+    const [x, y, z] = this._to(q.p), k = q.t / 1.1;
     this.g.globalAlpha = min(1, (1 - k) * 2.6);
     this._text(q.text, x, y - 84 * z - ease(min(1, k * 1.6)) * 30 - q.up * 17, q.big * (k < 0.12 ? 0.7 + k * 3.6 : 1), `rgb(${q.c})`);
     this.g.globalAlpha = 1;
@@ -602,12 +764,13 @@ export class BattleScreen {
   }
 
   _hud() {
-    const { b } = this, u = active(b), mine = this._mine(), heroes = b.units.filter((q) => q.side === 'hero' && !q.ref?.toString().startsWith('x')), foes = b.units.filter((q) => q.side === 'foe'), hp = heroes.reduce((n, q) => n + max(0, this.show.get(q.uid).hp), 0), i = (n) => `<img src="${paint(`bt-${n}`)}" alt="" />`;
+    if (this.a !== this.b.a) return this._html('bt-tip', '<span>On they go…</span>'), void ($('bt-turn').disabled = true);
+    const { b } = this, u = active(b), mine = this._mine(), heroes = b.units.filter((q) => q.side === 'hero' && this.show.has(q.uid)), hp = heroes.reduce((n, q) => n + max(0, this.show.get(q.uid).hp), 0), i = (n) => `<img src="${paint(`bt-${n}`)}" alt="" />`;
     this._html('bt-stats', `<span title="The party's health">${i('heart')}${round(hp)}</span><span title="Rounds"><small>Round</small>${b.round}</span><span title="Spark: what bigger skills use">${i('spark')}${b.spark}<small>/${SKY.battle.spark.max}</small></span><span title="Rounds till the vents blow"><small>Vents</small>${b.vent}</span>`);
-    const core = b.goal !== 'all' && b.units.find((q) => q.id === b.goal), down = foes.filter((q) => !q.alive).length;
-    this._html('bt-goal', `<b>${b.name}</b><span class="${b.over === 'won' ? 'on' : ''}"><i></i>${core ? `${core.look === 'core' ? 'Break the Core' : `Beat ${core.name}`} (${core.alive ? 0 : 1}/1)` : `Clear the camp (${down}/${foes.length})`}</span>`);
+    const area = b.areas[this.a], here = everyone(b).filter((q) => q.side === 'foe' && q.area === this.a), core = area.goal !== 'all' && here.find((q) => q.id === area.goal), down = here.filter((q) => !q.alive).length, won = b.over === 'won' || (b.calm && this.a === b.a);
+    this._html('bt-goal', `<b>${b.name}</b>${b.areas.length > 1 ? `<u>${b.areas.map((q, n) => `<i class="${n < this.a || (n === this.a && won) ? 'done' : n === this.a ? 'now' : ''}"></i>`).join('')}<em>Area ${this.a + 1} of ${b.areas.length}</em></u>` : ''}<span class="${won ? 'on' : ''}"><i></i>${core ? `${core.look === 'core' ? 'Break the Core' : `Beat ${core.name}`} (${core.alive ? 0 : 1}/1)` : `Clear the way (${down}/${here.length})`}</span>`);
     // Whose turn, and who's after them.
-    const later = b.order.slice(max(0, b.turn)).filter((q) => q.alive), first = b.units.filter((q) => q.alive && !later.includes(q)).sort((x, y) => y.speed - x.speed), list = [...later, ...first].slice(0, 7);
+    const later = b.order.slice(max(0, b.turn)).filter((q) => q.alive), first = b.units.filter((q) => q.alive && !later.includes(q)).sort((x, y) => y.speed - x.speed), list = [...later, ...first].filter((q) => this.show.has(q.uid)).slice(0, 7);
     this._html('bt-order', list.map((q, n) => { const m = q.side === 'foe' ? MEANS[means(b, q)] : null; return `<button type="button" class="${q.side}${n ? '' : ' now'}" data-bt="who:${q.uid}" aria-label="${q.name}"><img src="${this._faceOf(q)}" alt="" /><b>${n + 1}</b>${m ? `<em title="${m[1]}">${m[0]}</em>` : ''}</button>`; }).join(''));
     this._html('bt-cards', heroes.map((q, n) => { const s = this.show.get(q.uid), on = q === u; return `<button type="button" class="${on ? 'now' : ''}${s.alive ? '' : ' down'}" data-bt="who:${q.uid}"><img src="${this._faceOf(q)}" alt="" /><b>${n + 1}</b><u>${Array.from({ length: SKY.battle.ap }, (_, k) => `<i class="${on && q.ap > k ? 'on' : ''}"></i>`).reverse().join('')}</u><span>${q.name}</span><s><i style="width:${(clamp(s.hp / q.maxHp, 0, 1) * 100).toFixed(1)}%"></i><em>${round(s.hp)}</em></s></button>`; }).join(''));
     const who = u?.side === 'hero' ? u : null, kit = who ? skillsOf(who) : this.kit ?? {};
@@ -615,7 +778,9 @@ export class BattleScreen {
     this._html('bt-ap', Array.from({ length: SKY.battle.ap }, (_, k) => `<i class="${who && who.ap > k ? 'on' : ''}"></i>`).join(''));
     this._html('bt-skills', Object.entries(kit).map(([id, s], n) => { const ok = mine && canUse(b, who, id); return `<button type="button" data-bt="skill:${id}" class="${this.skill === id ? 'on' : ''}" ${ok ? '' : 'disabled'} aria-label="${s.name}"><img class="${ICON[id].startsWith('bt-') ? '' : 'sunny'}" src="${paint(ICON[id])}" alt="" /><b>${n + 1}</b>${s.ep ? `<em>${s.ep}</em>` : ''}</button>`; }).join(''));
     this._html('bt-potions', [['mend', 'A tonic'], ['spark', 'Some spark']].map(([k, n]) => `<button type="button" data-bt="drink:${k}" ${mine && b.potions[k] ? '' : 'disabled'} aria-label="${n}"><b>${b.potions[k]}</b></button>`).join(''));
-    if ($('bt-turn').disabled === mine) $('bt-turn').disabled = !mine;
+    const go = b.calm && this._idle() && !this.auto;
+    if ($('bt-turn').disabled === (mine || go)) $('bt-turn').disabled = !(mine || go);
+    this._html('bt-turn', b.calm && this.a === b.a ? '<span>Go on</span>' : '');
     this._html('bt-menu', `<button type="button" data-bt="auto">${this.auto ? 'Take over again' : 'Let them fight by themselves'}</button><button type="button" data-bt="quick">Speed: ${this.quick === 1 ? 'normal' : 'quick'}</button><button type="button" data-bt="fly">${this.trial ? 'Leave' : 'Pull back to the ship'}</button>`);
     this._html('bt-tip', this._tip(u, mine));
     this._radar();
@@ -631,21 +796,24 @@ export class BattleScreen {
     }
     const l = this.look && b.units.find((q) => q.uid === this.look && q.alive);
     if (l) return `<b>${l.name}</b> ${round(l.hp)} of ${round(l.maxHp)} health${l.shield ? `, ${l.shield} shield` : ''}. ${l.side === 'foe' ? `It ${MEANS[means(b, l)][1]}, for about ${round(l.power)}.` : ''}${this._hit().includes(l) ? '<span>Tap again to hit it.</span>' : ''}`;
+    if (this.saw && this.t - this.saw.t < 3.5) return `<span>${this.saw.text}</span>`;
+    if (b.calm && !b.over && this._idle()) return `<b>The way on is open.</b><span>${b.areas[b.a].things.some((t) => !t.taken) ? 'Tap what’s lying about to fetch it, or go on.' : 'Go on when you’re ready.'}</span>`;
     if (!u || b.over) return '';
     if (u.side === 'foe') return `<span>${u.name}’s turn</span>`;
-    return u.ap === SKY.battle.ap ? `<b>${u.name}’s turn</b> <span>Tap a blue square, a foe, or a skill.</span>` : `<b>${u.ap} ${u.ap === 1 ? 'action' : 'actions'} left</b> <span>Walk, use a skill, or end the turn.</span>`;
+    return u.ap === SKY.battle.ap ? `<b>${u.name}’s turn</b> <span>${this.a || b.round > 1 ? 'Tap a blue square, a foe, or a skill.' : 'Tap a blue square, a foe, or a skill. Drag to look about.'}</span>` : `<b>${u.ap} ${u.ap === 1 ? 'action' : 'actions'} left</b> <span>Walk, use a skill, or end the turn.</span>`;
   }
 
   /** The little map, in its brass. */
   _radar() {
     if (this.t - (this.swept ?? -1) < 0.12) return;
     this.swept = this.t;
-    const c = $('bt-map'), s = 176, g = c.getContext('2d'), { squares } = this.field;
+    const c = $('bt-map'), s = 176, g = c.getContext('2d'), field = this.field(), { squares } = field, flip = this.land[this.a].flip;
     if (c.width !== s) c.width = c.height = s;
     g.clearRect(0, 0, s, s);
-    const xs = squares.map(([i, j]) => i - j), ys = squares.map(([i, j]) => i + j), mx = (min(...xs) + max(...xs)) / 2, my = (min(...ys) + max(...ys)) / 2, k = (s * 0.82) / max(max(...xs) - min(...xs) + 2, (max(...ys) - min(...ys) + 2) * 0.9), put = (i, j) => [s / 2 + (i - j - mx) * k, s / 2 + (i + j - my) * k * 0.8];
+    const xs = squares.map(([i, j]) => i - j), ys = squares.map(([i, j]) => i + j), mx = (min(...xs) + max(...xs)) / 2, my = (min(...ys) + max(...ys)) / 2, k = (s * 0.82) / max(max(...xs) - min(...xs) + 2, (max(...ys) - min(...ys) + 2) * 0.9), put = (i, j) => [s / 2 + (i - j - mx) * k * (flip ? -1 : 1), s / 2 + (i + j - my) * k * 0.8];
     const dia = ([x, y], r, fill, line) => { g.beginPath(); g.moveTo(x, y - r * 0.8); g.lineTo(x + r, y); g.lineTo(x, y + r * 0.8); g.lineTo(x - r, y); g.closePath(); if (fill) (g.fillStyle = fill), g.fill(); if (line) (g.strokeStyle = line), (g.lineWidth = 1.5), g.stroke(); };
-    for (const [i, j] of squares) dia(put(i, j), k * 0.94, this.field.vents.some((v) => v[0] === i && v[1] === j) ? 'rgba(150,84,36,.55)' : 'rgba(112,80,44,.42)', 'rgba(190,142,78,.7)');
-    for (const q of this.show.values()) if (q.alive) { const p = put(q.i, q.j), now = q.u.uid === this.turn; dia(p, k * (now ? 0.8 : 0.6), q.u.side === 'hero' ? '#6fe0ff' : q.u.look === 'core' ? '#c79bff' : '#ff6a48', now ? '#fff' : null); }
+    for (const [i, j] of squares) dia(put(i, j), k * 0.94, field.vents.some((v) => v[0] === i && v[1] === j) ? 'rgba(150,84,36,.55)' : 'rgba(112,80,44,.42)', 'rgba(190,142,78,.7)');
+    for (const t of this.b.areas[this.a].things) if (!t.taken) dia(put(...t.cell), k * 0.42, '#ffd06a');
+    for (const q of this.show.values()) if (q.alive && q.area === this.a && !this.crossing) { const p = put(...q.u.cell), now = q.u.uid === this.turn; dia(p, k * (now ? 0.8 : 0.6), q.u.side === 'hero' ? '#6fe0ff' : q.u.look === 'core' ? '#c79bff' : '#ff6a48', now ? '#fff' : null); }
   }
 }

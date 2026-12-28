@@ -118,6 +118,10 @@ def fields():
         alpha = np.maximum(a, smoke)
         k = np.where(a >= smoke, 1, 0)[..., None]
         px = np.dstack([body * k + np.float32([96, 92, 90]) * (1 - k), alpha * 255]).clip(0, 255).astype(np.uint8)
+        # Whatever paper's still showing, through gratings and under the pier.
+        low, span = px[..., :3].min(-1).astype(int), px[..., :3].max(-1).astype(int) - px[..., :3].min(-1)
+        scrap = cv2.dilate(((low > 196) & (span < 16)).astype(np.uint8), np.ones((3, 3), np.uint8))
+        px[..., 3] = np.where((scrap > 0) & (low > 128) & (span < 26), 0, px[..., 3])
         write(OUT / f'bt-{name}.webp', px, 88)
 
 

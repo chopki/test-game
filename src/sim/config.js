@@ -964,8 +964,16 @@ export const SKY = {
         shard: { name: 'Shard Brute', look: 'shard', hp: 230, power: 42, range: 1, move: 2, speed: 1.1, size: 1.35 },
         core: { name: 'The Core', look: 'core', hp: 250, power: 20, range: 5, move: 0, speed: 0.6, size: 1.15, makes: { type: 'scrap', every: 3, most: 3 } },
       },
-      raid: ['core', 'shard', 'drone', 'spider', 'scrap', 'scrap'],
+      name: 'Raid the Foundry Isle',
+      areas: [
+        { board: 'dock', name: 'The Airship Dock', foes: ['scrap', 'scrap', 'drone', 'spider'], things: ['chest'] },
+        { board: 'foundry', name: 'The Foundry', foes: ['spider', 'spider', 'drone', 'scrap', 'shard'], things: ['chest', 'chest'] },
+        { board: 'dock', name: 'The Signal Tower', foes: ['shard', 'shard', 'drone', 'drone', 'scrap'], things: ['shrine'] },
+        { board: 'foundry', name: 'The Core', goal: 'core', foes: ['core', 'shard', 'shard', 'drone', 'scrap', 'scrap'], things: ['chest'] },
+      ],
     },
+    rest: { mend: 0.12, up: 0.35, spark: 2 }, // between areas: health back, health for whoever was down, and spark
+    places: { way: ['The Landing Dock', 'The Foundry', 'The Signal Tower', 'The Ore Yard'], lord: 'The Lord’s Gate' },
     // Who plays whom when a camp out on an isle turns into a battle.
     masks: { goblin: 'scrap', slinger: 'drone', imp: 'spider', book: 'drone', ghost: 'spider', suit: 'scrap', ogre: 'shard' },
   },

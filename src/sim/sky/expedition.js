@@ -190,7 +190,8 @@ export function updateExpedition(w, dt) {
   }
 }
 
-function find(w, n, here) {
+/** What's on islet `n`, now that it's quiet, for whoever's `here`. */
+export function find(w, n, here) {
   const e = w.exp;
   // The big tent at the end of a fair: a prize, and that's that.
   if (n.kind === 'lord' && e.isle.def.fair) {

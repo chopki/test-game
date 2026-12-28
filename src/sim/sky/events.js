@@ -27,7 +27,7 @@ export function choose(w, n, i) {
   let roll = w.rng.next();
   const r = o.then.find((q) => (roll -= q.odds) <= 0) ?? o.then.at(-1);
   const grow = Math.sqrt(e.isle.def.tough ?? 1);
-  const got = { say: r.say, gold: r.gold ? Math.round(r.gold * grow) : 0, timber: r.timber ?? 0, crystal: r.crystal ?? 0, xp: Math.round((r.xp ?? 0) * grow), renown: r.renown ?? 0, fight: Boolean(r.fight) };
+  const got = { say: r.say, gold: r.gold ? Math.round(r.gold * grow) : 0, timber: r.timber ?? 0, crystal: r.crystal ?? 0, xp: Math.round((r.xp ?? 0) * grow), renown: r.renown ?? 0, fight: Boolean(r.fight), heal: r.heal ?? 0, hurt: r.hurt ?? 0 };
   if (got.gold) w.earn(got.gold, n);
   w.haul({ timber: got.timber, crystal: got.crystal }, n);
   for (const h of w.party()) {
