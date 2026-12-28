@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test';
 async function open(page, query = 'seed=3&intro=0&save=0') {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`/sky.html?${query}`);
+  // (Isle fights as they were, unless a test's about the turn-based ones.)
+  await page.goto(`/sky.html?${/turns=/.test(query) ? query : `${query}&turns=0`}`);
   await page.waitForFunction(() => window.sky?.world);
   return errors;
 }
@@ -369,5 +370,57 @@ test('Sky Isles: a shop shows its room, and any part of it can be chosen', async
     await page.waitForFunction((k) => window.sky.art.has(`room-${k}-3`), id);
     expect(await page.locator('#pg-house .pg-part').evaluateAll((l) => l.every((b) => { const r = b.getBoundingClientRect(), h = b.parentElement.getBoundingClientRect(); return r.left >= h.left && r.right <= h.right && r.top >= h.top && r.bottom <= h.bottom + 1; }))).toBe(true);
   }
+  expect(errors).toEqual([]);
+});
+
+test('a turn-based battle: walk, look, strike, end the turn, let them get on with it, and go home', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = await open(page, 'seed=3&intro=0&save=0&first=gwen&turns=1');
+  await dismiss(page);
+  await world(page, () => void window.sky.trial());
+  await page.waitForFunction(() => window.sky.battle?._mine());
+  await expect(page.locator('#battle')).toBeVisible();
+  await expect(page.locator('#bt-tip')).toContainText('Gwen’s turn');
+  const tap = async (i, j) => { const [x, y] = await page.evaluate(([i, j]) => window.sky.battle._spot(i, j), [i, j]); await page.mouse.click(x, y); };
+  // Walk somewhere empty.
+  const to = await world(page, () => { const s = window.sky.battle, taken = new Set(s.b.units.map((u) => `${u.cell}`)); return [[1, 0], [0, 1], [1, 1], [0, 2], [1, 4]].find((c) => !taken.has(`${c}`)); });
+  await tap(...to);
+  await page.waitForFunction(() => window.sky.battle._mine());
+  expect(await world(page, () => window.sky.battle.b.units.find((u) => u.look === 'gwen').cell)).toEqual(to);
+  // Pick a skill, and see what it does.
+  await page.locator('#bt-skills button').nth(3).click();
+  await expect(page.locator('#bt-tip')).toContainText('Tap it again to do it');
+  await page.locator('#bt-turn').click();
+  await page.waitForFunction(() => window.sky.battle.b.units.find((u) => u.look === 'gwen') && window.sky.battle.turn !== window.sky.battle.b.units.find((u) => u.look === 'gwen').uid);
+  // The rest by themselves.
+  await page.locator('.bt-gear').click();
+  await page.locator('[data-bt=auto]').click();
+  await world(page, () => { const s = window.sky.battle; s.quick = 8; });
+  await expect(page.locator('#bt-end')).toBeVisible({ timeout: 90000 });
+  await page.locator('[data-bt="done:back"]').click();
+  await expect(page.locator('#battle')).toBeHidden();
+  expect(await world(page, () => window.sky.world.scene)).toBe('home');
+  expect(errors).toEqual([]);
+});
+
+test('a camp out on an isle is fought turn by turn, and the trip goes on after', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = await open(page, 'seed=3&intro=0&save=0&first=gwen&turns=1');
+  await dismiss(page);
+  await world(page, () => {
+    const g = window.sky, w = g.world;
+    for (const id of ['osric', 'pip']) if (!w.hero(id)) w.join(id, { quiet: true });
+    w.chooseIsle('goblin');
+    w.ship.crew = w.heroes.slice(0, w.partySize).map((h) => h.id);
+    w.sail();
+    for (let i = 0; i < 9000 && !(w.fighting && w.ship.state === 'landed'); i++) { w.update(1 / 30); if (w.exp && !w.exp.auto && w.ship.state === 'landed') w.setAuto(true); if (w.exp?.asking !== undefined) w.choose(w.exp.asking, 0); }
+    g.hud.queue = [];
+    g.hud.close();
+  });
+  for (let i = 0; i < 20 && !(await world(page, () => Boolean(window.sky.battle))); i++) { await dismiss(page); await page.waitForTimeout(150); }
+  await page.waitForFunction(() => window.sky.battle);
+  await world(page, () => Object.assign(window.sky.battle, { auto: true, quick: 8 }));
+  await page.locator('[data-bt="done:on"]').click({ timeout: 60000 });
+  expect(await world(page, () => [window.sky.battle, window.sky.world.fighting, window.sky.world.scene])).toEqual([null, false, 'isle']);
   expect(errors).toEqual([]);
 });

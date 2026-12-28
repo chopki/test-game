@@ -18,6 +18,9 @@ import { CHAPTERS, STEPS, chapterOf } from '../src/sim/sky/story.js';
 import { WAYS as SHOWN } from '../src/sky/guide.js';
 import { startAt } from '../src/sim/sky/starts.js';
 import { STOPS, tourWorld } from '../src/sim/sky/tour.js';
+import { BOARDS, onPicture } from '../src/sim/sky/boards.js';
+import { active, aims, at, campBattle, canUse, endTurn, heat, settleBattle, skillsOf, startBattle, think, trialRaid, useSkill, walk, walks } from '../src/sim/sky/battle.js';
+import { createRng } from '../src/sim/rng.js';
 import { CAPTAINS, CHOICES, FRIENDS, LETTERS, TREASURES, VISITORS } from '../src/sim/sky/tales.js';
 import { PARTS, SHOPS, canFill, chipIn, collectAll, callers, fillOrder, improve, inTills, mind, priceOf, renown, tillMost, rivalCalls, rivalDone, specialise, takeOrders, tier, tradeFor, wants } from '../src/sim/sky/town.js';
 import { WAY_IDS, stranger, waysideToday } from '../src/sim/sky/wayside.js';
@@ -1040,5 +1043,80 @@ describe('the tour', () => {
     expect(w.buildings.length).toBeGreaterThan(12);
     expect(tourWorld('evening').world.phase).toBe('evening');
     expect(prepare(tourWorld('raid').world)).toBe(true);
+  });
+});
+
+describe('turn-based battles (a trial)', () => {
+  const hero = (kit, more = {}) => ({ id: kit, name: kit, look: kit, kit, hp: 200, maxHp: 200, power: 40, armour: 0, move: 3, speed: 5, ...more });
+  const foe = (more = {}) => ({ id: 'f', type: 'scrap', name: 'Scrap', look: 'scrap', hp: 100, maxHp: 100, power: 20, range: 1, move: 2, speed: 1, ...more });
+  const fight = (kit, foes = [foe()], more = {}) => startBattle({ board: 'dock', name: 'x', rng: createRng(1), heroes: [hero(kit, more)], foes });
+  const auto = (b) => { let n = 0; while (!b.over && n++ < 4000) think(b); return b; };
+
+  it('has boards where everyone starts on a square of their own, inside the picture', () => {
+    for (const [id, f] of Object.entries(BOARDS)) {
+      const on = new Set(f.squares.map(String)), starts = [...f.heroes, ...f.foes];
+      for (const c of [...starts, ...f.vents, f.core]) expect(on.has(String(c)), `${id} ${c}`).toBe(true);
+      expect(new Set(starts.map(String)).size, id).toBe(starts.length);
+      for (const [i, j] of f.squares) for (const v of onPicture(f, i + 0.5, j + 0.5)) expect(v > 0 && v < 1024, `${id} ${i},${j}`).toBe(true);
+    }
+  });
+  it('goes quickest first, and a turn has only so many actions', () => {
+    const b = fight('archer');
+    expect(active(b).side).toBe('hero');
+    expect(active(b).ap).toBe(SKY.battle.ap);
+    const to = walks(b, active(b)).find((w) => w.ap === 1);
+    expect(walk(b, to.cell)).toBe(true);
+    expect(active(b).cell).toEqual(to.cell);
+    expect(active(b).ap).toBe(SKY.battle.ap - 1);
+    expect(walk(b, [99, 99])).toBe(false);
+    endTurn(b);
+    expect(active(b).side).toBe('foe');
+  });
+  it('only hits what it can reach, and winning takes the last of them', () => {
+    const b = fight('knight', [foe({ hp: 10 })]), [u, f] = b.units, id = Object.keys(skillsOf(u))[0];
+    f.cell = [-4, 1];
+    expect(aims(b, u, id)).toEqual([]);
+    f.cell = [u.cell[0], u.cell[1] - 1];
+    expect(at(b, f.cell)).toBe(f);
+    expect(canUse(b, u, id)).toBe(true);
+    expect(useSkill(b, id, f.cell)).toBe(true);
+    expect(f.alive).toBe(false);
+    expect(b.over).toBe('won');
+  });
+  it('is lost when nobody is left standing', () => {
+    const b = fight('healer', [foe({ power: 900, speed: 9, hp: 5000, maxHp: 5000 })]);
+    expect(auto(b).over).toBe('lost');
+  });
+  it('always ends: everyone hits harder as it drags on', () => {
+    const b = fight('knight', [foe({ hp: 9000, maxHp: 9000, power: 1 })], { power: 1 });
+    expect(heat(b)).toBe(1);
+    expect(auto(b).over).toBeTruthy();
+    expect(b.round).toBeGreaterThan(SKY.battle.hot.from);
+  });
+  it('has a trial raid that can be won, by breaking the Core', () => {
+    let won = 0;
+    for (let s = 1; s <= 8; s++) { const b = auto(trialRaid(createRng(s))); if (b.over === 'won') { won++; expect(b.units.find((u) => u.id === 'core').alive).toBe(false); } }
+    expect(won).toBeGreaterThan(5);
+  });
+  it('takes a camp from an isle, and gives back how it went', () => {
+    const w = startAt(2, { seed: 4 });
+    w.ship.crew = w.heroes.slice(0, w.partySize).map((h) => h.id);
+    w.chooseIsle(w.goal && w.isle(w.goal.id) ? w.goal.id : w.sights[0].id);
+    expect(w.sail()).toBe(true);
+    let fights = 0;
+    for (let i = 0; i < 60000 && !w.exp?.won && !w.exp?.lost; i++) {
+      w.update(1 / 30);
+      if (w.exp && !w.exp.auto && w.ship.state === 'landed') w.setAuto(true);
+      if (w.exp?.asking !== undefined) w.choose(w.exp.asking, 0);
+      const b = w.scene === 'isle' && w.fighting && w.ship.state === 'landed' && campBattle(w);
+      if (!b) continue;
+      fights++;
+      const there = w.foes.filter((f) => f.alive && f.node === b.node);
+      expect(b.units.filter((u) => u.side === 'foe').length).toBe(there.length);
+      settleBattle(w, auto(b));
+      if (b.over === 'won') expect(there.some((f) => f.alive)).toBe(false);
+    }
+    expect(fights).toBeGreaterThan(1);
+    expect(w.exp.won).toBe(true);
   });
 });

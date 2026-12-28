@@ -915,6 +915,60 @@ export const SKY = {
   /** The tour (src/sim/sky/tour.js): how far along its worlds are. */
   tour: { day: 40, gold: 6000, timber: 200, crystal: 120, xp: 6000, purse: 80, till: 60,
     lord: { goblin: 6, crystal: 3, frost: 2, dragon: 0.8, library: 0.6, wreck: 0.17, crown: 0.06 } }, // (how much of each lord there is to beat, so that a fight lasts about half a minute)
+  /**
+   * Turn-based battles (src/sim/sky/battle.js), a trial. A turn is `ap` actions: a walk of up to `move` squares, or a skill (each once a turn).
+   * Bigger skills also use the party's `spark`. A blow is worth so many seconds of the old sort of fighting. `range` is in squares, not cornerwise.
+   */
+  battle: {
+    on: true, ap: 3, spark: { start: 4, max: 10, turn: 1, kill: 1 }, blow: 2.9, foeBlow: 2.1, least: 24, crash: 0.35, guard: 0.5, weak: 0.4, hot: { from: 8, more: 0.2 }, // (from that round on everyone hits harder every round, so it always ends)
+    vent: { every: 3, part: 0.16 }, potion: { mend: 0.45, spark: 5 },
+    skills: {
+      hammer: { name: 'Hammer', text: 'A blow that knocks them back a square', ap: 1, on: 'foe', range: 1, times: 1, push: 1 },
+      quake: { name: 'Quake', text: 'Hits everyone round about, and stuns them', ap: 2, ep: 4, on: 'near', reach: 1, times: 0.8, stun: 1 },
+      hook: { name: 'Chain', text: 'Drags a foe next to you', ap: 1, on: 'foe', range: 4, times: 0.4, pull: true },
+      wall: { name: 'Stand firm', text: 'Take half, and make those nearby come for you', ap: 1, on: 'self', guard: true, taunt: 3 },
+      axe: { name: 'Cleave', text: 'A heavy blow', ap: 1, on: 'foe', range: 1, times: 1.15 },
+      burst: { name: 'Vent steam', text: 'Scalds everyone round about, and shoves them off', ap: 2, ep: 3, on: 'near', reach: 1, times: 1, push: 1 },
+      roar: { name: 'Klaxon', text: 'Foes nearby hit less hard for a turn', ap: 1, ep: 1, on: 'near', reach: 2, times: 0, weaken: true },
+      patch: { name: 'Patch up', text: 'Mend yourself a bit', ap: 1, on: 'self', heal: 0.2 },
+      bolt: { name: 'Shard bolt', text: 'From a safe way off', ap: 1, on: 'foe', range: 4, times: 1 },
+      storm: { name: 'Storm', text: 'Strikes a square and those beside it', ap: 2, ep: 4, on: 'square', range: 5, area: 1, times: 1.3 },
+      blink: { name: 'Blink', text: 'Be somewhere else', ap: 1, ep: 1, on: 'empty', range: 4, leap: true },
+      ward: { name: 'Ward', text: 'A shield for a friend, till it breaks', ap: 1, on: 'friend', range: 4, shield: 1.1 },
+      shot: { name: 'Shot', text: 'The longest reach there is', ap: 1, on: 'foe', range: 5, times: 1 },
+      volley: { name: 'Volley', text: 'An arrow each for the nearest three', ap: 2, ep: 3, on: 'nearest', range: 5, count: 3, times: 0.9 },
+      snare: { name: 'Snare', text: 'They can’t walk next turn', ap: 1, on: 'foe', range: 4, times: 0.4, hold: 1 },
+      watch: { name: 'Lie in wait', text: 'Shoot whoever next comes close', ap: 1, on: 'self', watch: 3 },
+      stab: { name: 'Stab', text: 'Half as much again if a friend’s beside them', ap: 1, on: 'foe', range: 1, times: 0.8, flank: 1.5 },
+      vanish: { name: 'Vanish', text: 'Turn up beside a foe, blade first', ap: 2, ep: 3, on: 'foe', range: 6, beside: true, times: 1.6 },
+      bomb: { name: 'Smoke bomb', text: 'A square and those beside it', ap: 1, ep: 1, on: 'square', range: 3, area: 1, times: 0.5 },
+      dodge: { name: 'Dodge', text: 'The next blow misses', ap: 1, on: 'self', dodge: 1 },
+      light: { name: 'Glare', text: 'A burning light', ap: 1, on: 'foe', range: 3, times: 0.9 },
+      prayer: { name: 'Second wind', text: 'Mends the whole party', ap: 2, ep: 4, on: 'friends', heal: 0.35 },
+      tonic: { name: 'Tonic', text: 'Mends one friend', ap: 1, on: 'friend', range: 3, heal: 0.24 },
+    },
+    kits: { knight: ['hammer', 'quake', 'hook', 'wall'], brute: ['axe', 'burst', 'roar', 'patch'], mage: ['bolt', 'storm', 'blink', 'ward'], archer: ['shot', 'volley', 'snare', 'watch'], rogue: ['stab', 'vanish', 'bomb', 'dodge'], healer: ['light', 'prayer', 'tonic', 'ward'] },
+    heroes: { osric: 'knight', caspian: 'knight', gwen: 'archer', merrick: 'mage', pip: 'rogue', vexa: 'rogue', amity: 'healer', rowan: 'healer', bjorn: 'brute', nib: 'brute' },
+    // The trial raid's own sides.
+    trial: {
+      heroes: [
+        { id: 'knight', name: 'Crystal Knight', look: 'knight', kit: 'knight', hp: 240, power: 40, armour: 0.25, move: 3, speed: 1.7 },
+        { id: 'mage', name: 'Arcanist', look: 'mage', kit: 'mage', hp: 130, power: 42, move: 3, speed: 2 },
+        { id: 'gwen', name: 'Gwen', look: 'gwen', kit: 'archer', hp: 140, power: 40, move: 4, speed: 2.3 },
+        { id: 'golem', name: 'Automaton', look: 'golem', kit: 'brute', hp: 270, power: 44, armour: 0.2, move: 2, speed: 1.4 },
+      ],
+      foes: {
+        scrap: { name: 'Scrapper', look: 'scrap', hp: 92, power: 25, range: 1, move: 2, speed: 1.6 },
+        spider: { name: 'Skitter', look: 'spider', hp: 66, power: 21, range: 1, move: 4, speed: 2.2 },
+        drone: { name: 'Sentry', look: 'drone', hp: 58, power: 22, range: 4, move: 3, speed: 1.9, fly: true },
+        shard: { name: 'Shard Brute', look: 'shard', hp: 230, power: 42, range: 1, move: 2, speed: 1.1, size: 1.35 },
+        core: { name: 'The Core', look: 'core', hp: 250, power: 20, range: 5, move: 0, speed: 0.6, size: 1.15, makes: { type: 'scrap', every: 3, most: 3 } },
+      },
+      raid: ['core', 'shard', 'drone', 'spider', 'scrap', 'scrap'],
+    },
+    // Who plays whom when a camp out on an isle turns into a battle.
+    masks: { goblin: 'scrap', slinger: 'drone', imp: 'spider', book: 'drone', ghost: 'spider', suit: 'scrap', ogre: 'shard' },
+  },
   /** Menu > Testing: go back to the start, or to the start of any chapter, with about what one would have by then. Off for a release. */
   testing: { on: true, starts: [null, { day: 3, gold: 130, xp: 45 }, { day: 6, gold: 260, timber: 14, xp: 130 }, { day: 12, gold: 600, timber: 24, crystal: 12, xp: 420 }, { day: 22, gold: 2600, timber: 46, crystal: 34, xp: 1300 }, { day: 32, gold: 3200, timber: 70, crystal: 60, xp: 2600 }] },
   raidRadius: 5.6, // the last islet, where an isle's lord waits

@@ -97,6 +97,18 @@
         <div class="panel dialog"><h2>Something went wrong</h2><p id="error-text"></p><button class="primary" type="button" onclick="location.reload()">Reload</button></div>
       </div>
     </div>
+
+    <!-- Turn-based battles, a trial (src/sky/battle.js). -->
+    <section id="battle" hidden aria-label="Battle">
+      <canvas id="bt-canvas"></canvas>
+      <header class="bt-top"><button type="button" class="bt-gear" data-bt="menu" aria-label="Menu"></button><div id="bt-stats"></div><div id="bt-goal"></div></header>
+      <div class="bt-radar"><canvas id="bt-map"></canvas></div>
+      <div id="bt-order"></div>
+      <div id="bt-menu" hidden></div>
+      <footer id="bt-foot"><p id="bt-tip" aria-live="polite"></p><div id="bt-cards"></div>
+        <div class="bt-bar"><div id="bt-ap"></div><div id="bt-skills"></div><div id="bt-potions"></div><button type="button" id="bt-turn" data-bt="end" aria-label="End turn"></button></div></footer>
+      <div id="bt-end" hidden></div>
+    </section>
     <script type="module" src="./src/sky/main.js"></script>
   </body>
 </html>

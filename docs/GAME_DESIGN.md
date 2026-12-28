@@ -483,6 +483,11 @@ trick, mind a shop, cast a spell…) for a small reward, collected from the book
 | 5. Everyone's here | 160 gold, 4 crystal | 90 gold | 400 gold, 12 timber, 12 crystal, a book, a keepsake | tills hold 25% more |
 | 6. Off the edge of the chart | 350 gold, 8 crystal | 160 gold | 1000 gold, 25 crystal, a book, a keepsake | 25 renown |
 
+**Turn-based battles (a trial).** Heroes and foes stand on a board of squares and take turns, the quickest first. A turn has 3 actions: walk (1 for each stretch), or use a skill (1 or 2, and
+some take spark, which the whole party shares: 4 to start, 1 a turn, 1 for each foe beaten, 10 at most). Each hero has four skills by kind: knight, brute, mage, archer, rogue, healer. Pushing somebody
+into something hurts them more. Every third round the steam vents blow and hurt whoever stands on them. The list down the side shows who's next, and what each foe means to do. From round 8 everybody hits
+harder every round (20% more each), so it always ends. A camp is won when it's cleared, or when its lord is beaten; hurts carry on to the next one.
+
 **The hold.** What's won on an isle goes into the ship's hold, and is unloaded when she's home (win or lose). The chest at the side of the screen looks inside: this trip's loot, or the last one's, and
 everything put by (keepsakes, books, eggs, potions, trophies), with what each is for.
 

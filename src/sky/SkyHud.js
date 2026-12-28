@@ -208,7 +208,7 @@ export class SkyHud {
 
   /** For testing: back to the start, or to the start of a chapter. */
   _testing() {
-    $('testing-body').innerHTML = `${this.game.putBy() ? btn('ownback', 'Put my own game back', { cls: 'wax wide' }) : ''}<div class="ts-list">${CHAPTERS.map((c, i) => row({ pic: `<b class="ts-n">${i + 1}</b>`, title: i ? esc(c.name) : 'The very beginning', sub: i ? `From: ${esc(STEPS.find((s) => s.id === c.steps[0]).goal)}` : 'Choosing who to start with', act: 'restart', id: i })).join('')}</div>`;
+    $('testing-body').innerHTML = `${this.game.putBy() ? btn('ownback', 'Put my own game back', { cls: 'wax wide' }) : ''}<div class="ts-list">${row({ pic: glyph('arms', 34), title: 'Raid the Airship Dock', sub: 'A turn-based battle, in the steampunk style', act: 'trial', cls: 'card' })}${row({ pic: glyph('targets', 34), title: `Isle fights: ${this.game.turns ? 'turn by turn' : 'as they were'}`, sub: 'Tap to change', act: 'turns' })}${CHAPTERS.map((c, i) => row({ pic: `<b class="ts-n">${i + 1}</b>`, title: i ? esc(c.name) : 'The very beginning', sub: i ? `From: ${esc(STEPS.find((s) => s.id === c.steps[0]).goal)}` : 'Choosing who to start with', act: 'restart', id: i })).join('')}</div>`;
     this.open('testing');
   }
 
@@ -544,6 +544,8 @@ export class SkyHud {
       endtour: () => (this.close(), this.game.endTour()),
       opentour: () => this._tour(),
       restart: () => ((this.queue = []), this.close(), this.game.restart(Number(id))),
+      trial: () => ((this.queue = []), this.close(), this.game.trial()),
+      turns: () => (this.game.setTurns(!this.game.turns), this._testing()),
       ownback: () => ((this.queue = []), this.close(), this.game.ownBack()),
       nextpage: () => this._open({ ...p, id: p.kind === 'book' ? nextHero(w, p.id) : nextShop(w, p.id), node: null, errands: false }),
       pick: () => (p.id = id),

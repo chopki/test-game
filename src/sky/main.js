@@ -5,6 +5,10 @@ import { tourWorld } from '../sim/sky/tour.js';
 import { loadSprites, wear } from './art.js';
 import { SkyHud } from './SkyHud.js';
 import { Sound } from './sound.js';
+import { SKY } from '../sim/config.js';
+import { createRng } from '../sim/rng.js';
+import { campBattle, settleBattle, trialRaid } from '../sim/sky/battle.js';
+import { BattleScreen, loadBattle } from './battle.js';
 import { SkyView } from './SkyView.js';
 
 /** Sky Isles: a page of its own (sky.html), with its own rules, pictures and view; the other modes know nothing of it. */
@@ -12,6 +16,7 @@ const STEP = 1 / 30;
 const SPEEDS = [1, 2, 3];
 const KEY = 'hold-the-hall:sky-isles';
 const PUT_BY = `${KEY}:own`; // your own game, while you're testing another
+const TURNS = `${KEY}:turns`;
 const SAVE_EVERY = 6; // seconds
 
 class SkyGame {
@@ -27,6 +32,9 @@ class SkyGame {
     this.params = new URLSearchParams(location.search);
     this.keep = this.params.get('save') !== '0'; // (?save=0: neither load nor save, for the tests)
     this.sinceSave = 0;
+    this.battle = null;
+    // Whether camps out on the isles are fought turn by turn (?turns=0 or 1; or Menu > Testing).
+    this.turns = this.params.has('turns') ? this.params.get('turns') !== '0' : (this._read(TURNS) ?? (SKY.battle.on ? '1' : '0')) === '1';
     this.newGame(this._load());
     this._pointers();
     window.addEventListener('resize', () => this.view.resize());
@@ -108,6 +116,41 @@ class SkyGame {
     this.save();
   }
 
+  setTurns(on) {
+    this.turns = on;
+    this._write(TURNS, on ? '1' : '0');
+  }
+
+  /** Fight something out turn by turn: a camp on an isle, or (`trial`) the raid on the dock. */
+  async fight(make, trial = false) {
+    if (this.battle || this.readying) return;
+    this.readying = true;
+    let pics;
+    try {
+      pics = await loadBattle();
+    } catch (err) {
+      // (No pictures, no turns: as it was, then.)
+      console.warn(err);
+      this.turns = false;
+    }
+    this.readying = false;
+    const battle = pics && make();
+    if (!battle) return;
+    this.hud.closeSheet();
+    this.battle = new BattleScreen({ art: this.art, sound: this.sound, pics, battle, trial, done: (b, how) => {
+      this.battle.close();
+      this.battle = null;
+      this.behind = 0;
+      this.last = performance.now();
+      if (!trial) settleBattle(this.world, b);
+      else if (how === 'again') this.trial();
+    } });
+  }
+
+  trial() {
+    return this.fight(() => trialRaid(createRng(Math.floor(Math.random() * 1e9))), true);
+  }
+
   putBy() {
     return this._read(PUT_BY) ?? this.own ?? null;
   }
@@ -181,12 +224,20 @@ class SkyGame {
   }
 
   tick(dt) {
+    if (this.battle) return this.battle.tick(dt);
+    if (this.readying) return;
     const held = this.paused || this.hud.dialog || this.hud.page;
     if (!held) {
       this.behind += dt * this.speed;
       while (this.behind >= STEP) {
         this.behind -= STEP;
         this.world.update(STEP);
+        const w = this.world;
+        if (this.turns && w.scene === 'isle' && w.fighting && w.ship.state === 'landed' && !w.exp.quiet && !w.exp.won && !w.exp.lost) {
+          this.behind = 0;
+          this.fight(() => campBattle(w));
+          break;
+        }
       }
     }
     this.sinceSave += dt;
