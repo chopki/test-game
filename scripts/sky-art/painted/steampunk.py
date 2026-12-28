@@ -101,7 +101,7 @@ def sheet(units):
 
 # ---- where
 def fields():
-    for name in ('dock', 'foundry'):
+    for name in ('dock', 'foundry', 'hall'):
         im = cv2.imread(str(REF / f'isle-{name}.webp'))
         px, a, _ = matte(im)
         f = im.astype(np.float32)
@@ -110,6 +110,7 @@ def fields():
         smoke = np.clip((246 - lum) / 150, 0, 0.85) * (chroma < 16) * (a < 0.5)
         smoke = cv2.GaussianBlur(smoke.astype(np.float32), (0, 0), 1.6)
         smoke[470:] = 0
+        smoke[:70] *= np.linspace(0, 1, 70, dtype=np.float32)[:, None]  # (it thins out before the edge of the picture)
         body = px.astype(np.float32) * 0.93
         body[..., 2] *= 0.98
         alpha = np.maximum(a, smoke)
@@ -122,6 +123,13 @@ def fields():
         low, span = px[..., :3].min(-1).astype(int), px[..., :3].max(-1).astype(int) - px[..., :3].min(-1)
         scrap = cv2.dilate(((low > 196) & (span < 16)).astype(np.uint8), np.ones((3, 3), np.uint8))
         px[..., 3] = np.where((scrap > 0) & (low > 128) & (span < 26), 0, px[..., 3])
+        if name == 'hall':
+            # Thin railings against the paper: dark lines on something pale, put back whole.
+            hat = cv2.morphologyEx(lum.astype(np.uint8), cv2.MORPH_BLACKHAT, np.ones((9, 9), np.uint8)).astype(np.float32)
+            line = np.clip((hat - 18) / 90, 0, 1) * (cv2.dilate(lum.astype(np.uint8), np.ones((9, 9), np.uint8)) > 236)
+            more = line * 255 > px[..., 3]
+            px[..., :3] = np.where(more[..., None], np.clip((f - 248 * (1 - line[..., None])) / np.maximum(line[..., None], 0.2), 28, 150), px[..., :3]).astype(np.uint8)
+            px[..., 3] = np.where(more, line * 255, px[..., 3]).astype(np.uint8)
         write(OUT / f'bt-{name}.webp', px, 88)
 
 

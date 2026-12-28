@@ -25,7 +25,7 @@ const picture = (src) => new Promise((ok, no) => { const i = new Image(); i.onlo
 let loaded = null;
 /** The battlefields, the sky and the figures; loaded the first time there's a battle. */
 export function loadBattle(base = './sky/') {
-  return (loaded ??= Promise.all([...['dock', 'foundry', 'sky', 'units'].map((n) => picture(`${base}bt-${n}.webp`)), fetch(`${base}bt.json`).then((r) => r.json())]).then(([dock, foundry, sky, units, more]) => ({ dock, foundry, sky, units, spots: more.units })));
+  return (loaded ??= Promise.all([...['dock', 'foundry', 'hall', 'sky', 'units'].map((n) => picture(`${base}bt-${n}.webp`)), fetch(`${base}bt.json`).then((r) => r.json())]).then(([dock, foundry, hall, sky, units, more]) => ({ dock, foundry, hall, sky, units, spots: more.units })));
 }
 
 export class BattleScreen {
@@ -276,6 +276,7 @@ export class BattleScreen {
       }
     }
     this.shake = max(0, this.shake - dt * 3.2);
+    this.leaving = max(0, (this.leaving ?? 0) - dt * 1.4);
     if (!this.cam.held) { const [x, y] = this._middle(), k = 1 - Math.exp(-dt * (this.crossing ? 4 : 3) * this.quick); (this.cam.x += (x - this.cam.x) * k), (this.cam.y += (y - this.cam.y) * k); }
     this.out = this.out.map((k, n) => (n < this.a || (this.open === n) ? min(1, k + dt * 0.8) : k));
     for (const s of this.show.values()) {
@@ -318,7 +319,7 @@ export class BattleScreen {
   _begin(s) {
     const q = this.show.get(s.who), cell = (r) => r.p, put = (c) => this._place(this.a, c), hear = (n) => this.sound.hear(n);
     if (s.type === 'round') return s.n > 1 ? ((this.banner = { text: s.n === SKY.battle.hot.from ? 'The boilers run hot: everyone hits harder' : `Round ${s.n}`, t: 0 }), 0.35) : 0;
-    if (s.type === 'area') return (this.a = s.n), (this.crossing = null), (this.cam.held = false), (this.banner = { text: s.name, t: 0 }), hear('bell'), (this.peek = this._boss()) ? 2.1 : 0.7;
+    if (s.type === 'area') return (this.a = s.n), (this.leaving = s.n ? 1 : 0), (this.crossing = null), (this.cam.held = false), (this.banner = { text: s.name, t: 0 }), hear('bell'), (this.peek = this._boss()) ? 2.1 : 0.7;
     if (s.type === 'turn') return (this.turn = s.who), (this.cam.held = false), 0.14;
     if (s.type === 'clear') return (this.turn = null), (this.open = s.n), (this.banner = { text: 'The way’s clear', t: 0 }), hear('up'), 0.9;
     if (s.type === 'rise') return Object.assign(q, { alive: true, die: 0, hp: s.hp, shield: 0, p: put(s.cell) }), this._word(cell(q), 'Back up!', GREEN, 16, 0), hear('up'), 0.3;
@@ -446,10 +447,13 @@ export class BattleScreen {
     g.drawImage(sky, sx, sy, sky.width * k, sky.height * k);
     this._orb(w * 0.14, this.h - this.bottom - 62, min(56, w * 0.12), '96,190,255', T * 0.5);
     this._orb(w * 0.87, this.h - this.bottom - 78, min(62, w * 0.135), '255,170,80', -T * 0.42 + 2);
-    // The areas, the furthest first, each with whoever's in it. What's a long way on is in the haze.
+    // The areas, the furthest first, each with whoever's in it; what's a long way on is in the haze. The one they're in goes over everything, so that
+    // nothing they've left behind hides it (it fades away behind as they arrive).
     g.imageSmoothingQuality = 'high';
     const all = [...this.show.values()].filter((s) => s.die < 1);
-    for (let n = this.land.length - 1; n >= 0; n--) {
+    const order = this.land.map((_, n) => n).reverse().filter((n) => n !== this.a);
+    order.push(this.a);
+    for (const n of order) {
       const L = this.land[n], [x, y, z] = this._to([L.x, L.y]), on = x < w && y < h && x + 1024 * z > 0 && y + 1024 * z > 0, clear = n <= this.a + 1 ? 1 : 0.55;
       if (on) {
         g.globalAlpha = clear;
@@ -458,10 +462,15 @@ export class BattleScreen {
         g.globalAlpha = 1;
       }
       if (n < this.land.length - 1) this._bridge(n);
+      if (n === this.a && n) this._bridge(n - 1);
       if (n === this.a && !this.crossing) this._squares();
       if (!on) continue;
       const list = [...all.filter((s) => s.area === n), ...this.b.areas[n].things.filter((t) => !(t.kind === 'hero' && this.got?.[`${n}/${t.id}`])).map((t) => ({ t, p: this._place(n, t.cell) }))].sort((p, q) => p.p[1] - q.p[1]);
       for (const s of list) s.t ? this._thing(s.t, s.p, n, clear) : this._figure(s, clear);
+    }
+    if (this.leaving > 0 && this.a) {
+      const L = this.land[this.a - 1], [x, y, z] = this._to([L.x, L.y]), pic = this._picture(this.a - 1);
+      g.save(); g.globalAlpha = this.leaving; g.translate(L.flip ? x + 1024 * z : x, y); g.scale(L.flip ? -1 : 1, 1); g.drawImage(pic, 0, 0, 1024 * z, 1024 * z); g.restore();
     }
     this._flying();
     for (const p of this.bits) if (p.t > 0) this._bit(p);

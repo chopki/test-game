@@ -967,13 +967,15 @@ export const SKY = {
       name: 'Raid the Foundry Isle',
       areas: [
         { board: 'dock', name: 'The Airship Dock', foes: ['scrap', 'scrap', 'drone', 'spider'], things: ['chest'] },
-        { board: 'foundry', name: 'The Foundry', foes: ['spider', 'spider', 'drone', 'scrap', 'shard'], things: ['chest', 'chest'] },
+        { board: 'hall', name: 'The Boiler Hall', foes: ['spider', 'spider', 'drone', 'scrap', 'shard'], things: ['chest', 'chest'] },
         { board: 'dock', name: 'The Signal Tower', foes: ['shard', 'shard', 'drone', 'drone', 'scrap'], things: ['shrine'] },
         { board: 'foundry', name: 'The Core', goal: 'core', foes: ['core', 'shard', 'shard', 'drone', 'scrap', 'scrap'], things: ['chest'] },
       ],
     },
     rest: { mend: 0.12, up: 0.35, spark: 2 }, // between areas: health back, health for whoever was down, and spark
-    places: { way: ['The Landing Dock', 'The Foundry', 'The Signal Tower', 'The Ore Yard'], lord: 'The Lord’s Gate' },
+    places: { land: 'The Landing Dock', dock: 'The Signal Tower', foundry: 'The Foundry', hall: 'The Boiler Hall', lord: 'The Lord’s Gate' },
+    // The battlefields on the way, by how many areas there are. (Out of the hall and the foundry the bridge only goes well one way: second, fourth or last.)
+    routes: { 1: [['dock']], 2: [['dock', 'hall'], ['dock', 'foundry']], 3: [['dock', 'hall', 'foundry'], ['dock', 'foundry', 'hall']], 4: [['dock', 'hall', 'dock', 'foundry'], ['dock', 'foundry', 'dock', 'hall']], 5: [['dock', 'hall', 'dock', 'foundry', 'hall'], ['dock', 'foundry', 'dock', 'hall', 'dock']] },
     // Who plays whom when a camp out on an isle turns into a battle.
     masks: { goblin: 'scrap', slinger: 'drone', imp: 'spider', book: 'drone', ghost: 'spider', suit: 'scrap', ogre: 'shard' },
   },

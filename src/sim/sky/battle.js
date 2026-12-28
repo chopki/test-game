@@ -532,9 +532,11 @@ export function isleBattle(w) {
   if (!isleReady(w)) return null;
   const e = w.exp, def = e.isle.def, main = [...e.nodes.filter((n) => n.kind === 'camp'), e.nodes.find((n) => n.kind === 'lord')], sides = e.nodes.filter((n) => !['landing', 'camp', 'lord'].includes(n.kind));
   const areaOf = (n) => { const [, m] = e.edges.flatMap(([a, c]) => (a === n.i ? [[a, c]] : c === n.i ? [[c, a]] : []))[0] ?? []; return Math.max(0, main.findIndex((q) => q.i === m)); };
+  // (Not the same way twice running, and always starting at the dock, where the ship is.)
+  const ways = B.routes[Math.min(main.length, 5)] ?? B.routes[5], route = ways[(w.stats.trips ?? e.isle.id ?? 0) % ways.length] ?? ways[0];
   const areas = main.map((n, k) => {
     const near2 = sides.filter((q) => areaOf(q) === k), on = [n.i, ...near2.map((q) => q.i)], foes = w.foes.filter((f) => f.alive && on.includes(f.node)), lord = foes.find((f) => f.def.lord), names = SKY.battle.places;
-    return { board: k % 2 ? 'foundry' : 'dock', name: lord ? names.lord : names.way[k % names.way.length], goal: lord ? `foe-${lord.id}` : 'all', foes: foes.map((f) => asFoe(w, f)), things: near2.map((q) => ({ id: `node-${q.i}`, kind: q.kind, node: q.i, who: q.kind === 'choice' ? choiceOf(q.choice)?.who : null })) };
+    return { board: route[k % route.length], name: lord ? names.lord : k ? names[route[k % route.length]] : names.land, goal: lord ? `foe-${lord.id}` : 'all', foes: foes.map((f) => asFoe(w, f)), things: near2.map((q) => ({ id: `node-${q.i}`, kind: q.kind, node: q.i, who: q.kind === 'choice' ? choiceOf(q.choice)?.who : null })) };
   });
   e.fought = true;
   const b = startBattle({ areas, name: def.name, rng: w.rng, heroes: w.party().slice(0, 6).map((h) => asHero(w, h)), potions: { mend: w.potions.mend ?? 0, spark: w.potions.zest ?? 0 }, find: (t) => pickUp(w, b, t) });

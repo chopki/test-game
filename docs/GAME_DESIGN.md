@@ -488,7 +488,7 @@ everyone gets 12% of their health back, whoever's down gets up with 35%, and the
 fetch them once it's quiet. Heroes and foes stand on a board of squares and take turns, the quickest first. A turn has 3 actions: walk (1 for each stretch), or use a skill (1 or 2, and
 some take spark, which the whole party shares: 4 to start, 1 a turn, 1 for each foe beaten, 10 at most). Each hero has four skills by kind: knight, brute, mage, archer, rogue, healer. Pushing somebody
 into something hurts them more. Every third round the steam vents blow and hurt whoever stands on them. The list down the side shows who's next, and what each foe means to do. From round 8 everybody hits
-harder every round (20% more each), so it always ends. The rounds are counted from 1 again in each area. The isle is won when its lord falls.
+harder every round (20% more each), so it always ends. The rounds are counted from 1 again in each area. There are three battlefields so far: the Airship Dock (40 squares, where every isle begins), the Foundry (54) and the Boiler Hall (83); `SKY.battle.routes` says which come in what order. The isle is won when its lord falls.
 
 **The hold.** What's won on an isle goes into the ship's hold, and is unloaded when she's home (win or lose). The chest at the side of the screen looks inside: this trip's loot, or the last one's, and
 everything put by (keepsakes, books, eggs, potions, trophies), with what each is for.

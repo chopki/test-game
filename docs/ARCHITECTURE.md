@@ -445,6 +445,7 @@ A board is made of `plates`, blocks of squares with their corners on the paintin
 Everything that happens is written to `b.steps`, and `src/sky/battle.js` (its own canvas and controls, `#battle`) acts it out one by one: the rules are always ahead of the screen, so the screen
 goes by `show`, not by the battle, for where anybody is. Numbers, skills, kits, area names and which machine stands in for which foe are in `SKY.battle`. Pictures:
 `python3 scripts/sky-art/painted/steampunk.py` cuts them from `docs/reference/steampunk/`; the scrapper, skitter, sentry and Core are stand-ins modelled in `scripts/sky-art/brass/brass.c`.
+The Boiler Hall was made in Higgsfield with the other two as references.
 To add a battlefield: a painting there, its name in `fields()`, and its plates in `BOARDS` (`land`/`heroes` to start on, `foes`, `things`, `vents`, `core`, and `door`/`out` where bridges meet it).
 Raids at home are still fought as they were.
 
