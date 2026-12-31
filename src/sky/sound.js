@@ -189,6 +189,8 @@ export class Sound {
     for (const e of ['boom', 'duet', 'trap']) on(e, 'boom');
     for (const e of ['evening', 'raidHere', 'choice', 'spotted']) on(e, 'bell');
     on('chest', 'coin');
+    on('knock', 'thud');
+    on('opened', 'coin');
     on('poor', 'no');
     on('sailed', 'wind');
   }

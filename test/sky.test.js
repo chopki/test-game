@@ -1236,14 +1236,42 @@ describe('the Long Hunt', () => {
     expect(w.hero('pip').alive).toBe(true);
   });
 
-  it('goes where it’s pointed', () => {
-    const { w } = hunt();
+  it('turns up little chests to tap, which don’t stay, and a grand one takes a few', () => {
+    const { w } = hunt(), F = SKY.hunt.finds;
     w.watchHunt();
-    w.foes = [];
-    for (const p of w.exp.packs) Object.assign(p, { down: true, t: -999 });
-    w.huntTo(-9, 6);
-    run(w, 14, () => !w.exp.rally);
-    expect(w.party().every((h) => Math.hypot(h.x + 9, h.z - 6) < 3)).toBe(true);
+    run(w, 60, () => w.exp.finds.length);
+    const [f] = w.exp.finds, id = f.id;
+    expect(Math.hypot(f.x, f.z) < SKY.hunt.r * 0.85).toBe(true);
+    run(w, F.life + 1);
+    expect(w.exp.finds.some((q) => q.id === id)).toBe(false);
+    expect(w.openFind(id)).toBe(false);
+    for (const kind of ['small', 'grand']) {
+      const chests = w.hunt.got.chests, find = { id: 900 + F[kind].taps, kind, x: 0, z: 0, t: 0, taps: F[kind].taps };
+      w.exp.finds.push(find);
+      for (let n = 1; n < F[kind].taps; n++) expect(w.openFind(find.id)).toBe(true);
+      expect(w.hunt.got.chests).toBe(chests);
+      expect(w.openFind(find.id)).toBe(true);
+      expect(w.hunt.got.chests).toBe(chests + 1);
+      expect(w.openFind(find.id)).toBe(false);
+    }
+  });
+
+  it('keeps count of what’s been won, hero by hero, till everybody’s home and sent out again', () => {
+    const { w, time } = hunt(), gold = w.gold, scrap = w.mats.scrap, xp = w.hero('pip').xp;
+    time.now += 2 * 3600000;
+    w.watchHunt();
+    run(w, 200);
+    const G = w.hunt.got;
+    expect(G.gold).toBe(w.gold - gold);
+    expect(G.scrap).toBe(w.mats.scrap - scrap);
+    expect(Math.abs(G.xp.pip - (w.hero('pip').xp - xp)) < 0.01).toBe(true);
+    expect(G.xp.pip).toBeGreaterThan(100);
+    expect(G.packs).toBeGreaterThan(20);
+    w.leaveHunt();
+    w.callHunters();
+    expect(w.hunt.got.gold).toBe(G.gold);
+    w.sendHunting(FIVE);
+    expect(w.hunt.got.gold).toBe(0);
   });
 
   it('pays by the clock when it’s left alone, up to so many hours', () => {

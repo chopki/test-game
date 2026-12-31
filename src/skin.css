@@ -1635,3 +1635,24 @@ body.battling #hud { visibility: hidden; }
 @keyframes entering { 0% { opacity: 0; transform: scale(1.06); } }
 body.entrance :is(.sk-top, .sk-line, .sk-bottom, .sk-lord) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { #hud .sk-enter { animation: none; } }
+
+/* what's been won so far, and how everybody's coming on */
+.hunt-tray { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; padding: 2px 0 7px; }
+.hx { position: relative; display: grid; justify-items: center; padding: 3px 0 4px; border-radius: 10px; background: #2a140a8c; box-shadow: inset 0 1px 3px #0009, 0 1px #ffffff1f; color: #ffeec6; }
+.hx img { width: 28px; height: 28px; object-fit: contain; }
+.hx b { font: 700 16px/1.1 var(--hud); font-variant-numeric: tabular-nums; }
+.hx.none { opacity: 0.45; }
+.sk-card .hunt-tray { padding: 4px 0 0; }
+.sk-card .hx { background: #ecd9b3; box-shadow: none; color: var(--ink); }
+.hunt-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 84px); justify-content: center; gap: 6px; padding: 5px 0 8px; }
+.hc { display: grid; justify-items: center; gap: 2px; color: #ffeec6; text-align: center; }
+.hc > b { overflow: hidden; max-width: 100%; margin-top: 5px; font: 700 14px/1.1 var(--hud); text-overflow: ellipsis; white-space: nowrap; }
+.hc small { font: 700 13px/1.1 var(--hud); color: #ffd97a; font-variant-numeric: tabular-nums; }
+.hc .sk-bar { width: 88%; height: 8px; margin: 1px 0; }
+#hud .hc .sk-bar u { background: linear-gradient(#bfe6ff, #5aa9dc 50%, #2f7cb4); transition: width 0.4s; }
+#hud .hc .pf { width: 48px; height: 48px; padding: 3px; }
+.hc .pf q { position: absolute; right: -9px; bottom: -4px; min-width: 22px; padding: 3px 4px 4px; border-radius: 11px; background: linear-gradient(#fff3cf, #e9b84c); box-shadow: 0 0 0 1.5px #4a2416; color: #3a2413; font: 700 14px/1 var(--hud); quotes: none; }
+.hc.down .pf { filter: grayscale(1) brightness(0.65); }
+#hud .hc.up .pf { box-shadow: 0 0 0 2px #4a2416, 0 0 0 5px #ffe08a, 0 0 18px 10px #ffd36acc; }
+.hc.full small { color: #f3b48a; }
+.sk-fly { position: absolute; z-index: 4; top: 0; left: 0; width: 30px; height: 30px; object-fit: contain; pointer-events: none; }

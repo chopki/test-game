@@ -15,7 +15,7 @@ import { begin, lookOut, prepare, updateRaid, updateRafts } from './raids.js';
 import { settle, updateShip } from './ship.js';
 import { claimChest, claimTask, perk, updateGoals } from './goals.js';
 import { empty, look, stow, unload } from './hold.js';
-import { collectHunt, huntCall, huntSend, huntSlain, huntStill, huntTo, leaveHunt, newHunt, watchHunt } from './hunt.js';
+import { collectHunt, huntCall, huntSend, huntSlain, huntStill, leaveHunt, newHunt, openFind, watchHunt } from './hunt.js';
 import { canLearn } from './skills.js';
 import { armour, forget, gives, levelCap, maxHp } from './stats.js';
 import { STEPS, open, updateStory } from './story.js';
@@ -767,9 +767,9 @@ export class SkyWorld {
     return leaveHunt(this);
   }
 
-  /** On the hunt: over there, please. */
-  huntTo(x, z) {
-    return huntTo(this, x, z);
+  /** On the hunt: open a chest that's turned up. */
+  openFind(id) {
+    return openFind(this, id);
   }
 
   // ---- goals, and the hold
@@ -1049,6 +1049,7 @@ export class SkyWorld {
     }
     // (As far as they can go till another lord's beaten: the next level's worth is kept for them, and no more.)
     if (h.level >= cap) h.xp = Math.max(was, Math.min(h.xp, G.xp[h.level - 1] ?? h.xp));
+    if (this.hunt.party.includes(h.id)) this.hunt.got.xp[h.id] = (this.hunt.got.xp[h.id] ?? 0) + h.xp - was;
   }
 
   /** Something a hero's done, that their treasure may be waiting on. */
@@ -1217,6 +1218,7 @@ export class SkyWorld {
     // (Out on an isle it goes into the hold.)
     if (this.exp && !this.exp.hunt) (this.hold.gold += gold), (this.exp.tally.gold += gold);
     else this.gold += gold;
+    if (this.exp?.hunt) this.hunt.got.gold += gold;
     this.events.emit('earned', { gold, x: where?.x ?? 0, z: where?.z ?? 0 });
   }
 

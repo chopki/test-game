@@ -243,7 +243,7 @@ export class SkyView {
     const e = w.exp, p = w.party();
     if (e.entrance) return [e.entrance.foe.x, e.entrance.foe.z - 1];
     if (!p.length) return [0, 0];
-    const x = p.reduce((t, h) => t + h.x, 0) / p.length, z = p.reduce((t, h) => t + h.z, 0) / p.length, to = e.boss ?? e.rally ?? (e.resting ? null : e.packs[e.quarry]);
+    const x = p.reduce((t, h) => t + h.x, 0) / p.length, z = p.reduce((t, h) => t + h.z, 0) / p.length, to = e.boss ?? (e.resting ? null : e.packs[e.quarry]);
     const d = to ? hypot(to.x - x, to.z - z) : 0, k = d ? min(d * 0.4, 2.6) / d : 0;
     return [x + (to ? (to.x - x) * k : 0), z + (to ? (to.z - z) * k : 0)];
   }
@@ -257,8 +257,13 @@ export class SkyView {
       const hides = s.id === 'pine' && [...w.heroes, ...w.foes].some((u) => u.alive && u.at === 'isle' && u.z < s.z && s.z - u.z < 3.4 && abs(u.x - s.x) < 0.8);
       this.sprite(s.id, px, py, { size: s.size ?? 1, flip: s.flip, alpha: hides ? 0.5 : 1, sy: s.id === 'campfire' ? 1 + 0.05 * sin(this.t * 11) : 1 });
     });
-    const r = w.exp.rally;
-    if (r) put(-99, () => { const [px, py] = this.toScreen(r.x, r.z); this._ring(px, py, 0.7 + 0.08 * sin(this.t * 6), '#ffe08a'); });
+    // Little chests to tap: they drop in, hop about to be noticed, and flicker before they go.
+    for (const f of w.exp.finds) put(f.z, () => {
+      const [px, py] = this.toScreen(f.x, f.z), grand = f.kind === 'grand', left = SKY.hunt.finds.life - f.t, size = (grand ? 1.5 : 1.05) * clamp(f.t * 5, 0.2, 1), hop = abs(sin(this.t * 3.4 + f.id)) * 0.16;
+      this._ring(px, py, (grand ? 1.05 : 0.75) + 0.07 * sin(this.t * 6), grand ? '#ffd34d' : '#fff0b8');
+      this.shadow(px, py, grand ? 0.65 : 0.45, 0.25);
+      this.sprite('chest', px, py - hop * this.scale, { size, alpha: left < 3 ? 0.55 + 0.45 * sin(this.t * 14) : 1, rot: 0.05 * sin(this.t * 9 + f.id) });
+    });
   }
 
   _homeIsles(w) {
@@ -1000,7 +1005,12 @@ export class SkyView {
     ev.on('packDown', ({ pack: p, scrap }) => scrap && this.fx.push({ kind: 'text', x: p.x, z: p.z, y: 0.9, text: `+${scrap} scrap`, c: '#dfe6ee', t: 0, life: 1.6 }));
     ev.on('entrance', ({ foe: f }) => ((this.follow = 'party'), burst(f.x, f.z, 0.3, '#e9d9b0', 40, 2.6, 1.1)));
     ev.on('bossDown', ({ foe: f }) => burst(f.x, f.z, 0.8, '#ffe08a', 60, 3, 1.3));
-    ev.on('rally', () => (this.follow = 'party'));
+    ev.on('knock', ({ find: f }) => burst(f.x, f.z, 0.5, '#ffe08a', 10, 1.6, 0.6));
+    ev.on('opened', ({ find: f, got }) => {
+      burst(f.x, f.z, 0.4, '#ffe08a', f.kind === 'grand' ? 50 : 22, 2.2, 1);
+      const words = [['scrap', 'scrap'], ['xp', 'xp each'], ['timber', 'timber'], ['crystal', 'crystal']].filter(([k]) => got[k]).map(([k, n]) => `+${got[k]} ${n}`);
+      words.forEach((text, i) => this.fx.push({ kind: 'text', x: f.x, z: f.z, y: 1.3 + i * 0.45, text, c: '#fff0c0', t: 0, life: 1.7 }));
+    });
     ev.on('puff', ({ x, z }) => burst(x, z, 0.4, '#efe7d6', 12, 1.3, 0.5));
     ev.on('boom', ({ x, z, radius, sheep }) => (this.fx.push({ kind: 'boom', x, z, y: 0, radius, c: sheep ? '#fff6d8' : '#ffb46a', t: 0, life: 0.55 }), burst(x, z, 0.5, sheep ? '#ffffff' : '#d7a8ff', 34, 2.8, 0.9)));
     ev.on('roots', ({ x, z, radius }) => (this.fx.push({ kind: 'heal', x, z, radius, t: 0, life: 0.8 }), burst(x, z, 0.2, '#74ad4e', 22, 1.8, 0.8)));
@@ -1115,13 +1125,13 @@ export class SkyView {
       }
       return best;
     };
+    if (w.exp?.hunt) { const find = near(w.exp.finds, 0.4, max(34, 0.95 * this.scale)); return find && { kind: 'find', find }; } // (there's nothing else to do out there)
     const foe = near(w.foes.filter((f) => f.alive && (!w.exp || w.exp.nodes[f.node].seen)), (f) => (f.def.fly ? f.def.fly * 0.72 : 0) + 0.5 * (f.def.size ?? 1), max(24, 0.7 * this.scale));
     if (foe) return { kind: 'foe', foe };
     const hero = near(w.heroes.filter((h) => h.at === w.scene), 0.6, max(24, 0.6 * this.scale));
     if (hero) return { kind: 'hero', hero };
     if (w.scene === 'isle') {
       const sign = this.signs?.find(([, x, y, r]) => hypot(x - px, y + 4 - py) < r + 8);
-      if (w.exp.hunt) { const [x, z] = this.toGround(px, py); return { kind: 'ground', x, z }; }
       if (w.exp.quiet) {
         const spot = sign ? sign[0] : near(w.exp.spots.filter((s) => !s.done), 0.5, max(26, 0.9 * this.scale))?.i;
         return spot === undefined ? null : { kind: 'spot', spot };

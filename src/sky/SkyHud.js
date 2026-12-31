@@ -6,7 +6,7 @@ import { choiceOf, optionsFor } from '../sim/sky/events.js';
 import { sceneReady, seeScene } from '../sim/sky/friends.js';
 import { GAMES, played } from '../sim/sky/games.js';
 import { captainOf, daysOff, planOf, post, raidersLeft, setTrap, takeTrap, nearTrap } from '../sim/sky/raids.js';
-import { canChoose, knowsTrick, trickWait } from '../sim/sky/stats.js';
+import { canChoose, knowsTrick, levelCap, trickWait } from '../sim/sky/stats.js';
 import { FRIENDS, VISITORS } from '../sim/sky/tales.js';
 import { buyBox, buyCurio, buyFind, canFill, chipIn, collect, collectAll, fillOrder, improve, mind, specialise, swap, tier, tillReady, upgradable } from '../sim/sky/town.js';
 import { onPress } from '../ui/press.js';
@@ -20,7 +20,7 @@ import { hint, placeOf, whereTo } from './guide.js';
 import { holdPage } from './hold.js';
 import { skipEntrance, troubled, waitingFor } from '../sim/sky/hunt.js';
 import { barPage, bookPage, chartPage, chartTap, drawChart, drawShop, nextHero, nextShop, shopPage } from './pages.js';
-import { PERKS, SHEETS, howPic, huntNews, prepDock } from './sheets.js';
+import { PERKS, SHEETS, TRAY, howPic, huntNews, prepDock, xpPart } from './sheets.js';
 
 /**
  * Sky Isles' interface. A thin band at the top (what you have, how well known you are), one row of plates at the bottom, and between them the
@@ -143,7 +143,11 @@ export class SkyHud {
     ev.on('hallRaised', ({ name }) => say(`Your Hall is now a ${name}!`, 'good'));
     ev.on('sailed', () => this.game.view.look('ship'));
     ev.on('arrived', ({ isle }) => { const f = SKY.weather[world.exp.weather]; say(isle.way ? `${isle.def.name}. Nobody to fight: tap what you’d like gathered first` : isle.def.fair ? 'A fair! Nobody’s fighting anybody. Tap a sign to look round' : f.text ? `${f.name}. ${f.text}` : `${isle.def.name}. Tap a sign to choose the way`, 'info'); });
-    ev.on('watching', ({ boss }) => say(boss ? 'Careful: something’s about to wake up' : 'Tap a foe to mark it, or the ground to send them there', boss ? 'danger' : 'info'));
+    ev.on('watching', ({ boss, got }) => say(boss ? 'Careful: something’s about to wake up' : got ? `While you were gone: +${got.gold} gold, ${got.scrap} scrap, ${got.xp} xp each` : 'They’ll see to themselves. Tap any chests that turn up', boss ? 'danger' : got ? 'good' : 'info'));
+    // On the hunt, whatever's won flies down to its place on the tray.
+    ev.on('earned', ({ gold: g, x, z }) => world.exp?.hunt && this._fly(x, z, 'gold', g > 5 ? 4 : 1));
+    ev.on('packDown', ({ pack: p, scrap }) => scrap && this._fly(p.x, p.z, 'scrap'));
+    ev.on('opened', ({ find: f, got }) => { this._fly(f.x, f.z, 'chests'); for (const k of ['scrap', 'timber', 'crystal']) if (got[k]) this._fly(f.x, f.z, k); if (got.keepsake) this._fly(f.x, f.z, 'keepsakes'), say(`In the chest: ${SKY.keepsakes[got.keepsake].name}`, 'good'); });
     ev.on('bossDown', ({ foe, gold: g, scrap, xp, keepsake }) => say(`${foe.def.name}: “${foe.def.falls}” +${g} gold, ${scrap} scrap, ${xp} xp each${keepsake ? `, and a keepsake: ${SKY.keepsakes[keepsake].name}` : ''}`, 'good'));
     ev.on('woke', ({ hero }) => say(`${hero.name} is back on their feet`, 'good'));
     ev.on('scene', ({ scene }) => { this.closeSheet(); this.page = null; if (scene === 'isle' && !world.exp.hunt) this.art.want(world.exp.quiet ? `way-${world.exp.way}` : `land-${world.exp.land}`), this.art.want('far'); });
@@ -395,7 +399,7 @@ export class SkyHud {
 
   /** With no news to tell, it says what to aim for. */
   _goal(w) {
-    if (w.exp?.hunt) return w.exp.resting ? 'Catching their breath' : w.exp.boss ? 'All together now!' : w.fighting ? 'Tap a foe to mark it' : 'Tap the ground to send them there';
+    if (w.exp?.hunt) return w.exp.finds.length ? 'A chest! Tap it before it goes' : w.exp.resting ? 'Catching their breath' : w.exp.boss ? 'All together now!' : w.fighting ? 'They’re in the thick of it' : 'Off to find some more';
     if (w.scene === 'isle') return w.exp.quiet ? (w.exp.won ? 'That’s the lot. Sail home when you’re ready' : 'Tap what you’d like gathered next') : w.exp.won ? 'Won! Sail home when you’re ready' : w.fighting ? 'Tap a foe to mark it. Tap a face to use their trick' : 'Tap a sign to lead the way';
     if (w.phase === 'raid') return `${raidersLeft(w)} still to beat. Tap a foe to mark it`;
     if (w.phase === 'prep') return 'Everyone to their places';
@@ -681,7 +685,8 @@ export class SkyHud {
     }
     const hit = v.pick(w, px, py);
     if (hit?.kind === 'foe') return void w.mark(hit.foe.id);
-    if (hit?.kind === 'ground') return void (this.sheet ? this.closeSheet() : w.huntTo(hit.x, hit.z));
+    if (hit?.kind === 'find') return void w.openFind(hit.find.id);
+    if (w.exp?.hunt) return;
     if (hit?.kind === 'spot') return void w.gather(hit.spot);
     if (hit?.kind === 'board') return void this.toggle('orders');
     if (hit?.kind === 'node') return void (hit.node !== w.exp.goal && w.goTo(hit.node));
@@ -835,6 +840,7 @@ export class SkyHud {
     this._dockAt = now;
     let html, cls = '';
     if (this.page?.kind === 'bar') html = '';
+    else if (w.exp?.hunt) (html = this._camp(w)), (cls = 'fight camp');
     else if (w.scene === 'isle' || w.phase === 'raid') (html = this._party(w)), (cls = 'fight');
     else if (w.phase === 'prep') (html = prepDock(this, w)), (cls = 'prep');
     else {
@@ -848,7 +854,59 @@ export class SkyHud {
         : `<button type="button" class="sl sail ${night ? 'night' : ''} ${this.sheet === 'sail' || this.sheet === 'evening' ? 'on' : ''} ${nudge === 'sail' ? 'nudge' : ''}" data-act="dock" data-id="sail" id="dock-sail"><span class="dish"><img src="${icon(night ? 'moon' : w.raid?.here ? 'arms' : 'sail')}" alt="" draggable="false" />${pipsLeft}</span><b>${night ? 'Evening' : w.raid?.here ? 'To arms' : 'Sail'}</b></button>`;
       html = `<div class="slots" style="--n:${list.length + 1}">${list.map(slot).join('')}${go}</div>`;
     }
-    if (this._html('sk-dock', 'dock', html)) el.className = `sk-dock ${cls}`;
+    if (this._html('sk-dock', 'dock', html)) (el.className = `sk-dock ${cls}`), (this._camped = {});
+    if (w.exp?.hunt) this._tally(w);
+  }
+
+  /** On the hunt there's nothing to order about: what's been won so far, how everybody's coming on, and the way out. (Filled in, and kept up, by `_tally`.) */
+  _camp(w) {
+    const tile = ([key, pic, name]) => `<div class="hx" data-tile="${key}" title="${name}"><img src="${pic}" alt="${name}" draggable="false" /><b>0</b></div>`;
+    const card = (id) => `<div class="hc" data-card="${id}" style="--guild:${COLOUR[id]}"><div class="pf"><span><img src="${portrait(id)}" alt="" draggable="false" /></span><q></q></div><b>${esc(CAST[id].name.replace('Ser ', ''))}</b><span class="sk-bar"><u></u></span><small></small></div>`;
+    return `<div class="hunt-tray" role="group" aria-label="Won on this hunt">${TRAY.map(tile).join('')}</div><div class="hunt-cards">${w.hunt.party.map(card).join('')}</div><div class="tools"><button type="button" class="tl" data-act="leavehunt"><img src="${icon('home')}" alt="" draggable="false" />Leave them to it</button></div>`;
+  }
+
+  /** The numbers on the tray and the cards: whatever's gone up gives a jump. */
+  _tally(w) {
+    const dock = $('sk-dock'), was = (this._camped ??= {}), G = w.hunt.got, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const jump = (el) => still || el.animate([{ scale: 1 }, { scale: 1.32 }, { scale: 1 }], { duration: 320, easing: 'ease-out' });
+    for (const [key] of TRAY) {
+      const n = key === 'keepsakes' ? G.keepsakes.length : Math.floor(G[key]);
+      if (was[key] === n) continue;
+      const el = dock.querySelector(`[data-tile=${key}]`);
+      el.lastElementChild.textContent = n.toLocaleString('en-GB');
+      el.classList.toggle('none', !n);
+      if (was[key] !== undefined) jump(el);
+      was[key] = n;
+    }
+    const cap = levelCap(w);
+    for (const id of w.hunt.party) {
+      const h = w.hero(id), el = dock.querySelector(`[data-card=${id}]`), full = h.level >= cap && h.xp >= (SKY.growth.xp[h.level - 1] ?? 0), won = G.xp[id] ?? 0, xp = won < 100 ? (Math.floor(won * 10) / 10).toFixed(1) : Math.floor(won), hp = (h.alive ? h.hp / h.maxHp : 0).toFixed(2), part = (100 * xpPart(h)).toFixed(1);
+      if (!el) continue;
+      if (was[`${id}hp`] !== hp) el.firstElementChild.style.setProperty('--hp', (was[`${id}hp`] = hp)), el.classList.toggle('down', !h.alive);
+      if (was[`${id}part`] !== part) el.querySelector('.sk-bar u').style.width = `${(was[`${id}part`] = part)}%`;
+      if (was[`${id}lv`] !== h.level) {
+        el.querySelector('q').textContent = h.level;
+        if (was[`${id}lv`] !== undefined) jump(el), el.classList.add('up'), setTimeout(() => el.classList.remove('up'), 2400);
+        was[`${id}lv`] = h.level;
+      }
+      const note = full ? 'At the cap' : `+${xp} xp`;
+      if (was[`${id}xp`] !== note) (el.lastElementChild.textContent = was[`${id}xp`] = note), el.classList.toggle('full', full);
+    }
+  }
+
+  /** Something won, on its way from where it was won to its place on the tray. */
+  _fly(x, z, key, n = 1) {
+    const to = $('sk-dock').querySelector(`[data-tile=${key}] img`);
+    if (!to || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelectorAll('.sk-fly').length > 14) return;
+    const [px, py] = this.game.view.toScreen(x, z, 0.6), box = to.getBoundingClientRect(), tx = box.left + box.width / 2, ty = box.top + box.height / 2;
+    for (let i = 0; i < n; i++) {
+      const el = to.cloneNode();
+      el.className = 'sk-fly';
+      el.alt = '';
+      $('hud').append(el);
+      const side = (i - (n - 1) / 2) * 26, at = (q, r, s) => `translate(${q - 15}px, ${r - 15}px) scale(${s})`;
+      el.animate([{ transform: at(px, py, 0.4) }, { transform: at(px + side, py - 46 - i * 5, 1.15), offset: 0.35 }, { transform: at(tx, ty, 0.7) }], { duration: 720, delay: i * 70, easing: 'ease-in-out', fill: 'both' }).finished.then(() => el.remove(), () => el.remove());
+    }
   }
 
   /** Out on an isle, or in a raid: five big faces where your thumb is, each filling up as their trick comes back. */
@@ -860,8 +918,7 @@ export class SkyHud {
     }).join('');
     const tool = (act, id, pic, name, on = false, n = '') => `<button type="button" class="tl ${on ? 'on' : ''}" data-act="${act}" data-id="${id}">${n ? `<q>${n}</q>` : ''}<img src="${icon(pic)}" alt="" draggable="false" />${name}</button>`;
     const potions = Object.values(w.potions).reduce((n, q) => n + q, 0);
-    const leave = w.exp?.hunt ? tool('leavehunt', '', 'home', 'Leave them to it') : '';
-    return `<div class="faces ${list.length > 5 ? 'many' : ''}">${faces}</div><div class="tools">${isle && w.exp.quiet ? '' : tool('dock', 'targets', 'targets', 'Targets', this.sheet === 'targets')}${w.canCast() || potions ? tool('dock', 'magic', 'magic', 'Magic', this.sheet === 'magic', potions || '') : ''}${isle && w.ship.state === 'landed' ? (w.exp.quiet ? '' : tool('auto', '', 'lead', w.exp.auto ? 'By themselves' : 'You lead', w.exp.auto)) + tool('recall', '', 'home', w.exp.won ? 'Sail home' : 'Go home', w.exp.won) : ''}${leave}</div>`;
+    return `<div class="faces ${list.length > 5 ? 'many' : ''}">${faces}</div><div class="tools">${isle && w.exp.quiet ? '' : tool('dock', 'targets', 'targets', 'Targets', this.sheet === 'targets')}${w.canCast() || potions ? tool('dock', 'magic', 'magic', 'Magic', this.sheet === 'magic', potions || '') : ''}${isle && w.ship.state === 'landed' ? (w.exp.quiet ? '' : tool('auto', '', 'lead', w.exp.auto ? 'By themselves' : 'You lead', w.exp.auto)) + tool('recall', '', 'home', w.exp.won ? 'Sail home' : 'Go home', w.exp.won) : ''}</div>`;
   }
 
   _sheet(w) {

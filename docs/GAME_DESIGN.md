@@ -491,9 +491,11 @@ into something hurts them more. Every third round the steam vents blow and hurt 
 harder every round (20% more each), so it always ends. The rounds are counted from 1 again in each area. There are three battlefields so far: the Airship Dock (40 squares, where every isle begins), the Foundry (54) and the Boiler Hall (83); `SKY.battle.routes` says which come in what order. The isle is won when its lord falls.
 
 **The Long Hunt** (a rough version, from the Training Yard on). Up to five heroes camp in the Wilds, one big isle with nine packs on it, and fight whatever's nearest by themselves. A pack is back 24
-seconds after it's been beaten, once nobody's near. Tap a foe to mark it, or the ground to send them there; tricks, targets and potions work as they do on an isle. When they're worn they stop for breath, and
+seconds after it's been beaten, once nobody's near. Nobody's told what to do: heroes pick their own fights and use their own tricks. When they're worn they stop for breath, and
 whoever falls wakes at the camp 25 seconds later. Ten packs fill the **Trouble** bar, and then Thump wakes up: he makes an entrance, is 10% tougher each time (up to 12 times), and pays 16 gold, 4 scrap and 8
 experience each (10% more each time), now and then with a keepsake. It takes no trip, and anybody can be called home at once.
+While you watch, a tray counts up what the hunt's won (gold, scrap, chests, bosses, keepsakes, timber, crystal) and a card for each hero shows health, level and experience won. The count starts again when a new party's sent out.
+Every 11 to 19 seconds a little **chest** turns up near the party and stays for 12: tap it for a few gold, scrap or experience. About one in eight is a grand one, which takes three taps and can hold timber, crystal or a keepsake. Chests are extra, and never count towards what's paid while you're away.
 Left to themselves they're paid by the clock: 60% of what they managed an hour while they were watched (100 gold, 100 experience each and 60 scrap till they've been seen at it), for up to 8 hours. Trouble
 builds up meanwhile, but whatever wakes waits to be watched. **Scrap** has no use yet. Numbers are in `SKY.hunt`.
 

@@ -1170,6 +1170,12 @@ export const SKY = {
     wake: 25, // seconds till somebody who's fallen gets up again, back at camp
     trouble: 10, // packs seen to before something big wakes up
     boss: { type: 'thump', calm: 1.4, entrance: 3.6, more: 0.1, most: 12, gold: 16, scrap: 4, xp: 8, keepsake: 0.12 }, // `more`: tougher each time it's back (and pays that much more), up to `most` times
+    // Little chests that turn up near the party for whoever's quick enough to tap them: another every so many seconds, gone again after `life`.
+    finds: {
+      every: [11, 19], life: 12, most: 3,
+      small: { taps: 1, holds: [{ gold: 3 }, { gold: 3 }, { gold: 4 }, { scrap: 2 }, { scrap: 1 }, { xp: 2 }, { xp: 3 }] },
+      grand: { taps: 3, chance: 0.12, holds: [{ gold: 18, scrap: 3 }, { gold: 10, crystal: 2 }, { gold: 10, timber: 3 }, { gold: 8, xp: 8 }], keepsake: 0.12 },
+    },
     away: 0.6, hours: 8,
     rate: { gold: 100, xp: 100, scrap: 60, packs: 200 }, // an hour, till they've been seen at it
     measure: 45, // seconds of watching before their own rate counts

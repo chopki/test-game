@@ -484,6 +484,21 @@ test('Sky Isles: the Long Hunt, watched and left alone', async ({ page }) => {
   await page.locator('#sk-body [data-act=watch]').click();
   await expect(page.locator('#sk-top')).toContainText('The Wilds');
   await expect(page.locator('#sk-trouble')).toBeVisible();
+  // Nothing to order about: the tray, a card for each of them, and a chest to tap.
+  await expect(page.locator('#sk-dock [data-card]')).toHaveCount(5);
+  await expect(page.locator('#sk-dock [data-act=trick], #sk-dock [data-id=targets]')).toHaveCount(0);
+  await expect(page.locator('#sk-dock [data-tile=gold] b')).not.toHaveText('0', { timeout: 30_000 });
+  const at = await page.evaluate(() => {
+    const { world: w, view: v } = window.sky, e = w.exp, h = w.party()[0], f = { id: 999, kind: 'small', x: h.x + 0.6, z: h.z + 0.6, t: 0, taps: 1 };
+    e.finds = [f];
+    e.findT = 99;
+    window.sky.speed = 0;
+    return v.toScreen(f.x, f.z, 0.4);
+  });
+  await page.mouse.click(...at);
+  expect(await world(page, () => window.sky.world.hunt.got.chests)).toBe(1);
+  await expect(page.locator('#sk-dock [data-tile=chests] b')).toHaveText('1');
+  await page.evaluate(() => (window.sky.speed = 1));
   // Something big wakes, and says so.
   await page.evaluate(() => (window.sky.world.hunt.trouble = 99));
   await expect(page.locator('#sk-enter')).toContainText('Thump', { timeout: 60_000 });

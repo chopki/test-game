@@ -6,13 +6,17 @@ import { walk } from './move.js';
  * The Long Hunt: a party camped on a big wild isle, fighting whatever's nearest by itself. Packs come back after a while; every one seen to fills
  * the Trouble bar, and when that's full something big wakes. It goes on whether it's watched or not:
  *
- * - `w.hunt` is what's kept: who's out there, how much trouble's been stirred up, what they manage in an hour, and since when they've been left to it.
+ * Nobody's told what to do out there: it's for watching. All a player does is tap the little chests that turn up (`w.exp.finds`).
+ *
+ * - `w.hunt` is what's kept: who's out there, what they've brought in (`got`), how much trouble's been stirred up, what they manage in an hour, and since when they've been left to it.
  * - Watched, it's a place like any expedition (`w.exp`, with `hunt: true` and one islet as big as the lot), and what they win is yours at once.
  * - Left alone, nothing's played out: they're paid by the clock (`waitingFor`), at part of what they'd been managing, for so many hours at most.
  */
 const H = SKY.hunt;
 
-export const newHunt = () => ({ party: [], trouble: 0, bosses: 0, rate: null, since: 0 });
+/** What this hunt's brought in, since they were sent out: `xp` by hero. */
+export const newHaul = () => ({ gold: 0, scrap: 0, timber: 0, crystal: 0, packs: 0, bosses: 0, chests: 0, keepsakes: [], xp: {} });
+export const newHunt = () => ({ party: [], trouble: 0, bosses: 0, rate: null, since: 0, got: newHaul() });
 export const troubled = (w) => w.hunt.trouble >= H.trouble;
 const idle = (w) => w.scene === 'home' && ['day', 'evening'].includes(w.phase) && w.ship.state === 'berth';
 
@@ -24,6 +28,7 @@ export function huntSend(w, ids) {
   const going = ids.map((id) => w.hero(id)).filter((h) => h?.at === 'home').slice(0, H.party - w.hunt.party.length);
   if (!going.length) return false;
   collectHunt(w);
+  if (!w.hunt.party.length) w.hunt.got = newHaul();
   for (const h of going) {
     for (const b of w.buildings) if (b.shop?.keeper === h.id) b.shop.keeper = null;
     if (w.evening) w.evening.shopping = w.evening.shopping.filter((q) => q.hero !== h.id);
@@ -67,7 +72,9 @@ export const waitingFor = (w) => (w.exp?.hunt ? null : huntPay(w, (w.clock() - w
 function pay(w, got) {
   if (!got) return null;
   w.gold += got.gold;
-  w.mats.scrap += got.scrap;
+  w.hunt.got.gold += got.gold;
+  w.hunt.got.packs += got.packs;
+  scrapIn(w, got.scrap);
   got.levels = [];
   for (const id of w.hunt.party) {
     const h = w.hero(id), was = h.level;
@@ -79,6 +86,11 @@ function pay(w, got) {
   got.woken = !quiet && troubled(w);
   got.boss = troubled(w);
   return got;
+}
+
+function scrapIn(w, n) {
+  w.mats.scrap += n;
+  w.hunt.got.scrap += n;
 }
 
 /** Fetch what's waiting. */
@@ -115,14 +127,14 @@ export function layScenery() {
 /** Go and see how they're getting on. */
 export function watchHunt(w) {
   if (!idle(w) || !w.hunt.party.length) return false;
-  collectHunt(w);
+  const waiting = collectHunt(w);
   w.scene = 'isle';
   Object.assign(w, { marks: [], foes: [], shots: [], helpers: [], visitors: [], chat: null, protectId: null });
   w.exp = {
     hunt: true, isle: { id: 'hunt', def: { id: 'hunt', name: 'The Wilds', tough: H.tough } }, land: 'goblin', weather: 'clear', landing: 0,
     nodes: [{ i: 0, x: 0, z: 0, r: H.r, kind: 'camp', art: 0, seen: true, reached: true, done: true }], edges: [], goal: 0, back: 0, pace: 1.8, t: 0,
     packs: H.packs.map((p, i) => ({ i, x: p.at[0], z: p.at[1], foes: p.foes, down: false, t: 0 })), scenery: layScenery(),
-    quarry: null, rally: null, resting: false, calm: 0, boss: null, entrance: null, seen: { t: 0, gold: 0, xp: 0, scrap: 0, packs: 0 },
+    quarry: null, resting: false, finds: [], findT: 7, findId: 0, calm: 0, boss: null, entrance: null, seen: { t: 0, gold: 0, xp: 0, scrap: 0, packs: 0 },
     tally: { gold: 0, slain: 0, found: [], by: {}, xp: 0, timber: 0, crystal: 0, chests: 0, fallen: 0 },
   };
   for (const p of w.exp.packs) fill(w, p);
@@ -132,7 +144,7 @@ export function watchHunt(w) {
   });
   w.changed();
   w.events.emit('scene', { scene: 'isle' });
-  w.events.emit('watching', { boss: troubled(w) });
+  w.events.emit('watching', { boss: troubled(w), got: waiting });
   return true;
 }
 
@@ -164,19 +176,7 @@ const alive = (w, p) => w.foes.filter((f) => f.alive && f.pack === p.i);
 const middle = (list) => [list.reduce((t, u) => t + u.x, 0) / list.length, list.reduce((t, u) => t + u.z, 0) / list.length];
 
 /** Who heroes may go for: whoever's up and about, and the pack they've come for once they're near enough. */
-export const fairGame = (w, f) => f.awake || w.marks.includes(f.id) || (w.exp.quarry !== null && f.pack === w.exp.quarry && w.exp.near);
-
-/** Over there, please: they'll go, unless they've a fight on their hands, and take on whoever's nearest to it. */
-export function huntTo(w, x, z) {
-  const e = w.exp;
-  if (!e?.hunt || e.entrance) return false;
-  const d = Math.hypot(x, z), k = Math.min(1, (H.r * 0.84) / (d || 1));
-  e.rally = { x: x * k, z: z * k, t: 0 };
-  e.resting = false;
-  e.quarry = null;
-  w.events.emit('rally', e.rally);
-  return true;
-}
+export const fairGame = (w, f) => f.awake || (w.exp.quarry !== null && f.pack === w.exp.quarry && w.exp.near);
 
 export function updateHunt(w, dt) {
   const e = w.exp, party = w.party(), out = w.hunt.party.map((id) => w.hero(id));
@@ -194,6 +194,7 @@ export function updateHunt(w, dt) {
   }
   if (!party.length) return;
   measure(w, false, dt);
+  turnUp(w, dt, party);
   e.pace = Math.min(...party.map((h) => h.def.speed)) * 1.35;
   const fighting = w.foes.some((f) => f.alive && f.awake), [mx, mz] = middle(party);
   e.calm = fighting ? 0 : e.calm + dt;
@@ -208,17 +209,10 @@ export function updateHunt(w, dt) {
   if (e.resting || fit < H.rest[0]) {
     e.resting = fit < H.rest[1];
     for (const h of party) w.mend(h, h.maxHp * H.breath * dt, true);
-    if (e.resting && !e.rally) return;
+    if (e.resting) return;
   }
   if (troubled(w) && !e.boss && e.calm > H.boss.calm) return stir(w, mx, mz);
-  if (e.rally) {
-    e.rally.t += dt;
-    if (Math.hypot(mx - e.rally.x, mz - e.rally.z) > 1.4 && e.rally.t < 14) return;
-    e.rally = null;
-  }
-  // Whoever's nearest; a marked pack before any.
-  const marked = w.marks.map((id) => w.foe(id)?.pack).find((i) => i !== undefined && i >= 0);
-  if (marked !== undefined) e.quarry = marked;
+  // Whoever's nearest.
   const q = e.packs[e.quarry];
   if (!q || q.down) e.quarry = e.packs.filter((p) => !p.down).sort((a, b) => Math.hypot(a.x - mx, a.z - mz) - Math.hypot(b.x - mx, b.z - mz))[0]?.i ?? null;
   const to = e.packs[e.quarry];
@@ -227,7 +221,7 @@ export function updateHunt(w, dt) {
 
 /** Between fights: together, to wherever they're bound. */
 export function prowl(w, h, dt) {
-  const e = w.exp, party = w.party(), i = party.indexOf(h), a = (i / Math.max(1, party.length)) * Math.PI * 2 + 0.7, to = e.resting && !e.rally ? null : e.rally ?? e.packs[e.quarry];
+  const e = w.exp, party = w.party(), i = party.indexOf(h), a = (i / Math.max(1, party.length)) * Math.PI * 2 + 0.7, to = e.resting ? null : e.packs[e.quarry];
   h.goal = 'march';
   if (!to) return void (h.moving = false);
   if (walk(h, to.x + Math.cos(a) * 0.95, to.z + Math.sin(a) * 0.8, e.pace, dt, 0.2)) h.moving = false;
@@ -239,7 +233,8 @@ function seenTo(w, p) {
   Object.assign(p, { down: true, t: 0 });
   if (e.quarry === p.i) e.quarry = null;
   const scrap = w.rng.next() < H.scrap ? 1 : 0;
-  w.mats.scrap += scrap;
+  scrapIn(w, scrap);
+  w.hunt.got.packs++;
   e.seen.packs++;
   e.seen.scrap += H.scrap; // (what it comes to on the whole)
   if (!e.boss) w.hunt.trouble = Math.min(H.trouble, w.hunt.trouble + 1);
@@ -254,8 +249,7 @@ function stir(w, mx, mz) {
   const f = w.spawn(B.type, 'isle', x, z, 1 + B.more * Math.min(B.most, w.hunt.bosses));
   Object.assign(f, { node: 0, pack: -1, face: x > mx ? -1 : 1 });
   e.boss = f;
-  e.quarry = e.rally = null;
-  w.marks = [];
+  e.quarry = null;
   e.entrance = { t: 0, foe: f };
   for (const h of w.party()) (h.moving = false), (h.face = x > h.x ? 1 : -1);
   w.events.emit('entrance', { foe: f, times: w.hunt.bosses });
@@ -285,13 +279,59 @@ export function huntSlain(w, f, there) {
   w.hunt.bosses++;
   w.hunt.trouble = 0;
   w.earn(got.gold, f);
-  w.mats.scrap += got.scrap;
+  scrapIn(w, got.scrap);
+  w.hunt.got.bosses++;
   // (Whoever it called over has seen enough.)
   for (const q of w.foes) if (q.alive && q.pack === -1) Object.assign(q, { alive: false, gone: 0 });
   for (const id of w.hunt.party) w.learn(w.hero(id), got.xp);
   for (const h of there) h.cheer = 2.4;
-  if (w.rng.next() < B.keepsake) got.keepsake = w.findKeepsake();
+  if (w.rng.next() < B.keepsake) keep(w, got);
   w.events.emit('bossDown', { foe: f, times: w.hunt.bosses, ...got });
+}
+
+function keep(w, got) {
+  got.keepsake = w.findKeepsake();
+  if (got.keepsake) w.hunt.got.keepsakes.push(got.keepsake);
+}
+
+/** Little chests turn up near the party, and don't stay long. */
+function turnUp(w, dt, party) {
+  const e = w.exp, F = H.finds;
+  for (const f of e.finds) f.t += dt;
+  e.finds = e.finds.filter((f) => f.t < F.life);
+  e.findT -= dt;
+  if (e.findT > 0 || e.finds.length >= F.most) return;
+  const [mx, mz] = middle(party);
+  for (let n = 0; n < 12; n++) {
+    const a = w.rng.range(0, Math.PI * 2), r = w.rng.range(2.2, 4), x = mx + Math.cos(a) * r, z = mz + Math.sin(a) * r;
+    if (Math.hypot(x, z) > H.r * 0.84 || [...e.scenery, ...e.finds].some((s) => Math.hypot(s.x - x, s.z - z) < 1.1)) continue;
+    const grand = w.rng.next() < F.grand.chance, kind = grand ? 'grand' : 'small', f = { id: ++e.findId, kind, x, z, t: 0, taps: F[kind].taps };
+    e.finds.push(f);
+    e.findT = w.rng.range(...F.every);
+    return void w.events.emit('turnedUp', { find: f });
+  }
+}
+
+/** Tap a chest: open, or, if it's a grand one, nearly. What's in it is on top of what they earn, and doesn't count towards what they're paid while they're alone. */
+export function openFind(w, id) {
+  const e = w.exp, f = e?.hunt && e.finds.find((q) => q.id === id);
+  if (!f) return false;
+  f.taps--;
+  f.t = Math.max(0, f.t - 2); // (it won't vanish from under your finger)
+  if (f.taps > 0) {
+    w.events.emit('knock', { find: f });
+    return true;
+  }
+  e.finds = e.finds.filter((q) => q !== f);
+  const F = H.finds[f.kind], got = { ...w.rng.pick(F.holds) }, G = w.hunt.got;
+  if (got.gold) w.earn(got.gold, f);
+  if (got.scrap) scrapIn(w, got.scrap);
+  for (const m of ['timber', 'crystal']) if (got[m]) (w.mats[m] += got[m]), (G[m] += got[m]);
+  if (got.xp) for (const q of w.hunt.party) w.learn(w.hero(q), got.xp);
+  if (F.keepsake && w.rng.next() < F.keepsake) keep(w, got);
+  G.chests++;
+  w.events.emit('opened', { find: f, got });
+  return true;
 }
 
 /** How they're doing an hour, going by what's been seen (bosses aside): what they're paid by when they're left to it. */
