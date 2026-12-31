@@ -30,7 +30,7 @@ export function updateFoe(w, f, dt) {
   if (c && f.called < c.at.length && f.hp < f.maxHp * c.at[f.called]) {
     f.called++;
     f.speech = { text: c.say, t: 2.4 };
-    for (let i = 0; i < c.count; i++) Object.assign(w.spawn(c.type, f.at, f.x + (i - (c.count - 1) / 2) * 1.3, f.z - 1, w.exp?.isle.def.tough ?? 1), { node: f.node, awake: true });
+    for (let i = 0; i < c.count; i++) Object.assign(w.spawn(c.type, f.at, f.x + (i - (c.count - 1) / 2) * 1.3, f.z - 1, w.exp?.isle.def.tough ?? 1), { node: f.node, awake: true, pack: f.pack });
     w.events.emit('called', { foe: f });
   }
   if (def.heals) {
@@ -80,6 +80,7 @@ function choose(w, f) {
   const consider = (u, cost) => cost < top && ((top = cost), (best = u));
   for (const h of w.heroes) {
     if (!h.alive || !together(h, f) || h.crossing !== null) continue;
+    if (w.exp?.hunt && !f.def.captain && Math.hypot(h.x - f.home[0], h.z - f.home[1]) > SKY.hunt.leash) continue; // (that's far enough from home)
     const d = apart(f, h);
     // At home they're after the town: only heroes close by turn their heads (beasts hardly at all, unless hit).
     if (f.at === 'home' && d > (f.def.kind === 'beast' ? 1.6 : 2.8) && f.lastHitBy !== h) continue;

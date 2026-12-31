@@ -449,6 +449,12 @@ The Boiler Hall was made in Higgsfield with the other two as references.
 To add a battlefield: a painting there, its name in `fields()`, and its plates in `BOARDS` (`land`/`heroes` to start on, `foes`, `things`, `vents`, `core`, and `door`/`out` where bridges meet it).
 Raids at home are still fought as they were.
 
+**The Long Hunt.** `src/sim/sky/hunt.js`, numbers in `SKY.hunt`. `w.hunt` is what's kept: the party (heroes with `at: 'hunt'`), trouble, bosses beaten, their rate an hour, and since when they've been left alone.
+Watched (`watchHunt` / `leaveHunt`), it's an expedition with `exp.hunt` and one islet as big as the lot, so the real-time fighting in `minds.js`, `foes.js` and `abilities.js` does the rest; foes have a `pack`, only
+that pack wakes, and `fairGame` says who may be gone for. Nobody sails there: the ship stays at her berth. `updateHunt` sees to packs, resting, where they're bound and the boss; while `exp.entrance` is set the world
+stands still. Left alone nothing's simulated: `waitingFor` pays by the clock, from the rate `measure` saw. The ground is `src/assets/ui/sky/wilds.webp`, quilted from painted grass and rock by
+`python3 scripts/sky-art/painted/wilds.py`; what stands on it comes from `layScenery`. To look at it: the cog > Try the Long Hunt, and Testing > Skip eight hours.
+
 **The hold.** Out on an isle, `earn` and `haul` fill `w.hold` (`src/sim/sky/hold.js`), and `unload` brings it ashore as the ship docks; `w.lastHaul` is kept to look back at. The page is `src/sky/hold.js`, over a picture put together by `scripts/sky-art/painted/hold.py`.
 
 **Getting about town.** `src/sim/sky/paths.js` keeps a map of small squares: the home isle, moored isles, bridges (`SKY.home.bridges` says where each lands) and jetty, less buildings (`feet.js`), trees, landmarks and

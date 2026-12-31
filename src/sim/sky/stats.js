@@ -62,6 +62,9 @@ export function gives(w, h) {
 /** Work it out afresh: something about them, or the party, has changed. */
 export const forget = (w) => { w._shared = null; for (const h of w.heroes) h._gives = null; };
 
+/** How far a hero can go for now: every lord whose isle's been won raises it (SKY.growth.cap). */
+export const levelCap = (w) => Math.min(SKY.growth.xp.length + 1, SKY.growth.cap.base + SKY.growth.cap.seal * w.isles.filter((i) => i.state === 'home').length);
+
 const growth = (h) => 1 + (h.level - 1) * SKY.growth.each;
 
 export const maxHp = (w, h) => Math.round(h.def.hp * growth(h) * (1 + (gives(w, h).hp ?? 0)));

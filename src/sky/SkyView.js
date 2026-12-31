@@ -19,6 +19,8 @@ const SIGNS = { camp: 'blade', chest: 'chest', hero: 'lead', shrine: 'heart', lo
 const HIGH = { clock: 4.3, bakery: 3.4, mill: 3.4, potter: 2.8, herbalist: 2.6, hall: 4.1, inn: 2.7, forge: 2.4, market: 1.4, wizards: 3.9, watch: 2.9, bandstand: 2.5, nursery: 1.7, library: 2.7 };
 /** Where people stand on our ship, along and up from where she's held (scripts/sky-art/painted/folk.py): the wheel, then the deck. */
 const HELM = [0.97, 0.26], DECK = [[-0.1, -0.02], [0.42, 0.0], [-0.62, -0.02], [0.16, 0.2], [-0.36, 0.2], [-1.1, 0.02], [0.6, 0.22]];
+/** The Wilds, where heroes hunt: how the painting's laid down (scripts/sky-art/painted/wilds.py). */
+const WILDS = { ppu: 50, x: 1085, y: 551.4 };
 const picture = (url) => Object.assign(new Image(), { src: url });
 
 /**
@@ -44,6 +46,7 @@ export class SkyView {
     this.aim = null; // a spell being cast
     this.selected = null;
     this.wood = picture(paint('wood'));
+    this.wilds = null; // (fetched the first time somebody goes hunting)
     this.skies = { day: picture(paint('sky-day')), night: picture(paint('sky-night')) };
     this.puffs = ['cloud-1', 'cloud-2', 'cloud-1-night', 'cloud-2-night'].map((id) => picture(paint(id)));
     this.icons = { ...Object.fromEntries(['coin', 'warn', 'die', 'pin', 'pin-lord', 'mark'].map((id) => [`so-${id}`, picture(icon(id))])), flee: picture(icon('boot')), protect: picture(icon('heroes')), ...Object.fromEntries(Object.entries(SIGNS).map(([k, id]) => [k, picture(icon(id))])) };
@@ -69,11 +72,11 @@ export class SkyView {
 
   /** CSS pixels a unit at zoom 1: the home isle just fits the screen's width, or the free height on a wide one. */
   get base() {
-    return min(this.w / (this.scene === 'isle' ? 13.3 : 16.6), (this.h - this.inset.top - this.inset.bottom) / 12);
+    return min(this.w / (this.hunting ? 11.4 : this.scene === 'isle' ? 13.3 : 16.6), (this.h - this.inset.top - this.inset.bottom) / 12);
   }
 
   get scale() {
-    return this.base * this.zoom;
+    return this.base * this.zoom * (this.hunting ? 1 + 0.35 * (this.lean ?? 0) * (2 - (this.lean ?? 0)) : 1);
   }
 
   get midY() {
@@ -92,9 +95,9 @@ export class SkyView {
 
   pan(dx, dy) {
     this.follow = null;
-    const isle = this.scene === 'isle';
+    const isle = this.scene === 'isle' && !this.hunting;
     this.cx = clamp(this.cx - dx / this.scale, -24, 24);
-    this.cz = clamp(this.cz - dy / (ST * this.scale), isle ? -70 : -23, 18);
+    this.cz = clamp(this.cz - dy / (ST * this.scale), isle ? -70 : -23, this.hunting ? 24 : 18);
   }
 
   zoomAt(k, px, py) {
@@ -164,7 +167,11 @@ export class SkyView {
     this.night += clamp(dusk - this.night, -dt * 0.5, dt * 0.5);
     if (this.scene !== w.scene) {
       this.scene = w.scene;
-      this.follow = 'ship';
+      this.hunting = Boolean(w.exp?.hunt);
+      if (this.hunting) this.wilds ??= picture(paint('wilds'));
+      // (Nobody sails to the hunt: the clouds part, and there you are.)
+      if (w.ship.state === 'berth') this.wipe = 1;
+      this.follow = w.ship.state === 'berth' ? 'party' : 'ship';
       this.snap = true;
       this.fx = [];
       this.zoom = 1;
@@ -177,6 +184,8 @@ export class SkyView {
       this.cz = mix(this.cz, to[1], k);
       if (Array.isArray(this.follow) && hypot(this.cx - to[0], this.cz - to[1]) < 0.05) this.follow = null;
     }
+    // (Closer, for an entrance.)
+    if (this.hunting) this.lean = clamp((this.lean ?? 0) + (w.exp?.entrance ? dt : -dt) * 1.6, 0, 1);
     // Clouds close over the change from one place to another, and part again.
     const st = w.ship.state;
     const shut = ['leaving', 'departing'].includes(st) && w.ship.t > SKY.ship.leave - SKY.ship.wipe;
@@ -198,7 +207,8 @@ export class SkyView {
     for (const b of w.helpers) put(b.z, () => this._bear(b));
     for (const f of w.foes) if (w.scene === 'home' || w.exp.nodes[f.node]?.seen) put(this._order(w, f), () => this._foe(w, f));
     for (const r of w.rafts) put(r.z, () => this._raft(r));
-    put(w.ship.z + 0.4, () => this._ship(w));
+    if (this.hunting) this._scenery(w, put);
+    else put(w.ship.z + 0.4, () => this._ship(w));
     for (const s of w.shots) put(s.z, () => this._shot(s));
     things.sort((a, b) => a.z - b.z);
     for (const t of things) t.draw();
@@ -219,12 +229,36 @@ export class SkyView {
     if (Array.isArray(this.follow)) return this.follow;
     if (this.follow === 'ship' && ['boarding', 'leaving', 'arriving', 'departing', 'homeward', 'unloading'].includes(w.ship.state)) return [w.ship.x * 0.8, w.ship.z - 4.5];
     if (w.scene === 'home') return [0, 1.8];
+    if (w.exp.hunt) return this._stalk(w);
     // Out on an isle: the party, leaning towards where it's bound.
     const p = w.party(), n = w.exp.nodes[w.exp.goal];
     if (w.exp.quiet) return [p.length ? p.reduce((t, h) => t + h.x, 0) / p.length * 0.45 - 0.4 : -0.9, 1.6];
     if (!p.length) return [n.x, n.z + 1];
     const x = p.reduce((t, h) => t + h.x, 0) / p.length, z = p.reduce((t, h) => t + h.z, 0) / p.length;
     return [mix(x, n.x, 0.35), mix(z, n.z, 0.35)];
+  }
+
+  /** On the hunt: with the party, looking a little ahead; or at whatever's just woken up. */
+  _stalk(w) {
+    const e = w.exp, p = w.party();
+    if (e.entrance) return [e.entrance.foe.x, e.entrance.foe.z - 1];
+    if (!p.length) return [0, 0];
+    const x = p.reduce((t, h) => t + h.x, 0) / p.length, z = p.reduce((t, h) => t + h.z, 0) / p.length, to = e.boss ?? e.rally ?? (e.resting ? null : e.packs[e.quarry]);
+    const d = to ? hypot(to.x - x, to.z - z) : 0, k = d ? min(d * 0.4, 2.6) / d : 0;
+    return [x + (to ? (to.x - x) * k : 0), z + (to ? (to.z - z) * k : 0)];
+  }
+
+  /** Trees, rocks and flowers about the Wilds, the camp, and where they've been sent. */
+  _scenery(w, put) {
+    for (const s of w.exp.scenery) put(s.z, () => {
+      const [px, py] = this.toScreen(s.x, s.z);
+      if (s.solid) this.shadow(px, py, 0.3 + s.solid * 0.5, 0.2);
+      // (One that somebody's behind lets them show through.)
+      const hides = s.id === 'pine' && [...w.heroes, ...w.foes].some((u) => u.alive && u.at === 'isle' && u.z < s.z && s.z - u.z < 3.4 && abs(u.x - s.x) < 0.8);
+      this.sprite(s.id, px, py, { size: s.size ?? 1, flip: s.flip, alpha: hides ? 0.5 : 1, sy: s.id === 'campfire' ? 1 + 0.05 * sin(this.t * 11) : 1 });
+    });
+    const r = w.exp.rally;
+    if (r) put(-99, () => { const [px, py] = this.toScreen(r.x, r.z); this._ring(px, py, 0.7 + 0.08 * sin(this.t * 6), '#ffe08a'); });
   }
 
   _homeIsles(w) {
@@ -352,6 +386,11 @@ export class SkyView {
 
   _islets(w) {
     const e = w.exp;
+    if (e.hunt) {
+      const { g, wilds } = this, [px, py] = this.toScreen(0, 0), k = this.scale / WILDS.ppu;
+      if (wilds.complete && wilds.naturalWidth) g.drawImage(wilds, px - WILDS.x * k, py - WILDS.y * k, wilds.naturalWidth * k, wilds.naturalHeight * k);
+      return;
+    }
     if (e.quiet) { const [px, py] = this.toScreen(0, 0, this.bob(0)); return void this.sprite(`way-${e.way}`, px, py); }
     for (const n of e.nodes.filter((q) => q.seen).sort((a, b) => a.z - b.z)) {
       const [px, py] = this.toScreen(n.x, n.z);
@@ -494,7 +533,7 @@ export class SkyView {
     const e = w.exp, { g } = this;
     this.signs = [];
     if (e.quiet) return this._quietSigns(w);
-    if (w.ship.state !== 'landed' || e.won || e.asking !== undefined) return;
+    if (w.ship.state !== 'landed' || e.won || e.asking !== undefined || e.hunt) return;
     for (const n of choices(e)) {
       if (n.i === e.goal) continue;
       // (One that's out of sight waits at the edge of the screen.)
@@ -716,7 +755,7 @@ export class SkyView {
     this.shadow(px, ground, 0.27 * size + (f.def.kind === 'building' ? 0.45 : 0), fly ? 0.16 : 0.26);
     const { dx, py, rot } = this._gait(f, ground - fly * CT * this.scale);
     if (f.sheep > 0) return void this.sprite('sheep', px, ground - abs(sin(this.t * 6 + f.id)) * 0.12 * this.scale, { flip: sin(this.t * 1.3 + f.id) > 0 });
-    const o = { flip: f.face < 0, rot: rot + dying * 1.3 * -f.face, alpha: 1 - dying, tint: f.hurt < 0.12 ? 0.5 : 0 };
+    const o = { flip: f.face < 0, rot: rot + dying * 1.3 * -f.face, size: f.def.grow ?? 1, alpha: (1 - dying) * (f.def.grow && w.heroes.some((h) => h.alive && h.at === f.at && h.z < f.z && f.z - h.z < 2.4 && abs(h.x - f.x) < 1) ? 0.62 : 1), tint: f.hurt < 0.12 ? 0.5 : 0 };
     if (['hut', 'tower', 'dragon'].includes(f.type)) this.sprite(f.type, px + dx, py, { ...o, flip: f.type === 'dragon' && o.flip, rot: f.type !== 'dragon' ? 0 : rot * 0.3, sy: f.type === 'dragon' ? 1 + 0.02 * sin(this.t * 2) : 1 });
     else if (f.type === 'corsair') this.sprite(`vexa-${f.away ? 'back' : 'front'}-${f.swing < 0.13 ? 'hit1' : f.swing < 0.42 ? 'hit2' : f.moving ? (floor(this.t * 5) % 2 ? 'walk1' : 'walk2') : 'idle'}`, px + dx, py, { ...o, rot: dying * 1.3 * -f.face });
     else this.sprite(`${f.def.looks ?? f.type}-${f.away ? 'back' : 'front'}`, px + dx, py, { ...o, sy: fly ? 1 + 0.08 * sin(this.t * 16 + f.id) : 1 });
@@ -958,6 +997,10 @@ export class SkyView {
     ev.on('earned', ({ gold, x, z }) => this.fx.push({ kind: 'text', x, z, y: 1.4, text: `+${gold}`, c: '#ffe08a', t: 0, life: 1.4 }));
     ev.on('levelled', ({ hero }) => ['home', 'isle'].includes(hero.at) && this.fx.push({ kind: 'text', x: hero.x, z: hero.z, y: 1.7, text: `Level ${hero.level}!`, c: '#d8ffb8', t: 0, life: 1.8 }));
     ev.on('mended', ({ who, hp }) => this.fx.push({ kind: 'text', x: who.x, z: who.z, y: 1.3, text: hp ? `+${hp}` : '+', c: '#8dff7a', t: 0, life: 0.9, small: true }));
+    ev.on('packDown', ({ pack: p, scrap }) => scrap && this.fx.push({ kind: 'text', x: p.x, z: p.z, y: 0.9, text: `+${scrap} scrap`, c: '#dfe6ee', t: 0, life: 1.6 }));
+    ev.on('entrance', ({ foe: f }) => ((this.follow = 'party'), burst(f.x, f.z, 0.3, '#e9d9b0', 40, 2.6, 1.1)));
+    ev.on('bossDown', ({ foe: f }) => burst(f.x, f.z, 0.8, '#ffe08a', 60, 3, 1.3));
+    ev.on('rally', () => (this.follow = 'party'));
     ev.on('puff', ({ x, z }) => burst(x, z, 0.4, '#efe7d6', 12, 1.3, 0.5));
     ev.on('boom', ({ x, z, radius, sheep }) => (this.fx.push({ kind: 'boom', x, z, y: 0, radius, c: sheep ? '#fff6d8' : '#ffb46a', t: 0, life: 0.55 }), burst(x, z, 0.5, sheep ? '#ffffff' : '#d7a8ff', 34, 2.8, 0.9)));
     ev.on('roots', ({ x, z, radius }) => (this.fx.push({ kind: 'heal', x, z, radius, t: 0, life: 0.8 }), burst(x, z, 0.2, '#74ad4e', 22, 1.8, 0.8)));
@@ -1078,6 +1121,7 @@ export class SkyView {
     if (hero) return { kind: 'hero', hero };
     if (w.scene === 'isle') {
       const sign = this.signs?.find(([, x, y, r]) => hypot(x - px, y + 4 - py) < r + 8);
+      if (w.exp.hunt) { const [x, z] = this.toGround(px, py); return { kind: 'ground', x, z }; }
       if (w.exp.quiet) {
         const spot = sign ? sign[0] : near(w.exp.spots.filter((s) => !s.done), 0.5, max(26, 0.9 * this.scale))?.i;
         return spot === undefined ? null : { kind: 'spot', spot };

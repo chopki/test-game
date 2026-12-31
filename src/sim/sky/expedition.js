@@ -4,6 +4,7 @@ import { pickChoice } from './events.js';
 import { walk } from './move.js';
 import { gives } from './stats.js';
 import { landOnWayside, updateWayside } from './wayside.js';
+import { updateHunt } from './hunt.js';
 
 /**
  * An expedition: an isle as a place of its own. Islets joined by bridges: the landing, camps along the way, finds off to the sides, and the
@@ -159,6 +160,7 @@ export function updateExpedition(w, dt) {
   const e = w.exp;
   e.t += dt;
   if (e.quiet) return updateWayside(w, dt);
+  if (e.hunt) return updateHunt(w, dt);
   const party = w.party();
   if (e.asking !== undefined) return; // (they've stopped to think)
   if (party.length) e.pace = Math.min(...party.map((h) => h.def.speed)) * 1.3 * (e.weather === 'snow' ? 0.82 : 1);

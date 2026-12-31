@@ -490,6 +490,15 @@ some take spark, which the whole party shares: 4 to start, 1 a turn, 1 for each 
 into something hurts them more. Every third round the steam vents blow and hurt whoever stands on them. The list down the side shows who's next, and what each foe means to do. From round 8 everybody hits
 harder every round (20% more each), so it always ends. The rounds are counted from 1 again in each area. There are three battlefields so far: the Airship Dock (40 squares, where every isle begins), the Foundry (54) and the Boiler Hall (83); `SKY.battle.routes` says which come in what order. The isle is won when its lord falls.
 
+**The Long Hunt** (a rough version, from the Training Yard on). Up to five heroes camp in the Wilds, one big isle with nine packs on it, and fight whatever's nearest by themselves. A pack is back 24
+seconds after it's been beaten, once nobody's near. Tap a foe to mark it, or the ground to send them there; tricks, targets and potions work as they do on an isle. When they're worn they stop for breath, and
+whoever falls wakes at the camp 25 seconds later. Ten packs fill the **Trouble** bar, and then Thump wakes up: he makes an entrance, is 10% tougher each time (up to 12 times), and pays 16 gold, 4 scrap and 8
+experience each (10% more each time), now and then with a keepsake. It takes no trip, and anybody can be called home at once.
+Left to themselves they're paid by the clock: 60% of what they managed an hour while they were watched (100 gold, 100 experience each and 60 scrap till they've been seen at it), for up to 8 hours. Trouble
+builds up meanwhile, but whatever wakes waits to be watched. **Scrap** has no use yet. Numbers are in `SKY.hunt`.
+
+**The level cap.** Heroes stop at level 6 until a lord's been beaten; each of the seven isles won raises that by 2, up to 20. At the cap a hero keeps one level's worth of experience for later.
+
 **The hold.** What's won on an isle goes into the ship's hold, and is unloaded when she's home (win or lose). The chest at the side of the screen looks inside: this trip's loot, or the last one's, and
 everything put by (keepsakes, books, eggs, potions, trophies), with what each is for.
 
@@ -511,7 +520,7 @@ word, and "Good night" brings the rents in. Nothing runs on a clock, and nothing
 | Ser Caspian of Dawnmere | Knight | Goes for the biggest | Have At Thee | with a Citadel |
 | Captain Vexa | Corsair | | Broadside | beat her three times |
 
-- **Skills:** a point a level (to 10) and one for each book, spent on three paths of three; the last on a path changes their trick. Nobody can learn it all. Levels go to 15.
+- **Skills:** a point a level (to 10) and one for each book, spent on three paths of three; the last on a path changes their trick. Nobody can learn it all. Levels go to 20, as far as the level cap allows.
 - **Friendships:** eleven pairs. Travelling and sitting up together brings them closer; three scenes each, a bonus side by side, and at the last a trick for two.
 - **Treasures:** each hero is looking for something of their own, found by doing what they do best. **Keepsakes:** small wonders from chests, errands and the Curio Shop.
 - **Gear:** two pieces, three grades (fine work shows). Heroes have wages, a share of every trip, and buy their own at the Smithy; you can chip in.

@@ -45,6 +45,7 @@
   or cosyKit/cosyModels) run `npm run sky-art` (~1 min) and commit. The bake only makes what hasn't been painted yet (the ships, clouds, sheep, bear, war hut…).
   Its interface follows the four painted screens in `docs/reference/sky-ui/` and is dressed by `src/skin.css` (after `src/sky.css`): `body.airy` is the pale floating look over your own town, everything else is framed in wood and leather.
   Turn-based battles (a trial, `SKY.battle.on`): rules in `src/sim/sky/battle.js` and `boards.js`, screen in `src/sky/battle.js`, steampunk pictures from `docs/reference/steampunk/` by `python3 scripts/sky-art/painted/steampunk.py`.
+  The Long Hunt (idle hunting, a rough version): rules in `src/sim/sky/hunt.js`, numbers in `SKY.hunt`; try it from the cog.
   Its pictures are in `src/assets/ui/sky/`: `python3 scripts/sky-art/painted/cut.py [name…]` cuts icons and isles out of those screens, `paint.py` paints wood, leather, paper, skies and the chart, `heroes.py` packs the ten
   painted heroes from `docs/reference/sky-heroes/` (then `node scripts/sky-art/traced/heroes.mjs`), and the `.svg` frames are drawn by hand.
   Buildings and foes painted elsewhere (`docs/reference/sky-renders/building-<id>.webp`, `foe-<id>.webp`; `building-<id>-2.webp` takes over from level 2) replace the baked models: `python3 scripts/sky-art/painted/renders.py [new pictures…]` files and cuts them out (sizes in its tables; a picture on a stand needs a ground line in `feet.py`), then `npm run sky-art`.

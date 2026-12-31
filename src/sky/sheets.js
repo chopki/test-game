@@ -13,6 +13,8 @@ import { BOX, SHOPS, backRoom, canFill, findOf, inTills, merchantFriend, minding
 import { paint, portrait } from './art.js';
 import { COIN, bar, btn, cost, dish, esc, face, glyph, gold, head, img, isleArt, mark, pictureOf, pips, prize, purse, row, sign, skulls, span, steps, tabs, thumb } from './bits.js';
 import { icon } from './art.js';
+import { huntRate, troubled, waitingFor } from '../sim/sky/hunt.js';
+import { levelCap } from '../sim/sky/stats.js';
 
 /**
  * What's on each sheet (they slide up over the bottom of the screen): each takes the interface and the world and gives HTML. Buttons say what
@@ -20,6 +22,7 @@ import { icon } from './art.js';
  */
 const GOALS = { idle: 'Taking the air', rest: 'Resting', board: 'Going to the ship', aboard: 'Aboard the ship', mind: 'Minding the shop', shop: 'Shopping', fire: 'By the fire', post: 'At their post', fight: 'Fighting', flee: 'Falling back', fallen: 'Down, but not out', march: 'On the move', mend: 'Mending someone' };
 export const doing = (w, h) => {
+  if (h.at === 'hunt') return 'On the Long Hunt';
   if (h.errand) return `${SKY.errands[h.errand.kind].name}: back in ${span(minutesLeft(w, h))}`;
   const shop = minding(w, h.id);
   return shop ? `Minding the ${shop.def.name}` : GOALS[h.goal] ?? '';
@@ -31,8 +34,11 @@ const need = (w, n) => (n > w.hall.level ? `Needs a ${SKY.hall[n - 1].name}` : '
 /** What a chapter's chest does for good. */
 export const PERKS = { meals: 'Meals last a trip longer', errands: 'One more hero can be out on errands', potions: 'You can carry one more of each potion', tills: 'Every till holds a quarter more' };
 /** What stands for each thing there is to know. */
-const HOW_ART = { trips: 'p:chart-ship', isles: 'pin', fights: 'targets', hold: 'chest', evenings: 'moon', chart: 'chart', drift: 'p:chart-drift', build: 'build', wages: 'sack', skills: 'star', games: 'die', shops: 'shops', merchant: 'coin', deeds: 'medal', errands: 'boot', raids: 'arms', orders: 'orders', wayside: 'p:chart-way-meadow', hall: 'home', treasures: 'aim', landmarks: 'p:chart-won-frost', today: 'p:chart-today', books: 'book', magic: 'magic', potions: 'mend', eggs: 'egg', table: 'p:game-table' };
+const HOW_ART = { trips: 'p:chart-ship', isles: 'pin', fights: 'targets', hold: 'chest', evenings: 'moon', chart: 'chart', drift: 'p:chart-drift', build: 'build', wages: 'sack', skills: 'star', games: 'die', shops: 'shops', merchant: 'coin', deeds: 'medal', errands: 'boot', raids: 'arms', orders: 'orders', wayside: 'p:chart-way-meadow', hunt: 'arms', hall: 'home', treasures: 'aim', landmarks: 'p:chart-won-frost', today: 'p:chart-today', books: 'book', magic: 'magic', potions: 'mend', eggs: 'egg', table: 'p:game-table' };
 export const howPic = (id, size) => { const a = HOW_ART[id]; return `<span class="gl-pic">${img(a.startsWith('p:') ? paint(a.slice(2)) : a === 'aim' ? paint('aim') : icon(a), size)}</span>`; };
+
+/** What the hunters managed while the game was closed. */
+export const huntNews = (w, h) => `<div class="tale-star">${face(w.hunt.party[0], 60)}<p><b>On the Long Hunt</b>${h.full ? ' (the camp’s full)' : ''}: <b>+${h.gold} gold, ${h.scrap} scrap, ${h.xp} xp each</b>.${h.levels.length > 2 ? ` ${h.levels.length} of them have gone up a level.` : h.levels.map(([id, l]) => ` ${esc(CAST[id].name)} is level ${l}.`).join('')}${h.boss ? ' And something big’s waiting to be woken.' : ''}</p></div>`;
 
 export const SHEETS = {
   // ---------------------------------------------------------------- build
@@ -117,6 +123,23 @@ export const SHEETS = {
       ${w.stats.trips ? row({ pic: glyph('chest', 34), title: 'The hold', sub: w.lastHaul ? `Last trip: ${Math.round(w.lastHaul.gold)} gold${w.lastHaul.things.length ? `, and ${w.lastHaul.things.length} other ${w.lastHaul.things.length === 1 ? 'thing' : 'things'}` : ''}` : 'Everything you’ve put by', act: 'hold' }) : ''}
       ${btn('sail', `${glyph('sail', 30)} Set sail`, { cls: 'wax wide big', off: Boolean(w.stuck) })}
       ${w.step >= 2 ? btn('day', `${glyph('moon', 18)} Call it a day`, { cls: 'plain wide' }) : ''}`;
+  },
+
+  // ---------------------------------------------------------------- the Long Hunt
+  hunt(hud, w) {
+    const H = SKY.hunt, out = w.hunt.party, got = waitingFor(w), rate = huntRate(w), cap = levelCap(w), next = w.isles.find((i) => i.state === 'wild'), full = w.heroes.some((h) => h.level >= cap);
+    const chip = (h) => {
+      const on = h.at === 'hunt', xp = SKY.growth.xp, from = xp[h.level - 2] ?? 0, part = h.level > xp.length ? 1 : (h.xp - from) / (xp[h.level - 1] - from);
+      return `<button type="button" class="sk-chip ${on ? 'on' : ''}" data-act="hunter" data-id="${h.id}" aria-pressed="${on}" ${h.errand ? 'disabled' : ''}>${face(h.id, 52)}<b>${h.errand ? span(minutesLeft(w, h)) : esc(h.name.replace('Ser ', ''))}</b><small>${h.level >= cap ? `${h.level} max` : h.level}</small>${bar(part)}</button>`;
+    };
+    return `${head('The Long Hunt', `<small>${out.length} of ${H.party} at the camp</small>`)}
+      <div class="sk-chips hunters">${w.heroes.map(chip).join('')}</div>
+      <p class="sk-note">${out.length ? 'Tap a face to call them home, or send them out.' : 'They’ll camp in the Wilds and fight whatever’s about, by themselves, even while you’re away. Call them back whenever you like.'}</p>
+      ${out.length ? `${btn('watch', 'Go and watch', { cls: 'wax wide big' })}<div class="sk-card"><h4>${got?.gold || got?.xp || got?.scrap ? `${gold(18)}${got.gold} gold &nbsp; ${got.scrap} scrap &nbsp; ${got.xp} xp each` : 'Nothing to fetch yet'}</h4><small>${got?.full ? 'The camp’s full: fetch it to start them off again' : `About ${Math.round(rate.gold * H.away)} gold and ${Math.round(rate.xp * H.away)} xp each an hour, for up to ${H.hours} hours`}</small>${got?.gold || got?.xp || got?.scrap ? btn('huntget', 'Fetch it') : ''}</div>
+        <div class="sk-card"><h4>${troubled(w) ? `${mark()} Something’s waking up` : 'Trouble'}</h4>${bar(w.hunt.trouble / H.trouble)}<small>${troubled(w) ? 'It’ll wait till you’re there to see it' : 'When it’s full, something big wakes up'}</small></div>
+        ${btn('huntback', `${glyph('home', 18)} Call everyone home`, { cls: 'plain wide' })}`
+        : btn('huntall', w.heroes.length > H.party ? `Send the best ${H.party}` : 'Send everyone', { cls: 'wax wide big', off: !w.heroes.some((h) => h.at === 'home') })}
+      <p class="sk-note">${w.mats.scrap ? `You have <b>${w.mats.scrap} scrap</b>. There’s nothing to spend it on yet. ` : ''}Heroes can reach <b>level ${cap}</b> for now${next ? `. Win ${esc(next.def.name)} and it’s ${Math.min(cap + SKY.growth.cap.seal, SKY.growth.xp.length + 1)}` : ''}.${full ? ' Whoever’s there already keeps one level’s worth of learning for then.' : ''}</p>`;
   },
 
   // ---------------------------------------------------------------- the evening

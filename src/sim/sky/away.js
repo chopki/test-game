@@ -1,6 +1,7 @@
 import { SKY } from '../config.js';
 import { CAST } from './cast.js';
 import { noteAll, perk } from './goals.js';
+import { huntAway } from './hunt.js';
 import { STEPS, open } from './story.js';
 import { LETTERS } from './tales.js';
 import { SHOPS, stockMost, tillMost } from './town.js';
@@ -65,7 +66,7 @@ export function letters(w) {
 /** Everything that built up since `since`; null if it's hardly worth saying. */
 export function comeBack(w, since) {
   const minutes = (w.clock() - since) / 60000;
-  const tales = errandsHome(w), post = letters(w);
+  const tales = errandsHome(w), post = letters(w), hunt = minutes < SKY.away.least ? null : huntAway(w, minutes);
   const A = SKY.away;
   if (minutes < A.least) return tales.length || post.length ? { minutes, gold: 0, xp: 0, tales, post } : null;
   const part = Math.min(1, minutes / (A.hours * 60));
@@ -78,17 +79,17 @@ export function comeBack(w, since) {
     gold += b.shop.till - was;
     full ||= b.shop.till >= most;
   }
-  const xp = w.level('warriors') ? Math.round(w.gain('warriors', 'train') * Math.min(A.hours, minutes / 60)) : 0;
+  const xp = w.level('warriors') && w.heroes.some((h) => h.at === 'home') ? Math.round(w.gain('warriors', 'train') * Math.min(A.hours, minutes / 60)) : 0;
   for (const h of w.heroes) {
     if (h.at !== 'home') continue;
     h.hp = h.maxHp;
     if (xp) w.learn(h, xp);
   }
-  return { minutes, gold: Math.round(gold), xp, tales, post, full };
+  return { minutes, gold: Math.round(gold), xp, tales, post, full, hunt };
 }
 
 // ---- saving: the state of home. (Close it mid-expedition or mid-raid, and you're back at home before it began.)
-export const canSave = (w) => ['day', 'evening'].includes(w.phase) && w.scene === 'home' && ['berth', 'unloading'].includes(w.ship.state) && w.heroes.length > 0;
+export const canSave = (w) => Boolean(w.exp?.hunt) || ['day', 'evening'].includes(w.phase) && w.scene === 'home' && ['berth', 'unloading'].includes(w.ship.state) && w.heroes.length > 0;
 
 /** What's kept as it stands. */
 const PLAIN = ['first', 'step', 'day', 'tripsLeft', 'tripsToday', 'won', 'gold', 'mats', 'order', 'drifts', 'called', 'ways', 'wayDay', 'regulars', 'books', 'booksFound', 'eggs', 'egg', 'pets', 'recipes', 'meal', 'stock', 'potions', 'trophies', 'deeds', 'fame', 'verses', 'best', 'bonds', 'scenes', 'lately', 'orders', 'merchant', 'merchantDay', 'boxDay', 'curio', 'raid', 'nextRaid', 'captains', 'today', 'stats', 'keepsakes', 'polished', 'met', 'nextId', 'calledDay', 'benches', 'rival', 'rivalDay', 'rivalWins', 'tasks', 'noted', 'chests', 'lastHaul'];
@@ -99,6 +100,7 @@ export function toSave(w) {
   return Object.assign(out, {
     ship: { dest: w.ship.dest, crew: w.ship.crew, figurehead: w.ship.figurehead },
     hall: w.hall.level,
+    hunt: { ...w.hunt, since: w.exp?.hunt ? w.clock() : w.hunt.since },
     buildings: w.buildings.filter((b) => b.type !== 'hall').map((b) => ({ type: b.type, plot: b.plot, level: b.level, shop: b.shop })),
     heroes: w.heroes.map((h) => ({ id: h.id, level: h.level, xp: h.xp, hp: h.alive ? h.hp : h.maxHp * 0.3, skills: h.skills, books: h.books, gear: h.gear, purse: h.purse, keepsake: h.keepsake, pet: h.pet, treasure: h.treasure, done: h.done, errand: h.errand, drilled: h.drilled })),
     isles: w.isles.filter((i) => i.state === 'home' && i.slot).map((i) => [i.id, SKY.home.towSlots.indexOf(i.slot), i.level]),
@@ -136,6 +138,8 @@ export function fromSave(w, s) {
     h.hp = Math.min(h.maxHp, hp);
     if (h.errand) h.at = 'errand';
   }
+  if (s.hunt) Object.assign(w.hunt, s.hunt, { party: s.hunt.party.filter((id) => w.hero(id)?.at === 'home') });
+  for (const id of w.hunt.party) w.hero(id).at = 'hunt';
   w.changed();
   Object.assign(w.ship, { dest: s.ship.dest, figurehead: s.ship.figurehead ?? null, crew: s.ship.crew.filter((id) => w.hero(id)?.at === 'home') });
   if (!s.noted) noteAll(w);

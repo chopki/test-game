@@ -151,6 +151,29 @@ class SkyGame {
     return this.fight(() => trialRaid(createRng(Math.floor(Math.random() * 1e9))), true);
   }
 
+  /** For testing: straight to the Long Hunt, a little way into the story, with everybody there is. */
+  tryHunt() {
+    this.restart(3);
+    this.hud.queue = [];
+    this.hud.closeSheet();
+    this.world.sendHunting(this.world.heroes.map((h) => h.id));
+    this.world.watchHunt();
+    this.save();
+  }
+
+  /** For testing: as if the game had been closed for so many hours. */
+  skipHours(n) {
+    const w = this.world;
+    if (w.exp?.hunt) w.leaveHunt();
+    if (!canSave(w)) return;
+    const s = JSON.parse(JSON.stringify(toSave(w))), by = n * 3600000;
+    s.saved -= by;
+    s.hunt.since -= by;
+    for (const h of s.heroes) if (h.errand) h.errand.ends -= by;
+    this.newGame(s);
+    this.save();
+  }
+
   putBy() {
     return this._read(PUT_BY) ?? this.own ?? null;
   }
@@ -182,7 +205,7 @@ class SkyGame {
   _welcome(since) {
     if (this.touring || !canSave(this.world)) return;
     const news = comeBack(this.world, since);
-    if (news && (news.gold || news.xp || news.tales.length || news.post.length)) this.hud.away(news);
+    if (news && (news.gold || news.xp || news.tales.length || news.post.length || news.hunt)) this.hud.away(news);
     this.save();
   }
 

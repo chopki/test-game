@@ -18,8 +18,9 @@ import { newAt, chapter, progress, taskState, TASKS, waiting } from '../sim/sky/
 import { CHAPTERS, STEPS } from '../sim/sky/story.js';
 import { hint, placeOf, whereTo } from './guide.js';
 import { holdPage } from './hold.js';
+import { skipEntrance, troubled, waitingFor } from '../sim/sky/hunt.js';
 import { barPage, bookPage, chartPage, chartTap, drawChart, drawShop, nextHero, nextShop, shopPage } from './pages.js';
-import { PERKS, SHEETS, howPic, prepDock } from './sheets.js';
+import { PERKS, SHEETS, howPic, huntNews, prepDock } from './sheets.js';
 
 /**
  * Sky Isles' interface. A thin band at the top (what you have, how well known you are), one row of plates at the bottom, and between them the
@@ -53,7 +54,10 @@ export class SkyHud {
       <button type="button" class="sk-journal sk-hold" id="sk-hold" aria-label="The ship’s hold" hidden><img src="${icon('chest')}" alt="" draggable="false" /><b></b></button>
       <button type="button" class="sk-tour" id="sk-tour" hidden>Tour</button>
       <button type="button" class="sk-trip" id="sk-trip" hidden><span><img src="${paint('chart-ship')}" alt="" draggable="false" /></span><b>Airship Expedition</b></button>
+      <button type="button" class="sk-trip sk-hunt" id="sk-hunt" hidden><span><img src="${icon('arms')}" alt="" draggable="false" /></span><b>The Long Hunt</b><q hidden></q></button>
       <div class="sk-zoom" id="sk-zoom" hidden><button type="button" data-zoom="1.3" aria-label="Closer"><i class="ic plus"></i></button><button type="button" data-zoom="0.77" aria-label="Further off"><i class="ic minus"></i></button></div>
+      <div class="sk-lord sk-trouble" id="sk-trouble" hidden><b></b><span class="sk-bar"><u></u></span></div>
+      <button type="button" class="sk-enter" id="sk-enter" hidden aria-live="assertive"><small></small><b></b><span></span></button>
       <div class="sk-lord" id="sk-lord" hidden><b></b><span class="sk-bar"><u></u></span></div>
       <div class="sk-bottom" id="sk-bottom"><section class="sk-sheet" id="sk-sheet" hidden><button type="button" class="sk-grab" id="sk-grab" aria-label="Close"></button><div class="sk-body" id="sk-body"></div></section><nav class="sk-dock" id="sk-dock" aria-label="Commands"></nav></div>
       <section class="sk-page" id="sk-page" hidden></section>
@@ -61,10 +65,13 @@ export class SkyHud {
     document.body.classList.add('bands');
     const act = (e) => this._act(e.target.closest?.('[data-act]'));
     for (const id of ['sk-body', 'sk-dock', 'sk-page', 'choice-body', 'game-ask-body', 'tour-body', 'fresh-body', 'testing-body']) onPress($(id), act);
-    onPress($('sk-top'), () => (this.world.scene === 'isle' ? this._hold() : this.world.phase !== 'raid' && this._goals(this.world.open('deeds') ? 'name' : 'goals')));
+    onPress($('sk-top'), () => (this.world.exp?.hunt ? 0 : this.world.scene === 'isle' ? this._hold() : this.world.phase !== 'raid' && this._goals(this.world.open('deeds') ? 'name' : 'goals')));
     onPress($('sk-toast'), () => this._toast());
     onPress($('sk-journal'), () => this._goals('goals'));
     onPress($('sk-hold'), () => this._hold());
+    onPress($('sk-hunt'), () => this.toggle('hunt', true));
+    onPress($('sk-enter'), () => skipEntrance(this.world));
+    onPress($('sky-hunt'), () => ((this.queue = []), this.close(), game.tryHunt()));
     onPress($('sk-trip'), () => this._open({ kind: 'chart', id: (this.world.sight(this.world.ship.dest) ?? this.world.sights[0])?.id }));
     for (const b of $('sk-zoom').children) onPress(b, () => game.view.zoomAt(Number(b.dataset.zoom), game.view.w / 2, game.view.midY));
     onPress($('sk-cog'), () => this.open('menu-box'));
@@ -88,7 +95,7 @@ export class SkyHud {
     });
     onPress($('sky-help'), () => this.open('intro'));
     onPress($('sky-tour'), () => this._tour());
-    $('sky-testing').hidden = $('sky-battle').hidden = !SKY.testing.on;
+    $('sky-testing').hidden = $('sky-battle').hidden = $('sky-hunt').hidden = !SKY.testing.on;
     onPress($('sky-battle'), () => ((this.queue = []), this.close(), game.trial()));
     onPress($('sky-testing'), () => this._testing());
     onPress($('sk-tour'), () => this._tour());
@@ -136,7 +143,10 @@ export class SkyHud {
     ev.on('hallRaised', ({ name }) => say(`Your Hall is now a ${name}!`, 'good'));
     ev.on('sailed', () => this.game.view.look('ship'));
     ev.on('arrived', ({ isle }) => { const f = SKY.weather[world.exp.weather]; say(isle.way ? `${isle.def.name}. Nobody to fight: tap what you’d like gathered first` : isle.def.fair ? 'A fair! Nobody’s fighting anybody. Tap a sign to look round' : f.text ? `${f.name}. ${f.text}` : `${isle.def.name}. Tap a sign to choose the way`, 'info'); });
-    ev.on('scene', ({ scene }) => { this.closeSheet(); this.page = null; if (scene === 'isle') this.art.want(world.exp.quiet ? `way-${world.exp.way}` : `land-${world.exp.land}`), this.art.want('far'); });
+    ev.on('watching', ({ boss }) => say(boss ? 'Careful: something’s about to wake up' : 'Tap a foe to mark it, or the ground to send them there', boss ? 'danger' : 'info'));
+    ev.on('bossDown', ({ foe, gold: g, scrap, xp, keepsake }) => say(`${foe.def.name}: “${foe.def.falls}” +${g} gold, ${scrap} scrap, ${xp} xp each${keepsake ? `, and a keepsake: ${SKY.keepsakes[keepsake].name}` : ''}`, 'good'));
+    ev.on('woke', ({ hero }) => say(`${hero.name} is back on their feet`, 'good'));
+    ev.on('scene', ({ scene }) => { this.closeSheet(); this.page = null; if (scene === 'isle' && !world.exp.hunt) this.art.want(world.exp.quiet ? `way-${world.exp.way}` : `land-${world.exp.land}`), this.art.want('far'); });
     ev.on('reached', ({ node: n }) => n.kind === 'lord' && this._lord() && say(`${this._lord().def.name}!`, 'danger'));
     ev.on('called', ({ foe }) => say(`${foe.def.name} calls for help`, 'danger'));
     ev.on('chest', ({ gold: g, keepsake, book, egg, timber, crystal }) => say([g ? `${g} gold` : '', keepsake ? `a keepsake: ${SKY.keepsakes[keepsake].name}` : '', book ? 'a book' : '', egg ? 'an egg!' : '', timber ? `${timber} timber` : '', crystal ? `${crystal} crystal` : ''].filter(Boolean).join(', and ').replace(/^./, (c) => c.toUpperCase()), 'good'));
@@ -209,7 +219,7 @@ export class SkyHud {
 
   /** For testing: back to the start, or to the start of a chapter. */
   _testing() {
-    $('testing-body').innerHTML = `${this.game.putBy() ? btn('ownback', 'Put my own game back', { cls: 'wax wide' }) : ''}<div class="ts-list">${row({ pic: glyph('arms', 34), title: 'Raid the Airship Dock', sub: 'A turn-based battle, in the steampunk style', act: 'trial', cls: 'card' })}${row({ pic: glyph('targets', 34), title: `Isle fights: ${this.game.turns ? 'turn by turn' : 'as they were'}`, sub: 'Tap to change', act: 'turns' })}${CHAPTERS.map((c, i) => row({ pic: `<b class="ts-n">${i + 1}</b>`, title: i ? esc(c.name) : 'The very beginning', sub: i ? `From: ${esc(STEPS.find((s) => s.id === c.steps[0]).goal)}` : 'Choosing who to start with', act: 'restart', id: i })).join('')}</div>`;
+    $('testing-body').innerHTML = `${this.game.putBy() ? btn('ownback', 'Put my own game back', { cls: 'wax wide' }) : ''}<div class="ts-list">${row({ pic: glyph('arms', 34), title: 'Raid the Airship Dock', sub: 'A turn-based battle, in the steampunk style', act: 'trial', cls: 'card' })}${row({ pic: glyph('targets', 34), title: `Isle fights: ${this.game.turns ? 'turn by turn' : 'as they were'}`, sub: 'Tap to change', act: 'turns' })}${row({ pic: glyph('arms', 34), title: 'Try the Long Hunt', sub: 'From chapter 4, with five heroes', act: 'tryhunt', cls: 'card' })}${this.world.hunt.party.length ? row({ pic: glyph('moon', 34), title: 'Skip eight hours', sub: 'As if you’d closed the game overnight', act: 'skiphours' }) : ''}${CHAPTERS.map((c, i) => row({ pic: `<b class="ts-n">${i + 1}</b>`, title: i ? esc(c.name) : 'The very beginning', sub: i ? `From: ${esc(STEPS.find((s) => s.id === c.steps[0]).goal)}` : 'Choosing who to start with', act: 'restart', id: i })).join('')}</div>`;
     this.open('testing');
   }
 
@@ -315,14 +325,15 @@ export class SkyHud {
   }
 
   /** What happened while the game was closed. */
-  away({ minutes, gold: g, xp, tales, post: letters, full }) {
+  away({ minutes, gold: g, xp, tales, post: letters, full, hunt }) {
     this.show('away', () => {
       $('away-body').innerHTML = `
         <h2>While you were away</h2><p class="away-span">${span(minutes)}</p>
         <ul class="tale-list">${g ? `<li><span>In the shops’ tills${full ? ' (one’s full)' : ''}</span><b>+${g} gold</b></li>` : ''}${xp ? `<li><span>Learnt at the Training Yard, each</span><b>+${xp} xp</b></li>` : ''}</ul>
+        ${hunt ? huntNews(this.world, hunt) : ''}
         ${tales.map((t) => `<div class="tale-star">${face(t.hero.id, 60)}<p>${esc(t.text)} <b>+${t.gold} gold${t.timber ? `, ${t.timber} timber` : ''}${t.crystal ? `, ${t.crystal} crystal` : ''}${t.keepsake ? `, ${esc(SKY.keepsakes[t.keepsake].name)}` : ''}</b></p></div>`).join('')}
         ${(letters ?? []).map((l) => `<div class="sk-letter"><small>A letter from ${esc(l.hero.name)}</small><p>${esc(l.text)}</p></div>`).join('')}
-        ${tales.length || letters?.length || !this.world.open('errands') ? '' : '<p>Next time, send someone on an errand before you go. They’ll write, and come back with a story.</p>'}`;
+        ${tales.length || letters?.length || hunt || !this.world.open('errands') ? '' : '<p>Next time, send someone on an errand before you go. They’ll write, and come back with a story.</p>'}`;
     });
   }
 
@@ -346,7 +357,7 @@ export class SkyHud {
     this.closeSheet();
     this.game.view.look('home');
     const w = this.world, s = sceneReady(w);
-    this.news(w.evening.games.length ? 'The lamps are lit. Tap a red dice for a game' : 'The lamps are lit. Everyone’s by the fire', 'good');
+    this.news(w.evening.games.length ? 'The lamps are lit. Tap a red dice for a game' : w.heroes.some((h) => h.at === 'home') ? 'The lamps are lit. Everyone’s by the fire' : 'The lamps are lit. Everybody’s out hunting', 'good');
     if (!s) return;
     seeScene(w, s);
     this.show('note', () => this._scene(s.friends, s.step));
@@ -384,6 +395,7 @@ export class SkyHud {
 
   /** With no news to tell, it says what to aim for. */
   _goal(w) {
+    if (w.exp?.hunt) return w.exp.resting ? 'Catching their breath' : w.exp.boss ? 'All together now!' : w.fighting ? 'Tap a foe to mark it' : 'Tap the ground to send them there';
     if (w.scene === 'isle') return w.exp.quiet ? (w.exp.won ? 'That’s the lot. Sail home when you’re ready' : 'Tap what you’d like gathered next') : w.exp.won ? 'Won! Sail home when you’re ready' : w.fighting ? 'Tap a foe to mark it. Tap a face to use their trick' : 'Tap a sign to lead the way';
     if (w.phase === 'raid') return `${raidersLeft(w)} still to beat. Tap a foe to mark it`;
     if (w.phase === 'prep') return 'Everyone to their places';
@@ -530,6 +542,14 @@ export class SkyHud {
       another: () => w.callAnother(),
       drill: () => w.drill(id),
       // setting off, and the end of the day
+      hunter: () => this._hunter(id),
+      huntall: () => w.sendHunting(w.heroes.filter((h) => h.at === 'home').sort((p, q) => q.level - p.level).map((h) => h.id)) && this.news('Off they go. They’ll keep at it while you’re away', 'good'),
+      huntback: () => w.callHunters() && this.news('Everyone’s home', 'good'),
+      huntget: () => { const got = w.collectHunt(); if (got) this.news(`+${got.gold} gold, ${got.scrap} scrap, ${got.xp} xp each`, 'good'); },
+      watch: () => w.watchHunt(),
+      leavehunt: () => w.leaveHunt(),
+      tryhunt: () => ((this.queue = []), this.close(), this.game.tryHunt()),
+      skiphours: () => ((this.queue = []), this.close(), this.game.skipHours(8)),
       crew: () => w.toggleCrew(id) || this.news(`The ship takes ${w.partySize}: raise your Hall for more`, 'warn'),
       helm: () => (this.helm = !this.helm),
       chart: () => this._open({ kind: 'chart' }),
@@ -589,6 +609,14 @@ export class SkyHud {
     if (act !== 'move' && act !== 'sell') this.sure = null;
     this._last.sheet = this._last.page = this._last.dock = null;
     this.game.save();
+  }
+
+  /** On the hunt's sheet, a tap on a face sends them out, or calls them home. */
+  _hunter(id) {
+    const w = this.world, h = w.hero(id);
+    if (h.at === 'hunt') return void (w.callHunters(id) && this.news(`${h.name} is home`, 'info'));
+    if (w.hunt.party.length >= SKY.hunt.party) return this.news(`There’s room for ${SKY.hunt.party} at the camp`, 'warn');
+    if (!w.sendHunting([id])) this.news('Not just now', 'warn');
   }
 
   _recall() {
@@ -653,6 +681,7 @@ export class SkyHud {
     }
     const hit = v.pick(w, px, py);
     if (hit?.kind === 'foe') return void w.mark(hit.foe.id);
+    if (hit?.kind === 'ground') return void (this.sheet ? this.closeSheet() : w.huntTo(hit.x, hit.z));
     if (hit?.kind === 'spot') return void w.gather(hit.spot);
     if (hit?.kind === 'board') return void this.toggle('orders');
     if (hit?.kind === 'node') return void (hit.node !== w.exp.goal && w.goTo(hit.node));
@@ -688,6 +717,7 @@ export class SkyHud {
     this._page(w);
     if (performance.now() > this._cryUntil) this._toastText(this._goal(w), 'info', false);
     this._lordBar(w);
+    this._huntBar(w);
     if (this.fresh.length && !this.dialog && !this.game.touring && performance.now() > this._freshAt && w.scene === 'home' && ['day', 'evening'].includes(w.phase) && ['berth', 'unloading'].includes(w.ship.state) && !this.game.view.placing) this.show('fresh', () => this._freshCard());
     this._point(w);
     // The first flight a player takes the helm for: once she's off, it's their turn.
@@ -722,8 +752,9 @@ export class SkyHud {
     const on = { airy, 'page-dock': home && p && p !== 'bar', 'page-chart': p === 'chart' };
     for (const k in on) document.body.classList.toggle(k, Boolean(on[k]));
     $('sk-journal').hidden = !airy || !w.heroes.length;
-    $('sk-hold').hidden = !(airy && w.stats.trips > 0) && !(w.scene === 'isle' && !p);
+    $('sk-hold').hidden = !(airy && w.stats.trips > 0) && !(w.scene === 'isle' && !w.exp?.hunt && !p);
     $('sk-trip').hidden = !airy || !w.open('chart') || w.phase !== 'day' || w.ship.state !== 'berth' || w.tripsLeft < 1 || !w.sights.length;
+    $('sk-hunt').hidden = !airy || !w.open('hunt') || w.ship.state !== 'berth' || Boolean(this.game.touring);
     $('sk-zoom').hidden = !airy;
   }
 
@@ -747,13 +778,32 @@ export class SkyHud {
     this._html2($('sk-hold').lastElementChild, 'holding', isle && w.hold.things.length ? `${w.hold.things.length}` : '');
     const res = (pic, n, name) => `<span class="res" title="${name}">${pic}<b>${n}</b></span>`;
     const e = w.exp, mats = w.mats.timber || w.mats.crystal || w.step > 1;
-    const right = isle ? `<span class="res ren"><b>${esc(e.isle.def.name)}</b><small>${{ arriving: 'Coming in to land', gather: 'Back to the ship', departing: 'Homeward' }[w.ship.state] ?? (e.quiet ? `${e.spots.filter((s) => s.done).length}/${e.spots.length} gathered` : e.won ? 'Won!' : `${e.nodes.filter((n) => n.done && n.kind !== 'landing').length}/${e.nodes.length - 1}`)}</small></span>`
+    const right = e?.hunt ? `<span class="res ren"><b>The Wilds</b><small>${e.tally.slain} beaten</small></span>` : isle ? `<span class="res ren"><b>${esc(e.isle.def.name)}</b><small>${{ arriving: 'Coming in to land', gather: 'Back to the ship', departing: 'Homeward' }[w.ship.state] ?? (e.quiet ? `${e.spots.filter((s) => s.done).length}/${e.spots.length} gathered` : e.won ? 'Won!' : `${e.nodes.filter((n) => n.done && n.kind !== 'landing').length}/${e.nodes.length - 1}`)}</small></span>`
       : w.phase === 'raid' ? `<span class="res ren hp"><b>${SKY.hall[w.hall.level - 1].name}</b>${bar(w.hall.hp / w.hall.maxHp)}</span>`
       : `<span class="res ren ${/ /.test(t.name) ? '' : 'one'}">${glyph('star', 20)}<b>${t.name}</b>${bar(t.part)}</span>`;
-    this._html('sk-top', 'top', `${isle ? res(glyph('chest', 21), Math.floor(w.hold.gold), 'Gold in the hold') : res(gold(21), Math.floor(w.gold), 'Gold')}${mats && !fight ? res(COIN.timber, w.mats.timber, 'Timber') + res(COIN.crystal, w.mats.crystal, 'Crystal') : ''}${right}`);
+    this._html('sk-top', 'top', `${isle && !e.hunt ? res(glyph('chest', 21), Math.floor(w.hold.gold), 'Gold in the hold') : res(gold(21), Math.floor(w.gold), 'Gold')}${mats && !fight ? res(COIN.timber, w.mats.timber, 'Timber') + res(COIN.crystal, w.mats.crystal, 'Crystal') : ''}${right}`);
     for (const [id, on] of [['sk-speed', fight], ['sk-pause', fight]]) if ($(id).hidden === on) $(id).hidden = !on;
     const key = `${this.game.speed}${this.game.paused}`;
     if (this._last.time !== key) (this._last.time = key), ($('sk-speed').textContent = `${this.game.speed}×`), ($('sk-pause').innerHTML = `<i class="ic ${this.game.paused ? 'play' : 'pause'}"></i>`);
+  }
+
+  /** On the hunt: how near something big is to waking up, and its entrance when it does. At home: what's waiting at the camp. */
+  _huntBar(w) {
+    const e = w.exp?.hunt ? w.exp : null, el = $('sk-trouble'), show = Boolean(e) && !e.boss, n = e?.entrance, card = $('sk-enter');
+    if (el.hidden === show) el.hidden = !show;
+    if (show) {
+      const full = troubled(w);
+      if (this._last.trouble !== full) (this._last.trouble = full), (el.querySelector('b').textContent = full ? 'Something’s waking up…' : 'Trouble');
+      el.querySelector('u').style.width = `${(100 * w.hunt.trouble) / SKY.hunt.trouble}%`;
+    }
+    if (card.hidden === Boolean(n)) {
+      card.hidden = !n;
+      if (n) (card.querySelector('small').textContent = w.hunt.bosses ? 'Back again, and crosser' : 'Something has woken up'), (card.querySelector('b').textContent = n.foe.def.name), (card.querySelector('span').textContent = `“${n.foe.def.says}”`);
+      document.body.classList.toggle('entrance', Boolean(n));
+    }
+    if ($('sk-hunt').hidden) return;
+    const got = waitingFor(w), sum = !w.hunt.party.length ? '' : troubled(w) ? '!' : got?.full ? 'Full' : got?.gold ? `+${got.gold}` : '';
+    this._html2($('sk-hunt').lastElementChild, 'huntsum', sum);
   }
 
   _lord() {
@@ -810,7 +860,8 @@ export class SkyHud {
     }).join('');
     const tool = (act, id, pic, name, on = false, n = '') => `<button type="button" class="tl ${on ? 'on' : ''}" data-act="${act}" data-id="${id}">${n ? `<q>${n}</q>` : ''}<img src="${icon(pic)}" alt="" draggable="false" />${name}</button>`;
     const potions = Object.values(w.potions).reduce((n, q) => n + q, 0);
-    return `<div class="faces ${list.length > 5 ? 'many' : ''}">${faces}</div><div class="tools">${isle && w.exp.quiet ? '' : tool('dock', 'targets', 'targets', 'Targets', this.sheet === 'targets')}${w.canCast() || potions ? tool('dock', 'magic', 'magic', 'Magic', this.sheet === 'magic', potions || '') : ''}${isle && w.ship.state === 'landed' ? (w.exp.quiet ? '' : tool('auto', '', 'lead', w.exp.auto ? 'By themselves' : 'You lead', w.exp.auto)) + tool('recall', '', 'home', w.exp.won ? 'Sail home' : 'Go home', w.exp.won) : ''}</div>`;
+    const leave = w.exp?.hunt ? tool('leavehunt', '', 'home', 'Leave them to it') : '';
+    return `<div class="faces ${list.length > 5 ? 'many' : ''}">${faces}</div><div class="tools">${isle && w.exp.quiet ? '' : tool('dock', 'targets', 'targets', 'Targets', this.sheet === 'targets')}${w.canCast() || potions ? tool('dock', 'magic', 'magic', 'Magic', this.sheet === 'magic', potions || '') : ''}${isle && w.ship.state === 'landed' ? (w.exp.quiet ? '' : tool('auto', '', 'lead', w.exp.auto ? 'By themselves' : 'You lead', w.exp.auto)) + tool('recall', '', 'home', w.exp.won ? 'Sail home' : 'Go home', w.exp.won) : ''}${leave}</div>`;
   }
 
   _sheet(w) {

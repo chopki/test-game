@@ -7,6 +7,7 @@ import { orders } from './ship.js';
 import { blow, every, gives, might, range, speed } from './stats.js';
 import { door, evenOut, minding } from './town.js';
 import { roam } from './wayside.js';
+import { fairGame, prowl } from './hunt.js';
 
 /** What each hero's own nature adds to a foe's score, in parts of SKY.targets.trait. */
 const NATURE = {
@@ -42,7 +43,7 @@ export function score(w, h, f) {
 export function chooseTarget(w, h) {
   let best = null, top = -Infinity;
   for (const f of w.foes) {
-    if (!f.alive || !together(f, h)) continue;
+    if (!f.alive || !together(f, h) || (w.exp?.hunt && !fairGame(w, f))) continue;
     const s = score(w, h, f);
     if (s > top) (top = s), (best = f);
   }
@@ -175,6 +176,7 @@ function strike(w, h, t, g) {
 /** Out on an isle with nothing to fight: keep with the party, on the way to wherever it's bound. */
 function march(w, h, dt) {
   if (w.exp.quiet) return void roam(w, h, dt);
+  if (w.exp.hunt) return void prowl(w, h, dt);
   h.goal = 'march';
   const e = w.exp, n = e.nodes[e.goal];
   const party = w.party(), i = party.indexOf(h), a = (i / Math.max(1, party.length)) * Math.PI * 2 + 0.6;

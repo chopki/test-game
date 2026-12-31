@@ -474,3 +474,29 @@ test('a battle can be tried from the very first screen, and leads back to it', a
   await expect(page.locator('#battle')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('Sky Isles: the Long Hunt, watched and left alone', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await open(page);
+  await page.evaluate(() => window.sky.restart(3));
+  await page.locator('#sk-hunt').click();
+  await page.locator('#sk-body [data-act=huntall]').click();
+  await page.locator('#sk-body [data-act=watch]').click();
+  await expect(page.locator('#sk-top')).toContainText('The Wilds');
+  await expect(page.locator('#sk-trouble')).toBeVisible();
+  // Something big wakes, and says so.
+  await page.evaluate(() => (window.sky.world.hunt.trouble = 99));
+  await expect(page.locator('#sk-enter')).toContainText('Thump', { timeout: 60_000 });
+  await page.locator('#sk-enter').click();
+  await expect(page.locator('#sk-enter')).toBeHidden();
+  await expect(page.locator('#sk-lord')).toContainText('Thump');
+  await page.locator('#sk-dock [data-act=leavehunt]').click();
+  expect(await world(page, () => window.sky.world.scene)).toBe('home');
+  await page.evaluate(() => window.sky.skipHours(8));
+  await expect(page.locator('#away')).toContainText('On the Long Hunt');
+  await page.locator('#away [data-close]').click();
+  await page.locator('#sk-hunt').click();
+  await page.locator('#sk-body [data-act=huntback]').click();
+  expect(await world(page, () => window.sky.world.heroes.every((h) => h.at === 'home'))).toBe(true);
+  expect(errors).toEqual([]);
+});

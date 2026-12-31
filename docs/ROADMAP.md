@@ -334,6 +334,8 @@ in `src/sim/realm/` so it can be spun out into a game of its own.
 - [x] A trial of turn-based battles, in the steampunk style (the cog > Testing)
 - [x] A whole isle as one turn-based encounter: areas up the sky, bridges between, things to find on the way, the lord at the end
 - [ ] If they stay: the rest of the heroes, foes and lords in that style, more battlefields, raids at home, an unlock step and a how-to card
+- [x] The Long Hunt, a rough version: one ring, packs that come back, one boss, pay for time away; and a level cap that lords raise
+- [ ] If it's fun: outer rings, more bosses, the Clockwork Tower, a use for scrap, the Training Yard and second crew joined up with it
 - [x] The ship's hold, to see what's been won and everything put by
 - [ ] Tune it with real players: how long a day feels, how hard the last isles are
 - [ ] Painted portraits for Vexa and Nib (Nib uses his model)

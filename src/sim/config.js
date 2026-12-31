@@ -1136,7 +1136,8 @@ export const SKY = {
   /** The three at the bar when the game begins, and who asks to come along at the ship: someone who covers what the first one lacks. */
   starters: { osric: 'gwen', gwen: 'osric', merrick: 'bjorn' },
   growth: {
-    xp: [22, 100, 240, 470, 830, 1360, 2100, 3100, 4450, 6200, 8500, 11500, 15300, 20000], // to reach level 2, 3… 15
+    xp: [22, 100, 240, 470, 830, 1360, 2100, 3100, 4450, 6200, 8500, 11500, 15300, 20000, 26000, 33500, 43000, 55000, 70000], // to reach level 2, 3… 20
+    cap: { base: 6, seal: 2 }, // nobody goes past level 6 till a lord's been beaten; each of the seven raises that by 2
     each: 0.14, // more health and might with each level
     ability: 2, // the level a hero learns their own trick at
     points: 10, // a skill point with each level from 2 up to this one
@@ -1145,6 +1146,34 @@ export const SKY = {
     mastery: 0.7,
     bench: 0.6, // what heroes left at home learn from a trip, beside those who went
     drill: { cost: 30, part: 0.25 }, // at a Training Yard: gold for each level they have, and the part of the way to the next it takes them
+  },
+  /**
+   * The Long Hunt (sim/sky/hunt.js): heroes camped on a wild isle, fighting whatever's about by themselves, watched or not. `pay` is what a foe is
+   * worth out there beside what it is on an isle in the story; `away` what's paid while nobody's watching, beside what they'd been managing.
+   */
+  hunt: {
+    party: 5, // at most
+    r: 20.5, // the isle, from the middle to the shore
+    tough: 1.7,
+    pay: { gold: 0.05, xp: 0.0095 },
+    scrap: 0.3, // how often a pack has any on it
+    // Where packs live ([x, z]) and who's in each. They're back `back` seconds after they've been seen to, once nobody's within `shy` of the place.
+    packs: [
+      { at: [7.5, -3.5], foes: ['goblin', 'goblin', 'goblin'] }, { at: [-8, -2], foes: ['goblin', 'goblin', 'slinger'] }, { at: [1.5, 9.5], foes: ['imp', 'imp', 'imp'] },
+      { at: [-5, -11], foes: ['ogre', 'goblin'] }, { at: [6.5, -12.5], foes: ['slinger', 'slinger', 'goblin', 'goblin'] }, { at: [14.5, 3], foes: ['imp', 'imp', 'shaman'] },
+      { at: [-14.5, 4.5], foes: ['ogre', 'slinger'] }, { at: [-6, 13.5], foes: ['shaman', 'goblin', 'goblin', 'goblin'] }, { at: [9.5, 13], foes: ['goblin', 'goblin', 'imp', 'imp'] },
+    ],
+    back: 24, shy: 6.5,
+    leash: 8, // how far from home a pack will chase
+    close: 4.6, // the party comes this near before it goes for a pack
+    rest: [0.5, 0.86], breath: 0.055, // they stop for breath when they're this worn, till they're this well; and how much comes back a second
+    wake: 25, // seconds till somebody who's fallen gets up again, back at camp
+    trouble: 10, // packs seen to before something big wakes up
+    boss: { type: 'thump', calm: 1.4, entrance: 3.6, more: 0.1, most: 12, gold: 16, scrap: 4, xp: 8, keepsake: 0.12 }, // `more`: tougher each time it's back (and pays that much more), up to `most` times
+    away: 0.6, hours: 8,
+    rate: { gold: 100, xp: 100, scrap: 60, packs: 200 }, // an hour, till they've been seen at it
+    measure: 45, // seconds of watching before their own rate counts
+    scenery: 74,
   },
   skillCost: [1, 1, 2], // points for the first, second and third skill on a path
   /** Friendships: the closeness each step takes, and what it gives: more might side by side, and at the last a trick for two. */
@@ -1186,6 +1215,8 @@ export const SKY = {
     topsy: { name: 'King Topsy-Turvy', kind: 'beast', hp: 8200, damage: 70, every: 2.0, range: 1.5, speed: 1.0, xp: 600, gold: 300, size: 2.2, lord: true, splash: 1.6, calls: { type: 'suit', at: [0.75, 0.5, 0.25], count: 2, say: 'Up is DOWN! Guards, fall UPWARDS!' } },
     // The raiders' captains (sim/sky/raids.js); each comes back, sillier.
     grub: { name: 'King Grubnose', kind: 'beast', hp: 700, damage: 26, every: 1.9, range: 1.3, speed: 1.0, xp: 60, gold: 25, size: 2, captain: true, looks: 'king' },
+    // …and what wakes up on the Long Hunt
+    thump: { name: 'Thump', kind: 'beast', hp: 1500, damage: 30, every: 2.2, range: 1.5, speed: 1.15, xp: 0, gold: 0, size: 2.5, grow: 2.1, captain: true, looks: 'ogre', splash: 1.6, says: 'WHO keeps hitting my NEIGHBOURS?', falls: 'Oh. It’s YOU lot. Carry on.', calls: { type: 'goblin', at: [0.6, 0.3], count: 2, say: 'NEIGHBOURS! Help!' } },
     corsair: { name: 'Captain Vexa', kind: 'foot', hp: 760, damage: 24, every: 1.0, range: 1.0, speed: 1.8, xp: 70, gold: 30, size: 1.1, captain: true, looks: 'vexa' },
     thistle: { name: 'Mother Thistle', kind: 'healer', hp: 820, damage: 22, every: 1.6, range: 3.8, speed: 1.0, xp: 80, gold: 35, size: 1.5, captain: true, heals: { hp: 34, every: 1.6, range: 4.5 }, shot: 'curse' },
   },

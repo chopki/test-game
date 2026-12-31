@@ -149,6 +149,7 @@ export const HOW = [
   { id: 'raids', opens: 'raids', name: 'Raids', text: 'Raiders are seen on the chart days before they come. Face them when you’re ready: early pays more. Place your heroes, set a trap or two, and let them land. Losing costs some gold and nothing else.' },
   { id: 'orders', opens: 'orders', name: 'Orders', text: 'People ask for so many of something, by a certain day. If your shop has made enough of them, fill the order for a good price. Missing one costs nothing.' },
   { id: 'wayside', opens: 'wayside', name: 'Quiet isles', text: 'A trip with nobody to fight. Tap what you’d like gathered first. Somebody lives on each, and they may come home with you.' },
+  { id: 'hunt', opens: 'hunt', name: 'The Long Hunt', text: 'Send up to five heroes to camp in the Wilds. They fight by themselves, whether you watch or not, and foes always come back. Watch for something big waking up.' },
   { id: 'hall', opens: 'hall2', name: 'A bigger Hall', text: 'Tap your Hall to raise it. A Keep takes four to a party, opens more spots to build on, and lets buildings and shops reach level 2.' },
   { id: 'treasures', opens: 'treasures', name: 'Heroes’ treasures', text: 'From level 5, each hero is looking for something of their own. Their page says what they need to do to find it. It makes them stronger for good.' },
   { id: 'landmarks', opens: 'levels', name: 'Landmarks', text: 'An isle you’ve won has a landmark that helps the whole town, and room for two buildings. Tap it to make it better.' },

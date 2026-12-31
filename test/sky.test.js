@@ -12,7 +12,7 @@ import { chooseTarget } from '../src/sim/sky/minds.js';
 import { bounty, lookOut, post, prepare, raidersLeft, setTrap } from '../src/sim/sky/raids.js';
 import { SKILLS, canLearn, pointsLeft } from '../src/sim/sky/skills.js';
 import { SkyWorld } from '../src/sim/sky/SkyWorld.js';
-import { armour, blow, maxHp } from '../src/sim/sky/stats.js';
+import { armour, blow, levelCap, maxHp } from '../src/sim/sky/stats.js';
 import { HOW, TASKS, chapter, known, newAt, perk, progress, unfinished, waiting } from '../src/sim/sky/goals.js';
 import { CHAPTERS, STEPS, chapterOf } from '../src/sim/sky/story.js';
 import { WAYS as SHOWN } from '../src/sky/guide.js';
@@ -27,6 +27,7 @@ import { WAY_IDS, stranger, waysideToday } from '../src/sim/sky/wayside.js';
 import { doorstep, findPath, frontage, isOpen, openSpot, townMap } from '../src/sim/sky/paths.js';
 import { FEET } from '../src/sim/sky/feet.js';
 import { WAYS } from '../src/sim/sky/ways.js';
+import { huntRate, troubled, waitingFor } from '../src/sim/sky/hunt.js';
 import { BESIDE, BOARD, DECOR, standing } from '../src/sim/sky/decor.js';
 
 const run = (w, seconds, until = () => false) => {
@@ -1163,5 +1164,148 @@ describe('turn-based battles (a trial)', () => {
       run(w, 120, () => w.scene === 'home');
       expect(w.scene).toBe('home');
     }
+  });
+});
+
+describe('the Long Hunt', () => {
+  const FIVE = ['gwen', 'osric', 'pip', 'amity', 'nib'];
+  const hunt = (seed = 1, ids = FIVE) => {
+    const time = { now: 1.7e12 }, w = startAt(3, { seed, clock: () => time.now });
+    w.sendHunting(ids);
+    return { w, time };
+  };
+
+  it('opens with the Training Yard, and has room for so many', () => {
+    const early = world({ step: stepOf('yard') });
+    expect(early.sendHunting(['osric'])).toBe(false);
+    const { w } = hunt();
+    expect(w.hunt.party).toEqual(FIVE);
+    expect(w.heroes.every((h) => h.at === 'hunt')).toBe(true);
+    expect(w.sendHunting(['gwen'])).toBe(false);
+  });
+
+  it('is watched as one big isle, where packs are fought, and come back', () => {
+    const { w } = hunt(), down = count(w.events, 'packDown');
+    expect(w.watchHunt()).toBe(true);
+    run(w, 120);
+    expect(down()).toBeGreaterThan(w.exp.packs.length);
+    expect(w.foes.filter((f) => f.alive).length).toBeGreaterThan(8);
+    for (const u of [...w.party(), ...w.foes]) expect(Math.hypot(u.x, u.z) < SKY.hunt.r).toBe(true);
+  });
+
+  it('leaves the rest of a camp asleep while one pack is fought', () => {
+    const { w } = hunt();
+    w.watchHunt();
+    run(w, 60, () => w.fighting);
+    expect(new Set(w.foes.filter((f) => f.alive && f.awake).map((f) => f.pack)).size < 3).toBe(true);
+  });
+
+  it('pays into your own purse, not the hold, and uses no trip', () => {
+    const { w } = hunt(), was = w.gold, trips = w.tripsLeft;
+    w.watchHunt();
+    run(w, 240);
+    expect(w.gold).toBeGreaterThan(was);
+    expect(w.hold.gold).toBe(0);
+    expect(w.mats.scrap).toBeGreaterThan(0);
+    w.leaveHunt();
+    expect(w.scene).toBe('home');
+    expect(w.tripsLeft).toBe(trips);
+  });
+
+  it('wakes something big when the trouble bar’s full: it makes an entrance, and starts again once it’s beaten', () => {
+    const { w } = hunt(), beaten = count(w.events, 'bossDown');
+    w.watchHunt();
+    run(w, 300, () => w.exp.entrance);
+    const foe = w.exp.entrance.foe, at = w.time;
+    run(w, 1);
+    expect(w.time).toBe(at); // (everyone's staring)
+    expect(foe.awake).toBe(false);
+    run(w, 180, beaten);
+    expect(beaten()).toBe(1);
+    expect(w.hunt.bosses).toBe(1);
+    expect(w.hunt.trouble < 3).toBe(true);
+    expect(w.scene).toBe('isle');
+  });
+
+  it('gets the fallen up again', () => {
+    const { w } = hunt();
+    w.watchHunt();
+    w.hurt(w.hero('pip'), 1e6, null);
+    expect(w.hero('pip').alive).toBe(false);
+    run(w, SKY.hunt.wake + 1, () => w.hero('pip').alive);
+    expect(w.hero('pip').alive).toBe(true);
+  });
+
+  it('goes where it’s pointed', () => {
+    const { w } = hunt();
+    w.watchHunt();
+    w.foes = [];
+    for (const p of w.exp.packs) Object.assign(p, { down: true, t: -999 });
+    w.huntTo(-9, 6);
+    run(w, 14, () => !w.exp.rally);
+    expect(w.party().every((h) => Math.hypot(h.x + 9, h.z - 6) < 3)).toBe(true);
+  });
+
+  it('pays by the clock when it’s left alone, up to so many hours', () => {
+    const { w, time } = hunt(), H = SKY.hunt, was = w.gold;
+    time.now += 3600000;
+    expect(waitingFor(w).gold).toBe(Math.floor(huntRate(w).gold * H.away));
+    time.now += 99 * 3600000;
+    expect(waitingFor(w).full).toBe(true);
+    const got = w.collectHunt();
+    expect(got.gold).toBe(Math.floor(huntRate(w).gold * H.away * H.hours));
+    expect(w.gold).toBe(was + got.gold);
+    expect(troubled(w)).toBe(true); // (and it waits to be watched)
+    expect(w.hunt.bosses).toBe(0);
+    expect(waitingFor(w).gold).toBe(0);
+  });
+
+  it('is paid by how the party did while it was watched', () => {
+    const { w } = hunt();
+    w.watchHunt();
+    run(w, SKY.hunt.measure + 30);
+    w.leaveHunt();
+    expect(w.hunt.rate.xp).toBeGreaterThan(50);
+    w.callHunters('gwen');
+    expect(w.hunt.rate).toBe(null);
+  });
+
+  it('lets anybody go at once for something else', () => {
+    const { w } = hunt();
+    w.ship.crew = [];
+    expect(w.toggleCrew('gwen')).toBe(true);
+    expect(w.hero('gwen').at).toBe('home');
+    expect(w.hunt.party).toHaveLength(4);
+    w.callHunters();
+    expect(w.heroes.every((h) => h.at === 'home')).toBe(true);
+  });
+
+  it('is saved, watched or not', () => {
+    for (const watched of [false, true]) {
+      const { w, time } = hunt();
+      if (watched) w.watchHunt();
+      expect(canSave(w)).toBe(true);
+      const again = new SkyWorld({ seed: 2, clock: () => time.now });
+      expect(fromSave(again, JSON.parse(JSON.stringify(toSave(w))))).toBe(true);
+      expect(again.hunt.party).toEqual(FIVE);
+      expect(again.hero('pip').at).toBe('hunt');
+      const since = time.now;
+      time.now += 4 * 3600000;
+      expect(comeBack(again, since).hunt.xp).toBeGreaterThan(100);
+    }
+  });
+
+  it('stops at a level cap that each lord raises', () => {
+    const w = new SkyWorld({ seed: 1, first: 'gwen' }), h = w.hero('gwen'), C = SKY.growth.cap;
+    w.learn(h, 1e6);
+    expect(h.level).toBe(C.base);
+    expect(h.xp).toBe(SKY.growth.xp[C.base - 1]); // (one level's worth put by)
+    w.isle('goblin').state = 'home';
+    w.learn(h, 0);
+    expect(h.level).toBe(C.base + 1);
+    for (const i of w.isles) i.state = 'home';
+    expect(levelCap(w)).toBe(C.base + C.seal * 7);
+    w.learn(h, 1e6);
+    expect(h.level).toBe(SKY.growth.xp.length + 1);
   });
 });

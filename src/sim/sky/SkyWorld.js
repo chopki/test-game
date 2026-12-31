@@ -15,8 +15,9 @@ import { begin, lookOut, prepare, updateRaid, updateRafts } from './raids.js';
 import { settle, updateShip } from './ship.js';
 import { claimChest, claimTask, perk, updateGoals } from './goals.js';
 import { empty, look, stow, unload } from './hold.js';
+import { collectHunt, huntCall, huntSend, huntSlain, huntStill, huntTo, leaveHunt, newHunt, watchHunt } from './hunt.js';
 import { canLearn } from './skills.js';
-import { armour, forget, gives, maxHp } from './stats.js';
+import { armour, forget, gives, levelCap, maxHp } from './stats.js';
 import { STEPS, open, updateStory } from './story.js';
 import { TREASURES } from './tales.js';
 import { settle as stepOut } from './paths.js';
@@ -29,7 +30,7 @@ import { finishShopping, merchantCalls, mind, minding, newShop, payWages, rivalC
  *
  * There are two scenes: 'home', and 'isle' while the party is out on an expedition (`exp`: see expedition.js). Home holds its breath meanwhile.
  * Home goes through phases: 'day' (so many trips), 'evening' (shops, the fire, games), and 'prep' then 'raid' when raiders are faced.
- * Heroes carry `at`: 'home', 'isle', 'ship' or 'errand'. `clock` gives the real time in milliseconds, for errands and time away.
+ * Heroes carry `at`: 'home', 'isle', 'ship', 'errand' or 'hunt'. `clock` gives the real time in milliseconds, for errands and time away.
  */
 export class SkyWorld {
   /** `first`: the hero to begin with; without one there's nobody till start() is called (the choice at the bar). */
@@ -47,7 +48,7 @@ export class SkyWorld {
     this.tripsToday = 0;
     this.won = false;
     this.gold = SKY.startingGold;
-    this.mats = { timber: 0, crystal: 0 };
+    this.mats = { timber: 0, crystal: 0, scrap: 0 };
     this.nextId = 1;
     this.buildings = [];
     this.heroes = [];
@@ -111,6 +112,7 @@ export class SkyWorld {
     this.stats = { slain: 0, raids: 0, raidsLost: 0, errands: 0, trips: 0, evenings: 0, parts: 0, orders: 0, sold: 0, till: 0, bought: 0, gear: 0, scenes: 0, choices: 0, games: 0, royal: 0, fairs: 0, led: 0, marks: 0, tricks: 0, skills: 0, cooked: 0, minded: 0, posts: 0, casts: 0, drunk: 0, grown: 0, hold: 0 };
     this.isles = SKY.isles.map((def) => ({ id: def.id, def, x: 0, z: -40, state: 'wild', slot: null, level: 1 }));
     this.exp = null;
+    this.hunt = newHunt();
     this.ship = { x: SKY.home.berth[0], z: SKY.home.berth[1], heading: 1, state: 'berth', t: 0, next: 0, dest: null, isle: null, crew: [], tow: null, tale: null, figurehead: null, landing: 0 };
     this.chat = null;
     this.chatWait = 6;
@@ -596,6 +598,7 @@ export class SkyWorld {
   toggleCrew(id) {
     const s = this.ship;
     if (s.state !== 'berth') return false;
+    if (this.hero(id)?.at === 'hunt') this.callHunters(id); // (back at once, for this)
     if (s.crew.includes(id)) s.crew = s.crew.filter((q) => q !== id);
     else if (s.crew.length < this.partySize && this.hero(id)?.at === 'home') {
       const b = minding(this, id);
@@ -742,6 +745,33 @@ export class SkyWorld {
     return true;
   }
 
+  // ---- the Long Hunt
+  sendHunting(ids) {
+    return huntSend(this, ids);
+  }
+
+  /** Call a hunter home, or everybody. */
+  callHunters(id = null) {
+    return huntCall(this, id);
+  }
+
+  collectHunt() {
+    return collectHunt(this);
+  }
+
+  watchHunt() {
+    return watchHunt(this);
+  }
+
+  leaveHunt() {
+    return leaveHunt(this);
+  }
+
+  /** On the hunt: over there, please. */
+  huntTo(x, z) {
+    return huntTo(this, x, z);
+  }
+
   // ---- goals, and the hold
   claimTask(id) {
     return claimTask(this, id);
@@ -784,6 +814,7 @@ export class SkyWorld {
   }
 
   prepareRaid() {
+    if (this.raid && this.hunt.party.length && this.scene === 'home') this.callHunters(); // (all hands)
     return prepare(this);
   }
 
@@ -834,6 +865,7 @@ export class SkyWorld {
   // ---------------------------------------------------------------- time
 
   update(dt) {
+    if (huntStill(this, dt)) return; // (something big's making an entrance)
     this.time += dt;
     this.hush -= dt;
     for (const k in this.spells) this.spells[k] = Math.max(0, this.spells[k] - dt);
@@ -990,13 +1022,15 @@ export class SkyWorld {
     this.stats.slain++;
     const hero = by?.def.ability ? by : null;
     const purse = hero ? (hero.def.purse ?? 0) + (gives(this, hero).purse ?? 0) : 0;
-    this.earn(Math.round(f.def.gold * (1 + purse)), f);
+    const pay = this.exp?.hunt ? SKY.hunt.pay : { gold: 1, xp: 1 }, coin = f.def.gold * (1 + purse) * pay.gold;
+    this.earn(this.exp?.hunt ? Math.floor(coin + this.rng.next()) : Math.round(coin), f);
     if (hero?.def.streak) (hero.streak = Math.min(hero.def.streak.max, hero.streak + 1)), (hero.streakT = hero.def.streak.lasts);
     if (hero) this.did(hero, 'slain', 1);
     const there = this.heroes.filter((h) => h.alive && h.at === f.at);
-    for (const h of there) this.learn(h, (f.def.xp / Math.max(1, there.length)) * (h === hero ? 1.6 : 1.1));
-    if (this.exp) (this.exp.tally.slain++, (this.exp.tally.xp += f.def.xp));
+    for (const h of there) this.learn(h, ((f.def.xp * pay.xp) / (this.exp?.hunt ? 1 : Math.max(1, there.length))) * (h === hero && !this.exp?.hunt ? 1.6 : 1.1));
+    if (this.exp) (this.exp.tally.slain++, (this.exp.tally.xp += f.def.xp * pay.xp));
     this.events.emit('slain', { foe: f });
+    if (this.exp?.hunt) huntSlain(this, f, there);
     if (f.def.lord) for (const h of there) this.did(h, 'lords', 1);
     if (f.def.lord && this.exp && !this.exp.won) {
       if (SKY.trophies[f.type] && !this.trophies.includes(f.type)) this.trophies.push(f.type), this.exp.tally.found.push(SKY.trophies[f.type].name), stow(this, 'trophy', f.type);
@@ -1006,13 +1040,15 @@ export class SkyWorld {
   }
 
   learn(h, xp) {
-    const G = SKY.growth;
+    const G = SKY.growth, cap = levelCap(this), was = h.xp;
     h.xp += xp * (1 + (gives(this, h).xp ?? 0));
-    while (h.level <= G.xp.length && h.xp >= G.xp[h.level - 1]) {
+    while (h.level < cap && h.xp >= G.xp[h.level - 1]) {
       h.level++;
       this.refit(h);
       this.events.emit('levelled', { hero: h, trick: h.level === G.ability, point: h.level <= G.points, master: h.level === G.master });
     }
+    // (As far as they can go till another lord's beaten: the next level's worth is kept for them, and no more.)
+    if (h.level >= cap) h.xp = Math.max(was, Math.min(h.xp, G.xp[h.level - 1] ?? h.xp));
   }
 
   /** Something a hero's done, that their treasure may be waiting on. */
@@ -1090,6 +1126,7 @@ export class SkyWorld {
       if (prize) (this.today.won = true), this.earn(prize.gold, this.hall), this.haul(prize, null);
     }
     this.changed();
+    for (const h of this.heroes) this.learn(h, 0); // (a lord beaten may be a level they'd been waiting for)
     tradeFor(this, Math.min(240, e.t));
     const star = Object.entries(e.tally.by).sort((a, b) => b[1] - a[1])[0];
     this.events.emit('homecoming', { isle: e.isle, won: e.won, tally: e.tally, star: star ? this.hero(star[0]) : null, minutes: e.t / 60, last: Boolean(e.won && e.isle.def.last), wages, extra, hatched, score, prize, second });
@@ -1114,7 +1151,7 @@ export class SkyWorld {
 
   /** Rouse everyone who's with `u`. */
   wake(u) {
-    for (const f of this.foes) if (together(f, u)) f.awake = true;
+    for (const f of this.foes) if (together(f, u) && (!this.exp?.hunt || f.pack === u.pack)) f.awake = true; // (on the hunt, only its own pack)
   }
 
   spawn(type, at, x, z, hpTimes = 1) {
@@ -1178,7 +1215,7 @@ export class SkyWorld {
   earn(gold, where) {
     if (gold <= 0) return;
     // (Out on an isle it goes into the hold.)
-    if (this.exp) (this.hold.gold += gold), (this.exp.tally.gold += gold);
+    if (this.exp && !this.exp.hunt) (this.hold.gold += gold), (this.exp.tally.gold += gold);
     else this.gold += gold;
     this.events.emit('earned', { gold, x: where?.x ?? 0, z: where?.z ?? 0 });
   }
