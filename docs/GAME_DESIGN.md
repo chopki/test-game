@@ -490,6 +490,8 @@ some take spark, which the whole party shares: 4 to start, 1 a turn, 1 for each 
 into something hurts them more. Every third round the steam vents blow and hurt whoever stands on them. The list down the side shows who's next, and what each foe means to do. From round 8 everybody hits
 harder every round (20% more each), so it always ends. The rounds are counted from 1 again in each area. There are three battlefields so far: the Airship Dock (40 squares, where every isle begins), the Foundry (54) and the Boiler Hall (83); `SKY.battle.routes` says which come in what order. The isle is won when its lord falls.
 
+**A tap on a hero is a look at them**, wherever they are: at home, of an evening, on an isle, in a raid or on the hunt it opens their page, and everything waits meanwhile. Tricks are used from the faces along the bottom, and an evening's game is asked for by its dice. Before a raid lands the first tap chooses a hero to place, and a second opens their page. In a turn-based battle it's a card with their health, might, armour, squares, speed and four skills (unless a skill's being aimed).
+
 **The Long Hunt** (a rough version, from the Training Yard on). Up to five heroes camp in the Wilds, one big isle with nine packs on it, and fight whatever's nearest by themselves. A pack is back 24
 seconds after it's been beaten, once nobody's near. Nobody's told what to do: heroes pick their own fights and use their own tricks. When they're worn they stop for breath, and
 whoever falls wakes at the camp 25 seconds later. Ten packs fill the **Trouble** bar, and then Thump wakes up: he makes an entrance, is 10% tougher each time (up to 12 times), and pays 16 gold, 4 scrap and 8

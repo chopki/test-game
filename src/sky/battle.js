@@ -57,7 +57,7 @@ export class BattleScreen {
     [this.cam.x, this.cam.y] = this._middle();
     this.root.hidden = false;
     document.body.classList.add('battling');
-    $('bt-end').hidden = $('bt-ask').hidden = $('bt-menu').hidden = true;
+    $('bt-end').hidden = $('bt-ask').hidden = $('bt-who').hidden = $('bt-menu').hidden = true;
     this._controls();
     this.size();
     this._resize = () => this.size();
@@ -162,7 +162,8 @@ export class BattleScreen {
         auto: () => ((this.auto = !this.auto), this._clear(), ($('bt-menu').hidden = true)),
         quick: () => (this.quick = this.quick === 1 ? 2 : 1),
         fly: () => { $('bt-menu').hidden = true; this.b.over ??= 'lost'; this.gaveUp = true; },
-        who: () => { const u = this.b.units.find((q) => q.uid === Number(id)); if (u) this.look = u.uid; },
+        who: () => { const u = this.b.units.find((q) => q.uid === Number(id)); if (u?.side === 'hero') this._who(u); else if (u) this.look = u.uid; },
+        whodone: () => ($('bt-who').hidden = true),
         answer: () => { const got = answer(this.b, Number(id)); if (got) (this.told = got), (this.last.ask = null); },
         told: () => { this.told = null; $('bt-ask').hidden = true; },
         done: () => this.done(this.b, id),
@@ -228,6 +229,8 @@ export class BattleScreen {
   /** A finger on the board. */
   tap(x, y) {
     if (!$('bt-menu').hidden) return void ($('bt-menu').hidden = true);
+    // One of ours: a look at them, whoever's turn it is. (Unless a skill's being aimed.)
+    if (!this.skill && !this.b.over) { const c = this._under(x, y), who = c && at(this.b, c); if (who?.side === 'hero') return this.sound.hear('tap'), this._who(who); }
     // Something lying about, or the way on?
     const thing = this.b.areas[this.a].things.find((t) => { const [px, py, k] = this._spot(...t.cell); return !t.taken && abs(x - px) < 34 * k + 8 && y < py + 18 * k && y > py - 92 * k; });
     if (this.b.calm) {
@@ -265,6 +268,7 @@ export class BattleScreen {
   tick(dt) {
     dt = min(dt, 0.05);
     this.t += dt;
+    if (!$('bt-who').hidden) return void this.draw(); // (everything waits while somebody's being looked at)
     this._play(dt * this.quick * (this.auto ? 1.3 : 1));
     if (!this.step && this.read >= this.b.steps.length) {
       const u = active(this.b);
@@ -408,6 +412,15 @@ export class BattleScreen {
       if (s.id === 'burst') for (let n = 0; n < 16; n++) this._puff(q.p, 1.2);
       if (s.id === 'bomb') for (let n = 0; n < 10; n++) this._puff(put(s.to), 1);
     }
+  }
+
+  /** One of ours, close up: how they are, and what they can do. */
+  _who(u) {
+    const kit = Object.entries(skillsOf(u)).map(([id, s]) => `<div class="bt-kit"><img src="${paint(ICON[id])}" alt="" /><span><b>${s.name}</b> <em>${s.ap} ${s.ap === 1 ? 'action' : 'actions'}${s.ep ? `, ${s.ep} spark` : ''}</em><br />${s.text}</span></div>`).join('');
+    const now = [u.shield && `${round(u.shield)} shield`, u.guard && 'standing firm', u.dodge && 'the next blow misses', u.watch && 'lying in wait', u.stunned && 'stunned', u.held && 'can’t walk', u.weak && 'hitting less hard'].filter(Boolean).join(', ');
+    $('bt-who').innerHTML = `<div class="bt-plate" role="dialog" aria-label="${u.name}"><div class="bt-id"><img src="${this._faceOf(u)}" alt="" /><div><h2>${u.name}</h2><span class="bt-life"><u style="width:${(100 * max(0, u.hp)) / u.maxHp}%"></u><b>${round(max(0, u.hp))} / ${round(u.maxHp)} health</b></span></div></div>
+      <div class="bt-nums"><span><b>${round(u.power)}</b>Might</span><span><b>${round(u.armour * 100)}%</b>Armour</span><span><b>${u.move}</b>Squares</span><span><b>${u.speed.toFixed(1)}</b>Speed</span></div>${now ? `<p>Just now: ${now}.</p>` : ''}${kit}<button type="button" data-bt="whodone">Back to it</button></div>`;
+    $('bt-who').hidden = false;
   }
 
   /** Somebody wants an answer; then what came of it. */

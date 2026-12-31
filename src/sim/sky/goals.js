@@ -133,7 +133,7 @@ export function updateGoals(w, dt) {
 export const HOW = [
   { id: 'trips', opens: 'inn', name: 'Trips', text: 'Tap Sail, choose who’s going, and set off. A day is one trip to begin with, then two, then three. Whoever stays at home learns a little too.' },
   { id: 'isles', opens: 'inn', name: 'Finding the way', text: 'An isle is a string of islets. Tap a sign to lead the party there. The lord is on the last one: beat him and the isle comes home with you.' },
-  { id: 'fights', opens: 'inn', name: 'Fights', text: 'Heroes fight by themselves. Tap a foe to mark it and they’ll all go for it. Tap a hero’s face to use their trick, once it glows. If it goes badly, go home: you keep what’s in the hold.' },
+  { id: 'fights', opens: 'inn', name: 'Fights', text: 'Heroes fight by themselves. Tap a foe to mark it and they’ll all go for it. Tap a hero’s face, along the bottom, to use their trick once it glows; tap the hero to see how they’re doing. If it goes badly, go home: you keep what’s in the hold.' },
   { id: 'hold', opens: 'inn', name: 'The ship’s hold', text: 'What you win on an isle goes into the hold, and is unloaded at home. The chest at the side of the screen shows what’s aboard, and everything else you’ve put by.' },
   { id: 'evenings', opens: 'evenings', name: 'Evenings', text: 'When the day’s trips are done, everyone sits by the fire. Say good night and the rents come in with the morning. You can call it a day early, from Sail.' },
   { id: 'chart', opens: 'chart', name: 'The sky chart', text: 'Everywhere you can sail to. Tap an isle to see how tough it is, and set a course. Skulls show how hard a fight to expect.' },

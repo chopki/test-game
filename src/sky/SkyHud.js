@@ -679,22 +679,21 @@ export class SkyHud {
       const [x, z] = v.toGround(px, py), t = nearTrap(w, x, z), h = v.pick(w, px, py)?.hero;
       if (v.trapping) return void (setTrap(w, v.trapping, x, z) && ((v.trapping = null), this.game.sound.hear('thud')));
       if (t) return void takeTrap(w, t.id);
-      if (h && h.id !== v.posting) return void (v.posting = h.id);
+      // (The first tap chooses them; another's for a look at them.)
+      if (h) return void (h.id !== v.posting ? (v.posting = h.id) : this._open({ kind: 'book', id: h.id }));
       if (v.posting) post(w, v.posting, x, z), this.game.sound.hear('tap');
       return;
     }
     const hit = v.pick(w, px, py);
     if (hit?.kind === 'foe') return void w.mark(hit.foe.id);
     if (hit?.kind === 'find') return void w.openFind(hit.find.id);
+    if (hit?.kind === 'dice') return this._askGame(hit.game);
+    // Wherever they are, a tap on a hero opens their page. (Tricks are on the faces along the bottom.)
+    if (hit?.kind === 'hero') return this.game.sound.hear('page'), this._open({ kind: 'book', id: hit.hero.id });
     if (w.exp?.hunt) return;
     if (hit?.kind === 'spot') return void w.gather(hit.spot);
     if (hit?.kind === 'board') return void this.toggle('orders');
     if (hit?.kind === 'node') return void (hit.node !== w.exp.goal && w.goTo(hit.node));
-    if (hit?.kind === 'hero') {
-      if (w.scene === 'isle' || w.phase === 'raid') return void w.trick(hit.hero.id);
-      const g = w.evening?.games.find((q) => q.host === hit.hero.id && !w.evening.played.includes(q.id));
-      return g ? this._askGame(g.id) : this._open({ kind: 'book', id: hit.hero.id });
-    }
     if (w.scene === 'home' && w.phase !== 'raid') {
       if (hit?.kind === 'merchant') return this.look(w.building('market')[0]);
       if (hit?.kind === 'building') {
@@ -861,7 +860,7 @@ export class SkyHud {
   /** On the hunt there's nothing to order about: what's been won so far, how everybody's coming on, and the way out. (Filled in, and kept up, by `_tally`.) */
   _camp(w) {
     const tile = ([key, pic, name]) => `<div class="hx" data-tile="${key}" title="${name}"><img src="${pic}" alt="${name}" draggable="false" /><b>0</b></div>`;
-    const card = (id) => `<div class="hc" data-card="${id}" style="--guild:${COLOUR[id]}"><div class="pf"><span><img src="${portrait(id)}" alt="" draggable="false" /></span><q></q></div><b>${esc(CAST[id].name.replace('Ser ', ''))}</b><span class="sk-bar"><u></u></span><small></small></div>`;
+    const card = (id) => `<button type="button" class="hc" data-act="hero" data-id="${id}" data-card="${id}" style="--guild:${COLOUR[id]}" aria-label="${esc(CAST[id].name)}: have a look"><div class="pf"><span><img src="${portrait(id)}" alt="" draggable="false" /></span><q></q></div><b>${esc(CAST[id].name.replace('Ser ', ''))}</b><span class="sk-bar"><u></u></span><small></small></button>`;
     return `<div class="hunt-tray" role="group" aria-label="Won on this hunt">${TRAY.map(tile).join('')}</div><div class="hunt-cards">${w.hunt.party.map(card).join('')}</div><div class="tools"><button type="button" class="tl" data-act="leavehunt"><img src="${icon('home')}" alt="" draggable="false" />Leave them to it</button></div>`;
   }
 

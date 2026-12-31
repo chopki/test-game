@@ -392,6 +392,14 @@ test('a turn-based battle: walk, look, strike, end the turn, let them get on wit
   await tap(...to);
   await page.waitForFunction(() => window.sky.battle._mine());
   expect(await world(page, () => window.sky.battle.b.units.find((u) => u.look === 'gwen').cell)).toEqual(to);
+  // A tap on one of ours is for a look at them.
+  await tap(...to);
+  await expect(page.locator('#bt-who')).toContainText('Volley');
+  await page.locator('[data-bt=whodone]').click();
+  await page.locator('#bt-cards button').first().click();
+  await expect(page.locator('#bt-who')).toContainText('Crystal Knight');
+  await page.locator('[data-bt=whodone]').click();
+  await expect(page.locator('#bt-who')).toBeHidden();
   // Pick a skill, and see what it does.
   await page.locator('#bt-skills button').nth(3).click();
   await expect(page.locator('#bt-tip')).toContainText('Tap it again to do it');
@@ -497,6 +505,15 @@ test('Sky Isles: the Long Hunt, watched and left alone', async ({ page }) => {
   });
   await page.mouse.click(...at);
   expect(await world(page, () => window.sky.world.hunt.got.chests)).toBe(1);
+  // A tap on a hero, or their card, opens their page.
+  const pip = await page.evaluate(() => { const { world: w, view: v } = window.sky, h = w.hero('pip'); w.exp.finds = []; for (const q of w.party()) q.z += 5; Object.assign(h, { x: v.cx, z: v.cz }); return v.toScreen(h.x, h.z, 0.6); });
+  await page.mouse.click(...pip);
+  await expect(page.locator('#sk-page')).toContainText('Might');
+  expect(await world(page, () => window.sky.hud.page.id)).toBe('pip');
+  await page.locator('#sk-page [data-act=closepage]').click();
+  await page.locator('#sk-dock [data-card=gwen]').click();
+  expect(await world(page, () => window.sky.hud.page.id)).toBe('gwen');
+  await page.locator('#sk-page [data-act=closepage]').click();
   await expect(page.locator('#sk-dock [data-tile=chests] b')).toHaveText('1');
   await page.evaluate(() => (window.sky.speed = 1));
   // Something big wakes, and says so.
@@ -513,5 +530,58 @@ test('Sky Isles: the Long Hunt, watched and left alone', async ({ page }) => {
   await page.locator('#sk-hunt').click();
   await page.locator('#sk-body [data-act=huntback]').click();
   expect(await world(page, () => window.sky.world.heroes.every((h) => h.at === 'home'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('Sky Isles: a tap on a hero opens their page, wherever they are', async ({ page }) => {
+  const errors = await open(page, 'seed=3&intro=0&save=0&first=gwen');
+  await page.evaluate(() => { window.sky.restart(4); window.sky.speed = 0; });
+  await dismiss(page);
+  // (Everybody else is stood well out of the way.)
+  const look = async (set) => {
+    const at = await page.evaluate((set) => {
+      const { world: w, view: v } = window.sky, h = w.hero('gwen');
+      Object.assign(w, set);
+      if (set.scene) for (const q of w.heroes) q.at = set.scene;
+      w.heroes.forEach((q, i) => Object.assign(q, { x: q === h ? 0.5 : -7 + i, z: q === h ? 3.4 : -5 }));
+      return v.toScreen(h.x, h.z, 0.6);
+    }, set);
+    await page.mouse.click(...at);
+  };
+  const seen = async () => {
+    await expect(page.locator('#sk-page')).toContainText('Might');
+    expect(await world(page, () => window.sky.hud.page.id)).toBe('gwen');
+    await page.locator('#sk-page [data-act=closepage]').click();
+    await expect(page.locator('#sk-page')).toBeHidden();
+  };
+  await look({});
+  await seen();
+  // Of an evening a dice is a game, and whoever's under it is still themselves.
+  await look({ phase: 'evening', evening: { games: [{ id: 'targets', host: 'gwen' }], played: [] } });
+  await seen();
+  await page.mouse.click(...(await page.evaluate(() => { const { world: w, view: v } = window.sky, h = w.hero('gwen'); return v.toScreen(h.x, h.z, 1.75); })));
+  await expect(page.locator('#game-ask')).toBeVisible();
+  await page.evaluate(() => window.sky.hud.close());
+  await look({ phase: 'raid', evening: null });
+  await seen();
+  // Out on an isle, in the middle of it all.
+  await page.evaluate(() => { window.sky.tour('wreck'); window.sky.speed = 0; });
+  await dismiss(page);
+  await page.waitForTimeout(400);
+  const id = await page.evaluate(() => window.sky.world.party()[0].id);
+  await page.mouse.click(...(await page.evaluate(() => { const { world: w, view: v } = window.sky, h = w.party()[0]; for (const q of [...w.party(), ...w.foes]) q.x += 9; Object.assign(h, { x: v.cx, z: v.cz }); return v.toScreen(h.x, h.z, 0.6); })));
+  await expect(page.locator('#sk-page')).toContainText('Might');
+  expect(await world(page, () => window.sky.hud.page.id)).toBe(id);
+  await page.locator('#sk-page [data-act=closepage]').click();
+  // Before a raid, the first tap chooses who to place, and another's for a look at them.
+  await page.evaluate(() => { window.sky.tour('raid'); });
+  await dismiss(page);
+  await page.locator('#sk-page [data-act=prepare]').click();
+  await page.evaluate(() => (window.sky.view.posting = 'osric'));
+  const spot = () => page.evaluate(() => { const { world: w, view: v } = window.sky, h = w.hero('gwen'); for (const q of w.heroes) if (q !== h) q.x = -9; Object.assign(h, { x: 0.5, z: 3.4 }); return v.toScreen(h.x, h.z, 0.6); });
+  await page.mouse.click(...(await spot()));
+  expect(await world(page, () => window.sky.view.posting)).toBe('gwen');
+  await page.mouse.click(...(await spot()));
+  await expect(page.locator('#sk-page')).toContainText('Might');
   expect(errors).toEqual([]);
 });

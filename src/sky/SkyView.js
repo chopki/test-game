@@ -1114,8 +1114,9 @@ export class SkyView {
 
   // ---------------------------------------------------------------- picking
 
-  /** What a tap at (px, py) means: a foe, hero, building, plot, isle or the ship; the nearest, foes first. */
+  /** What a tap at (px, py) means: a foe, hero, building, plot, isle or the ship. */
   pick(w, px, py) {
+    let gap = 0;
     const near = (list, y, r) => {
       let best = null, d = r;
       for (const u of list) {
@@ -1123,13 +1124,18 @@ export class SkyView {
         const q = hypot(ux - px, uy - py);
         if (q < d) (d = q), (best = u);
       }
+      gap = d;
       return best;
     };
-    if (w.exp?.hunt) { const find = near(w.exp.finds, 0.4, max(34, 0.95 * this.scale)); return find && { kind: 'find', find }; } // (there's nothing else to do out there)
-    const foe = near(w.foes.filter((f) => f.alive && (!w.exp || w.exp.nodes[f.node].seen)), (f) => (f.def.fly ? f.def.fly * 0.72 : 0) + 0.5 * (f.def.size ?? 1), max(24, 0.7 * this.scale));
-    if (foe) return { kind: 'foe', foe };
-    const hero = near(w.heroes.filter((h) => h.at === w.scene), 0.6, max(24, 0.6 * this.scale));
+    if (w.exp?.hunt) { const find = near(w.exp.finds, 0.4, max(34, 0.95 * this.scale)); if (find) return { kind: 'find', find }; }
+    // A dice over somebody's head is a game; the rest of them is them.
+    const dice = near((w.evening?.games ?? []).filter((q) => !w.evening.played.includes(q.id) && w.hero(q.host)).map((q) => ({ id: q.id, x: w.hero(q.host).x, z: w.hero(q.host).z })), 1.75, max(20, 0.45 * this.scale));
+    if (dice) return { kind: 'dice', game: dice.id };
+    const hero = near(w.heroes.filter((h) => h.at === w.scene), 0.6, max(24, 0.6 * this.scale)), mine = hero ? gap : Infinity;
+    const foe = !w.exp?.hunt && near(w.foes.filter((f) => f.alive && (!w.exp || w.exp.nodes[f.node].seen)), (f) => (f.def.fly ? f.def.fly * 0.72 : 0) + 0.5 * (f.def.size ?? 1), max(24, 0.7 * this.scale));
+    if (foe && gap <= mine) return { kind: 'foe', foe }; // (in a scrum, whoever's nearer the finger)
     if (hero) return { kind: 'hero', hero };
+    if (w.exp?.hunt) return null;
     if (w.scene === 'isle') {
       const sign = this.signs?.find(([, x, y, r]) => hypot(x - px, y + 4 - py) < r + 8);
       if (w.exp.quiet) {
