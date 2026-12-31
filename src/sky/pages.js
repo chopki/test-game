@@ -34,7 +34,7 @@ export function barPage(hud) {
     <div class="pg-three">${Object.keys(BAR).map((id) => `<button type="button" class="${id === on ? 'on' : ''}" data-act="pick" data-id="${id}"><img src="${bigOf(hud, id)}" alt="" draggable="false" /><span><b>${CAST[id].name}</b><small>${BAR[id][0]}</small></span></button>`).join('')}</div></div>
     <div class="pg-tray"><h3>${c.name}, the ${role.toLowerCase()}</h3><p class="sk-says">“${esc(c.bar)}”</p>
       <div class="pg-nums">${['Toughness', 'Reach', 'Speed'].map((t, i) => `<span>${t}${pips(n[i], 5)}</span>`).join('')}</div>
-      <p><b>Plays like:</b> ${esc(c.plays)}</p>${btn('begin-with', `Start with ${c.name}`, { id: on, cls: 'wax wide big' })}<div class="pg-two">${SKY.testing.on ? btn('trial', 'Try a battle', { cls: 'wide' }) : ''}${btn('opentour', 'Take the tour', { cls: 'wide' })}</div></div></div>`;
+      <p><b>Plays like:</b> ${esc(c.plays)}</p>${btn('begin-with', `Start with ${c.name}`, { id: on, cls: 'wax wide big' })}${SKY.testing.on ? btn('tryhunt', 'Try the Long Hunt', { cls: 'wide' }) : ''}<div class="pg-two">${SKY.testing.on ? btn('trial', 'Try a battle', { cls: 'wide' }) : ''}${btn('opentour', 'Take the tour', { cls: 'wide' })}</div></div></div>`;
 }
 
 // ---------------------------------------------------------------- a shop, opened up
