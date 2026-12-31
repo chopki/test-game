@@ -498,6 +498,7 @@ export class SkyHud {
   _open(page) {
     this.closeSheet();
     this.page = page;
+    this._cryUntil = 0; // (old news would sit over its title)
     this._last.page = null;
     this._pageScroll = 0;
     if (page.kind === 'shop') this.art.want(`shop-${page.id}`);
