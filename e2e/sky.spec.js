@@ -577,7 +577,8 @@ test('Sky Isles: a tap on a hero opens their page, wherever they are', async ({ 
   await page.evaluate(() => { window.sky.tour('raid'); });
   await dismiss(page);
   await page.locator('#sk-page [data-act=prepare]').click();
-  await page.evaluate(() => (window.sky.view.posting = 'osric'));
+  await page.waitForTimeout(900); // (the view draws back first)
+  await page.evaluate(() => { window.sky.view.posting = 'osric'; window.sky.speed = 0; });
   const spot = () => page.evaluate(() => { const { world: w, view: v } = window.sky, h = w.hero('gwen'); for (const q of w.heroes) if (q !== h) q.x = -9; Object.assign(h, { x: 0.5, z: 3.4 }); return v.toScreen(h.x, h.z, 0.6); });
   await page.mouse.click(...(await spot()));
   expect(await world(page, () => window.sky.view.posting)).toBe('gwen');

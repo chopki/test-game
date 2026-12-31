@@ -418,9 +418,12 @@ export class BattleScreen {
   _who(u) {
     const kit = Object.entries(skillsOf(u)).map(([id, s]) => `<div class="bt-kit"><img src="${paint(ICON[id])}" alt="" /><span><b>${s.name}</b> <em>${s.ap} ${s.ap === 1 ? 'action' : 'actions'}${s.ep ? `, ${s.ep} spark` : ''}</em><br />${s.text}</span></div>`).join('');
     const now = [u.shield && `${round(u.shield)} shield`, u.guard && 'standing firm', u.dodge && 'the next blow misses', u.watch && 'lying in wait', u.stunned && 'stunned', u.held && 'can’t walk', u.weak && 'hitting less hard'].filter(Boolean).join(', ');
-    $('bt-who').innerHTML = `<div class="bt-plate" role="dialog" aria-label="${u.name}"><div class="bt-id"><img src="${this._faceOf(u)}" alt="" /><div><h2>${u.name}</h2><span class="bt-life"><u style="width:${(100 * max(0, u.hp)) / u.maxHp}%"></u><b>${round(max(0, u.hp))} / ${round(u.maxHp)} health</b></span></div></div>
-      <div class="bt-nums"><span><b>${round(u.power)}</b>Might</span><span><b>${round(u.armour * 100)}%</b>Armour</span><span><b>${u.move}</b>Squares</span><span><b>${u.speed.toFixed(1)}</b>Speed</span></div>${now ? `<p>Just now: ${now}.</p>` : ''}${kit}<button type="button" data-bt="whodone">Back to it</button></div>`;
+    $('bt-who').innerHTML = `<div class="bt-page" role="dialog" aria-label="${u.name}"><header><button type="button" class="bt-back" data-bt="whodone" aria-label="Back"><i class="ic back"></i></button><h2>${u.name}</h2></header><div class="bt-figure"><canvas></canvas></div><div class="bt-about"><span class="bt-life"><u style="width:${(100 * max(0, u.hp)) / u.maxHp}%"></u><b>${round(max(0, u.hp))} / ${round(u.maxHp)} health</b></span>
+      <div class="bt-nums"><span><b>${round(u.power)}</b>Might</span><span><b>${round(u.armour * 100)}%</b>Armour</span><span><b>${u.move}</b>Squares</span><span><b>${u.speed.toFixed(1)}</b>Speed</span></div>${now ? `<p>Just now: ${now}.</p>` : ''}${kit}</div></div>`;
+    const p = this._look(u, false), c = $('bt-who').querySelector('canvas');
+    if (p) (c.width = p[3] * 2), (c.height = p[4] * 2), c.getContext('2d').drawImage(...p.slice(0, 5), 0, 0, c.width, c.height);
     $('bt-who').hidden = false;
+    $('bt-who').scrollTop = 0;
   }
 
   /** Somebody wants an answer; then what came of it. */

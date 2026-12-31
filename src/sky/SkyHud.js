@@ -754,7 +754,8 @@ export class SkyHud {
     const key = `${home}${p}${airy}${w.phase}${w.ship.state}${w.tripsLeft > 0}${w.step}${w.scene}${w.stats.trips > 0}`;
     if (this._last.where === key) return;
     this._last.where = key;
-    const on = { airy, 'page-dock': home && p && p !== 'bar', 'page-chart': p === 'chart' };
+    const on = { airy, 'page-dock': home && p && !['bar', 'book'].includes(p), // (a hero's page has the whole screen)
+      'page-chart': p === 'chart' };
     for (const k in on) document.body.classList.toggle(k, Boolean(on[k]));
     $('sk-journal').hidden = !airy || !w.heroes.length;
     $('sk-hold').hidden = !(airy && w.stats.trips > 0) && !(w.scene === 'isle' && !w.exp?.hunt && !p);

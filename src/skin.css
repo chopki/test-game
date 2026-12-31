@@ -1658,21 +1658,24 @@ body.entrance :is(.sk-top, .sk-line, .sk-bottom, .sk-lord) { visibility: hidden;
 .hc.full small { color: #f3b48a; }
 .sk-fly { position: absolute; z-index: 4; top: 0; left: 0; width: 30px; height: 30px; object-fit: contain; pointer-events: none; }
 
-/* a hero's card, in a battle */
-#bt-who { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #0a0c10a8; }
-#bt-who[hidden] { display: none; }
-#bt-who .bt-plate { max-height: 84vh; overflow: auto; padding: 16px 16px 14px; text-align: left; }
-.bt-id { display: flex; gap: 12px; align-items: center; }
-.bt-id img { width: 74px; height: 74px; border: 2px solid #c49a5a; border-radius: 8px; object-fit: cover; object-position: top; }
-.bt-id div { flex: 1; min-width: 0; }
-#battle .bt-id h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: 0.02em; }
+/* a hero's page, in a battle: the whole screen */
+#bt-who { position: absolute; inset: 0; z-index: 4; overflow: auto; background: radial-gradient(circle at 50% 24%, #5a4630, #1c1714 62%); }
+.bt-page { display: flex; flex-direction: column; max-width: 560px; min-height: 100%; margin: 0 auto; }
+.bt-page header { position: sticky; top: 0; z-index: 1; display: flex; gap: 12px; align-items: center; padding: calc(var(--safe-top, 0px) + 12px) 12px 10px; border-bottom: 2px solid #7a5f38; background: linear-gradient(#2c2621, #171412); }
+#battle .bt-page h2 { flex: 1; margin: 0 52px 0 0; color: #ffdc98; font: 700 28px/1.1 var(--hud); letter-spacing: 0.04em; text-align: center; text-transform: uppercase; }
+#battle .bt-back { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border: 2px solid #c49a5a; border-radius: 12px; background: linear-gradient(#4a3a28, #241e19); }
+.bt-back .ic { width: 28px; height: 28px; }
+.bt-figure { display: grid; flex: 1 0 200px; place-items: end center; max-height: 380px; padding-top: 14px; }
+.bt-figure canvas { width: auto; height: min(36vh, 330px); max-width: 80vw; object-fit: contain; filter: drop-shadow(0 8px 8px #000a); }
+.bt-about { flex: 1; padding: 16px 18px calc(var(--safe-bottom, 0px) + 18px); border-top: 2px solid #7a5f38; background: linear-gradient(#2c2621, #171412); }
+.bt-about p { margin: 0 0 8px; color: #ead9b8; font: 500 15px/1.3 var(--hud); }
 .bt-life { position: relative; display: block; overflow: hidden; height: 20px; border-radius: 5px; background: #0d0a08; color: #fff; font: 700 14px/20px var(--hud); text-align: center; text-shadow: 0 1px 2px #000; }
 .bt-life u { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#86c25a, #4b8a34); }
 .bt-life b { position: relative; }
 .bt-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
 .bt-nums span { padding: 6px 2px; border-radius: 6px; background: #0d0a0899; color: #cfa565; font: 600 13px/1.2 var(--hud); text-align: center; }
 .bt-nums b { display: block; color: #ffeec6; font-size: 18px; }
-.bt-kit { display: flex; gap: 10px; align-items: center; margin-top: 8px; color: #ead9b8; font: 500 14px/1.25 var(--hud); }
-.bt-kit img { width: 38px; height: 38px; flex: none; border-radius: 50%; object-fit: cover; }
+.bt-kit { display: flex; gap: 12px; align-items: center; margin-top: 12px; color: #ead9b8; font: 500 15px/1.3 var(--hud); }
+.bt-kit img { width: 46px; height: 46px; flex: none; border-radius: 50%; object-fit: cover; }
 .bt-kit b { color: #ffdc98; }
 .bt-kit em { color: #cfa565; font-style: normal; }
