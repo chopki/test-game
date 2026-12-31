@@ -492,6 +492,16 @@ harder every round (20% more each), so it always ends. The rounds are counted fr
 
 **A tap on a hero is a look at them**, wherever they are: at home, of an evening, on an isle, in a raid or on the hunt it opens their page, and everything waits meanwhile. Tricks are used from the faces along the bottom, and an evening's game is asked for by its dice. Before a raid lands the first tap chooses a hero to place, and a second opens their page. It fills the screen, with a button to go back. In a turn-based battle it's a page of its own, with their health, might, armour, squares, speed and four skills (unless a skill's being aimed).
 
+**Under the tavern** (the start of the main story). The Hall's cellar hums. Each lord of the story has a piece of the engine down there without knowing what it is, and it comes home when their isle's won. Tap the Hall, or the button beside the town while a piece is waiting, to see the **engine room**: seven gaps, and whatever's been fitted. Fitting a piece tells a bit of the story and brings a letter from **the Aerial Reclamation Company**, who'd rather the engine stayed broken.
+
+| Piece | From | What it does |
+| ---- | ---- | ---- |
+| The Great Cog | King Grubnose, who wore it | The engine turns |
+| The Spark | The golem's heart | New land comes up beside home, with two plots |
+| The other five | The other lords | Kept safe: not written yet |
+
+The new land is a small copy of home for now, till home's painted at its bigger size.
+
 **The Long Hunt** (a rough version, from the Training Yard on). Up to five heroes camp in the Wilds, one big isle with nine packs on it, and fight whatever's nearest by themselves. A pack is back 24
 seconds after it's been beaten, once nobody's near. Nobody's told what to do: heroes pick their own fights and use their own tricks. When they're worn they stop for breath, and
 whoever falls wakes at the camp 25 seconds later. Ten packs fill the **Trouble** bar, and then Thump wakes up: he makes an entrance, is 10% tougher each time (up to 12 times), and pays 16 gold, 4 scrap and 8

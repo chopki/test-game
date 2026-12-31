@@ -1,5 +1,6 @@
 import { SKY } from '../sim/config.js';
 import { sendOnErrand } from '../sim/sky/away.js';
+import { COMPANY, engineNews, toFit } from '../sim/sky/engine.js';
 import { CAST } from '../sim/sky/cast.js';
 import { claim, toClaim } from '../sim/sky/deeds.js';
 import { choiceOf, optionsFor } from '../sim/sky/events.js';
@@ -19,7 +20,7 @@ import { CHAPTERS, STEPS } from '../sim/sky/story.js';
 import { hint, placeOf, whereTo } from './guide.js';
 import { holdPage } from './hold.js';
 import { skipEntrance, troubled, waitingFor } from '../sim/sky/hunt.js';
-import { barPage, bookPage, chartPage, chartTap, drawChart, drawShop, nextHero, nextShop, shopPage } from './pages.js';
+import { barPage, bookPage, enginePage, chartPage, chartTap, drawChart, drawShop, nextHero, nextShop, shopPage } from './pages.js';
 import { PERKS, SHEETS, TRAY, howPic, huntNews, prepDock, xpPart } from './sheets.js';
 
 /**
@@ -31,7 +32,7 @@ const HINTS = 'hold-the-hall:sky-hints';
 const $ = (id) => document.getElementById(id);
 /** The plates at the bottom, by day and of an evening: key, words, icon, and what must have opened first. */
 const DOCK = [['build', 'Build', 'build', 'build'], ['shops', 'Shops', 'shops', 'shops'], ['heroes', 'Heroes', 'heroes', 'heroes'], ['orders', 'Orders', 'orders', 'orders'], ['chart', 'Chart', 'chart', 'chart']];
-const PAGES = { bar: barPage, shop: shopPage, book: bookPage, chart: chartPage, hold: holdPage };
+const PAGES = { bar: barPage, shop: shopPage, book: bookPage, chart: chartPage, hold: holdPage, engine: enginePage };
 
 export class SkyHud {
   constructor(game) {
@@ -55,6 +56,7 @@ export class SkyHud {
       <button type="button" class="sk-tour" id="sk-tour" hidden>Tour</button>
       <button type="button" class="sk-trip" id="sk-trip" hidden><span><img src="${paint('chart-ship')}" alt="" draggable="false" /></span><b>Airship Expedition</b></button>
       <button type="button" class="sk-trip sk-hunt" id="sk-hunt" hidden><span><img src="${icon('arms')}" alt="" draggable="false" /></span><b>The Long Hunt</b><q hidden></q></button>
+      <button type="button" class="sk-trip sk-cellar" id="sk-cellar" hidden><span><img src="${paint('badge-cog')}" alt="" draggable="false" /></span><b>The Cellar</b></button>
       <div class="sk-zoom" id="sk-zoom" hidden><button type="button" data-zoom="1.3" aria-label="Closer"><i class="ic plus"></i></button><button type="button" data-zoom="0.77" aria-label="Further off"><i class="ic minus"></i></button></div>
       <div class="sk-lord sk-trouble" id="sk-trouble" hidden><b></b><span class="sk-bar"><u></u></span></div>
       <button type="button" class="sk-enter" id="sk-enter" hidden aria-live="assertive"><small></small><b></b><span></span></button>
@@ -69,6 +71,7 @@ export class SkyHud {
     onPress($('sk-toast'), () => this._toast());
     onPress($('sk-journal'), () => this._goals('goals'));
     onPress($('sk-hold'), () => this._hold());
+    onPress($('sk-cellar'), () => this._open({ kind: 'engine' }));
     onPress($('sk-hunt'), () => this.toggle('hunt', true));
     onPress($('sk-enter'), () => skipEntrance(this.world));
     onPress($('sky-hunt'), () => ((this.queue = []), this.close(), game.tryHunt()));
@@ -247,6 +250,13 @@ export class SkyHud {
 
   _note(html) {
     $('note-body').innerHTML = html;
+  }
+
+  /** Something about the engine: a piece that's come home, or a letter from the people who'd rather it hadn't. */
+  _engineNote({ kind, piece: q }) {
+    if (kind === 'got') return this._note(`<div class="sk-top3"><img src="${paint(q.pic)}" alt="" width="78" height="78" /><div><h2>Hold on</h2><p>${esc(q.was)}</p></div></div><p>The cellar’s humming louder.</p>${btn('engine', 'Take it down to the cellar', { cls: 'wax wide' })}`);
+    const b = q.bill;
+    this._note(`<div class="sk-bill"><small>${esc(COMPANY.name)}</small><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p>${b.lines.map(([t, n]) => `<div><span>${esc(t)}</span><span>${n}</span></div>`).join('')}<div class="sum"><b>To pay</b><b>${esc(b.total)}</b></div><p class="sign">${esc(COMPANY.who)}</p></div><p>${esc(b.after)}</p>`);
   }
 
   _captainPic(raid) {
@@ -566,6 +576,10 @@ export class SkyHud {
       skip: () => (played(w, id, null), this.close()),
       // pages
       closepage: () => (this.page = null),
+      engine: () => { if (this.dialog) this.close(); this._open({ kind: 'engine' }); },
+      piece: () => (p.piece = a),
+      fit: () => w.fitPiece(a) && ((p.piece = a), (this._pageScroll = 0), this.game.save()),
+      outside: () => { this.page = null; const { at: [x, z] } = SKY.home.land; v.rising = 0; v.look([x, z]); },
       tour: () => (this.close(), this.game.tour(id)),
       endtour: () => (this.close(), this.game.endTour()),
       opentour: () => this._tour(),
@@ -724,6 +738,11 @@ export class SkyHud {
     this._lordBar(w);
     this._huntBar(w);
     if (this.fresh.length && !this.dialog && !this.game.touring && performance.now() > this._freshAt && w.scene === 'home' && ['day', 'evening'].includes(w.phase) && ['berth', 'unloading'].includes(w.ship.state) && !this.game.view.placing) this.show('fresh', () => this._freshCard());
+    // A piece of the engine's come home, or the Company's heard about it.
+    if (!this.dialog && !this.page && !this.sheet && !this.fresh.length && !this.game.touring && w.scene === 'home' && w.phase === 'day' && w.ship.state === 'berth' && !this.game.view.placing && w.open('engine') && (this.game.view.rising ?? 1) >= 1) {
+      const news = engineNews(w);
+      if (news) w.heard.push(news.key), this.show('note', () => this._engineNote(news));
+    }
     this._point(w);
     // The first flight a player takes the helm for: once she's off, it's their turn.
     if (this.helm && w.ship.state === 'leaving' && w.ship.t > 1.2 && !this.dialog) (this.helm = false), this._play('storm', (score) => (w.ship.landing = score));
@@ -751,16 +770,17 @@ export class SkyHud {
   /** Which dress the screen is in: light and airy over your own town, or framed in wood once something's open (skin.css). */
   _where(w) {
     const home = w.scene === 'home' && ['day', 'evening'].includes(w.phase), p = this.page?.kind, airy = home && !this.sheet && !p;
-    const key = `${home}${p}${airy}${w.phase}${w.ship.state}${w.tripsLeft > 0}${w.step}${w.scene}${w.stats.trips > 0}`;
+    const key = `${home}${p}${airy}${w.phase}${w.ship.state}${w.tripsLeft > 0}${w.step}${w.scene}${w.stats.trips > 0}${w.fitted}${w.isles.filter((i) => i.state === 'home').length}`;
     if (this._last.where === key) return;
     this._last.where = key;
-    const on = { airy, 'page-dock': home && p && !['bar', 'book'].includes(p), // (a hero's page has the whole screen)
+    const on = { airy, 'page-dock': home && p && !['bar', 'book', 'engine'].includes(p), // (a hero's page and the engine room have the whole screen)
       'page-chart': p === 'chart' };
     for (const k in on) document.body.classList.toggle(k, Boolean(on[k]));
     $('sk-journal').hidden = !airy || !w.heroes.length;
     $('sk-hold').hidden = !(airy && w.stats.trips > 0) && !(w.scene === 'isle' && !w.exp?.hunt && !p);
     $('sk-trip').hidden = !airy || !w.open('chart') || w.phase !== 'day' || w.ship.state !== 'berth' || w.tripsLeft < 1 || !w.sights.length;
     $('sk-hunt').hidden = !airy || !w.open('hunt') || w.ship.state !== 'berth' || Boolean(this.game.touring);
+    $('sk-cellar').hidden = !airy || Boolean(this.game.touring) || !w.open('engine') || !toFit(w).length;
     $('sk-zoom').hidden = !airy;
   }
 

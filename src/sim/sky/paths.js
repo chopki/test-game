@@ -1,6 +1,7 @@
 import { SKY } from '../config.js';
 import { FEET } from './feet.js';
 import { standing } from './decor.js';
+import { newLand } from './engine.js';
 import { walk } from './move.js';
 
 /**
@@ -42,6 +43,8 @@ export function bridgeTo(i) {
   return [x, z, i.x + a, i.z + b];
 }
 
+export const landBridge = ({ at, bridge: [[x, z], [a, b]] }) => [x, z, at[0] + a, at[1] + b];
+
 function toSegment(x, z, [x0, z0, x1, z1]) {
   const dx = x1 - x0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz)));
   return Math.hypot(x - x0 - dx * t, z - z0 - dz * t);
@@ -49,10 +52,11 @@ function toSegment(x, z, [x0, z0, x1, z1]) {
 
 /** The map of the town as it is now. */
 export function townMap(w) {
-  const isles = moored(w);
-  const key = `${w.hall.level}|${w.buildings.map((b) => `${lookOf(b)}@${b.plot}${b.shut ? 's' : ''}`).join()}|${isles.map((i) => i.id + H.towSlots.indexOf(i.slot)).join()}|${w.open('orders')}`;
+  const isles = moored(w), land = newLand(w);
+  const key = `${land ? 'land' : ''}${w.hall.level}|${w.buildings.map((b) => `${lookOf(b)}@${b.plot}${b.shut ? 's' : ''}`).join()}|${isles.map((i) => i.id + H.towSlots.indexOf(i.slot)).join()}|${w.open('orders')}`;
   if (w._map?.key === key) return w._map;
   const ends = isles.map(bridgeTo), out = [[0, 0, H.r], ...isles.map((i) => [i.x, i.z, H.isle.r])];
+  if (land) ends.push(landBridge(land)), out.push([...land.at, land.r]);
   const x0 = Math.min(...out.map(([x, , r]) => x - r)) - 1, x1 = Math.max(...out.map(([x, , r]) => x + r)) + 1, z0 = Math.min(...out.map(([, z, r]) => z - r)) - 1, z1 = Math.max(H.pier[1], ...out.map(([, z, r]) => z + r)) + 1;
   const wide = Math.ceil((x1 - x0) / CELL), deep = Math.ceil((z1 - z0) / CELL), free = new Uint8Array(wide * deep);
   const round = [...H.trees.map(([x, z]) => [x, z, 0.4]), ...standing(w).filter((d) => d.r).map((d) => [d.x, d.z, d.r * (d.size ?? 1)]), ...isles.map((i) => [i.x + H.isle.mark[0], i.z + H.isle.mark[1], 1.35]), [...H.fire, 0.45]];

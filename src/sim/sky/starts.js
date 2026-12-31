@@ -1,4 +1,5 @@
 import { SKY } from '../config.js';
+import { PIECES } from './engine.js';
 import { noteAll } from './goals.js';
 import { SkyWorld } from './SkyWorld.js';
 import { CHAPTERS, STEPS } from './story.js';
@@ -38,5 +39,6 @@ export function startAt(chapter, { seed = 1, clock } = {}) {
   w.ship.dest = null;
   if (w.open('orders')) w.takeOrders();
   noteAll(w);
+  w.heard = PIECES.map((p) => `got:${p.id}`); // (no notes on arrival: the way to the cellar's beside the town)
   return w;
 }

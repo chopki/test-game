@@ -1,5 +1,6 @@
 import { SKY } from '../sim/config.js';
 import { errandRoom, errandsOut, minutesLeft } from '../sim/sky/away.js';
+import { PIECES, toFit } from '../sim/sky/engine.js';
 import { CAST, HERO_IDS } from '../sim/sky/cast.js';
 import { DEEDS, ready, showing } from '../sim/sky/deeds.js';
 import { CHAPTERS } from '../sim/sky/story.js';
@@ -34,7 +35,7 @@ const need = (w, n) => (n > w.hall.level ? `Needs a ${SKY.hall[n - 1].name}` : '
 /** What a chapter's chest does for good. */
 export const PERKS = { meals: 'Meals last a trip longer', errands: 'One more hero can be out on errands', potions: 'You can carry one more of each potion', tills: 'Every till holds a quarter more' };
 /** What stands for each thing there is to know. */
-const HOW_ART = { trips: 'p:chart-ship', isles: 'pin', fights: 'targets', hold: 'chest', evenings: 'moon', chart: 'chart', drift: 'p:chart-drift', build: 'build', wages: 'sack', skills: 'star', games: 'die', shops: 'shops', merchant: 'coin', deeds: 'medal', errands: 'boot', raids: 'arms', orders: 'orders', wayside: 'p:chart-way-meadow', hunt: 'arms', hall: 'home', treasures: 'aim', landmarks: 'p:chart-won-frost', today: 'p:chart-today', books: 'book', magic: 'magic', potions: 'mend', eggs: 'egg', table: 'p:game-table' };
+const HOW_ART = { engine: 'p:badge-cog', trips: 'p:chart-ship', isles: 'pin', fights: 'targets', hold: 'chest', evenings: 'moon', chart: 'chart', drift: 'p:chart-drift', build: 'build', wages: 'sack', skills: 'star', games: 'die', shops: 'shops', merchant: 'coin', deeds: 'medal', errands: 'boot', raids: 'arms', orders: 'orders', wayside: 'p:chart-way-meadow', hunt: 'arms', hall: 'home', treasures: 'aim', landmarks: 'p:chart-won-frost', today: 'p:chart-today', books: 'book', magic: 'magic', potions: 'mend', eggs: 'egg', table: 'p:game-table' };
 export const howPic = (id, size) => { const a = HOW_ART[id]; return `<span class="gl-pic">${img(a.startsWith('p:') ? paint(a.slice(2)) : a === 'aim' ? paint('aim') : icon(a), size)}</span>`; };
 
 /** What's kept count of on a hunt, and its picture. */
@@ -166,6 +167,7 @@ export const SHEETS = {
     if (hall) {
       const now = SKY.hall[b.level - 1], up = SKY.hall[b.level], ready2 = up && w.open(`hall${b.level + 1}`);
       return `<div class="sk-top3">${thumb(hud.art, `hall-${b.level}`, 84)}<div><h3>${now.name}</h3><p>The heart of your isle. ${w.partySize} heroes to a party, ${w.rent} gold rent a day.</p></div></div>
+        ${w.open('engine') ? row({ pic: img(paint('badge-cog'), 44), title: w.fitted.length ? 'The engine room' : 'The cellar', sub: toFit(w).length ? '<b>There’s a piece to fit</b>' : w.fitted.length ? `${w.fitted.length} of ${PIECES.length} pieces back where they belong` : 'It hums. Osric says that it’s the pipes', act: 'engine', cls: 'card' }) : ''}
         ${up ? `<div class="sk-card"><h4>Raise it to a ${up.name}</h4><small>${up.party} heroes to a party, more spots to build on, and shops can grow to level ${b.level + 1}.${ready2 ? '' : ' A bit further on in your story.'}</small>${btn('hall', `Raise it ${cost(w, up)}`, { cls: 'wax wide', off: !ready2 || !w.canPay(up) })}</div>` : longTable(w)}`;
     }
     const c = w.growCost(b), says = b.def.says ?? [];

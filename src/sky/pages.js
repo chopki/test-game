@@ -1,6 +1,7 @@
 import { SKY } from '../sim/config.js';
 import { errandTime, errandGives, errandRoom, errandsOut, minutesLeft } from '../sim/sky/away.js';
 import { CAST, HERO_IDS } from '../sim/sky/cast.js';
+import { PIECES, pieceState, toFit } from '../sim/sky/engine.js';
 import { forecast } from '../sim/sky/expedition.js';
 import { friendsOf } from '../sim/sky/friends.js';
 import { bounty, captainOf, daysOff, planOf } from '../sim/sky/raids.js';
@@ -35,6 +36,25 @@ export function barPage(hud) {
     <div class="pg-tray"><h3>${c.name}, the ${role.toLowerCase()}</h3><p class="sk-says">“${esc(c.bar)}”</p>
       <div class="pg-nums">${['Toughness', 'Reach', 'Speed'].map((t, i) => `<span>${t}${pips(n[i], 5)}</span>`).join('')}</div>
       <p><b>Plays like:</b> ${esc(c.plays)}</p>${btn('begin-with', `Start with ${c.name}`, { id: on, cls: 'wax wide big' })}${SKY.testing.on ? btn('tryhunt', 'Try the Long Hunt', { cls: 'wide' }) : ''}<div class="pg-two">${SKY.testing.on ? btn('trial', 'Try a battle', { cls: 'wide' }) : ''}${btn('opentour', 'Take the tour', { cls: 'wide' })}</div></div></div>`;
+}
+
+// ---------------------------------------------------------------- the engine under the tavern
+/** The old city, in brown ink, out of the isles it became. */
+const oldCity = () => `<div class="eng-old">${[['chart-won-crown', 50, 22, 34], ['chart-won-library', 24, 34, 32], ['chart-won-dragon', 76, 34, 32], ['chart-won-wreck', 12, 58, 30], ['chart-won-frost', 88, 58, 30], ['chart-home', 50, 54, 46], ['chart-won-goblin', 30, 76, 32], ['chart-crystal', 70, 76, 32]].map(([id, x, y, s]) => `<img src="${paint(id)}" alt="" style="left:${x}%;top:${y}%;width:${s}%" />`).join('')}</div>`;
+export function enginePage(hud, w) {
+  const n = w.fitted.length, waits = toFit(w), on = PIECES.find((p) => p.id === hud.page.piece) ?? waits[0] ?? PIECES.find((p) => p.id === w.fitted.at(-1)) ?? PIECES[0], state = pieceState(w, on.id), shut = !n && !waits.length;
+  const at = PIECES.map((_, i) => { const a = (i / PIECES.length) * PI * 2 - PI / 2; return [50 + 37 * cos(a), 50 + 37 * sin(a)]; });
+  const pipes = `<svg viewBox="0 0 100 100" aria-hidden="true">${at.map(([x, y], i) => { const lit = w.fitted.includes(PIECES[i].id); return `<path d="M50 50L${x} ${y}" class="eng-pipe" /><path d="M50 50L${x} ${y}" class="eng-shine ${lit ? 'lit' : ''}" />`; }).join('')}<circle cx="50" cy="50" r="37" class="eng-pipe" /><circle cx="50" cy="50" r="37" class="eng-shine" /></svg>`;
+  const gap = (p, i) => { const s = pieceState(w, p.id), can = s === 'here' && p.memory; return `<button type="button" class="eng-gap ${s} ${can ? 'can' : ''} ${p === on && !shut ? 'on' : ''}" style="left:${at[i][0]}%;top:${at[i][1]}%" data-act="piece" data-id="${p.id}" aria-label="${s === 'missing' ? 'An empty gap' : esc(p.name)}">${s === 'missing' || !p.pic ? `<b>${s === 'missing' ? '?' : '…'}</b>` : `<img src="${paint(p.pic)}" alt="" draggable="false" />`}</button>`; };
+  const m = on.memory, told = state === 'fitted' && m;
+  const says = told ? m.says.filter(([id]) => w.hero(id)).map(([id, text]) => `<div class="eng-say">${face(id, 44)}<p><b>${short(CAST[id])}</b>${esc(text)}</p></div>`).join('') : '';
+  const words = shut ? `<h3>The cellar door</h3><p>It’s locked, it’s warm, and it’s humming. There’s a hole in the middle where something round ought to go, with teeth.</p><p class="sk-note">Osric says that it’s the pipes. It’s always the pipes.</p>`
+    : told ? `<h3>${esc(m.title)}</h3>${m.old ? oldCity() : ''}${m.plate ? `<div class="eng-plate">${m.plate.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${says}<p><b>${esc(on.gives)}</b></p>${on.id === 'crystal' ? btn('outside', 'Go and look', { cls: 'wax wide' }) : ''}`
+      : state === 'here' ? `<h3>${esc(on.name)}</h3><p>${esc(on.was)}</p>${m ? btn('fit', 'Fit it', { id: on.id, cls: 'wax wide big' }) : '<p class="sk-note">It’s been put somewhere safe. This part of the story isn’t written yet.</p>'}`
+        : '<h3>A gap</h3><p>Something’s missing here. Somebody out there has it, and very likely has no idea what it is.</p>';
+  return `<div class="pg-engine ${shut ? 'shut' : ''}">${top(shut ? 'The cellar' : 'The engine room', shut ? 'Something down here is humming' : `${n} of ${PIECES.length} pieces`)}
+    <div class="eng-room"><i class="eng-back" style="background-image:url(${hud.art.base}bt-hall.webp)"></i><div class="eng-ring">${pipes}<div class="eng-heart ${n ? 'on' : ''}" style="--turn:${max(4, 26 - n * 5)}s"><img src="${paint('badge-cog')}" alt="" draggable="false" /></div>${shut ? '' : PIECES.map(gap).join('')}</div></div>
+    <div class="pg-tray"><div class="pg-scroll">${words}</div></div></div>`;
 }
 
 // ---------------------------------------------------------------- a shop, opened up

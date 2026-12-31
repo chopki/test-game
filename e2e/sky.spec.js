@@ -586,3 +586,23 @@ test('Sky Isles: a tap on a hero opens their page, wherever they are', async ({ 
   await expect(page.locator('#sk-page')).toContainText('Might');
   expect(errors).toEqual([]);
 });
+
+test('Sky Isles: a piece of the engine goes in the cellar, and new land comes up', async ({ page }) => {
+  const errors = await open(page, 'seed=3&intro=0&save=0&first=gwen');
+  await page.evaluate(() => window.sky.restart(4));
+  await dismiss(page);
+  await page.locator('#sk-cellar').click();
+  await expect(page.locator('#sk-page')).toContainText('The Great Cog');
+  await page.locator('#sk-page [data-act=fit]').click();
+  await expect(page.locator('#sk-page')).toContainText('It was never the pipes');
+  await page.locator('#sk-page [data-act=piece][data-id=crystal]').click();
+  await page.locator('#sk-page [data-act=fit]').click();
+  await expect(page.locator('#sk-page')).toContainText('One city');
+  await page.locator('#sk-page [data-act=outside]').click();
+  // The land comes up, and then the post arrives.
+  await expect(page.locator('#note-body')).toContainText('Aerial Reclamation', { timeout: 15_000 });
+  expect(await world(page, () => window.sky.world.plots().filter((p) => p.i >= 100).length)).toBe(2);
+  await page.locator('#note [data-close]').click();
+  await expect(page.locator('#note-body')).toContainText('Second notice');
+  expect(errors).toEqual([]);
+});

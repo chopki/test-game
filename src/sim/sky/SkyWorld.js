@@ -1,3 +1,4 @@
+import { fitPiece, newLand } from './engine.js';
 import { SKY } from '../config.js';
 import { EventBus } from '../EventBus.js';
 import { createRng } from '../rng.js';
@@ -64,6 +65,8 @@ export class SkyWorld {
     this.keepsakes = []; // found, and not being carried
     this.polished = {}; // keepsake → 1 or 2
     this.met = []; // heroes who've been introduced
+    this.fitted = []; // the pieces of the engine that are back in it, and the notes about them that have been read (engine.js)
+    this.heard = [];
     this.drifts = 0; // drifting isles won
     this.called = 0; // and passed over for another
     this.books = 0; // found, not yet read
@@ -246,7 +249,14 @@ export class SkyWorld {
     const { plots, plotHall, isle } = SKY.home;
     const list = plots.map(([x, z], i) => ({ i, x, z, need: plotHall[i], isle: null }));
     this.isles.forEach((q, k) => q.slot && this.ship.tow !== q.id && isle.plots.forEach(([dx, dz], j) => list.push({ i: plots.length + k * isle.plots.length + j, x: q.x + dx, z: q.z + dz, need: 1, isle: q.id })));
+    const land = newLand(this);
+    land?.plots.forEach(([dx, dz], j) => list.push({ i: land.first + j, x: land.at[0] + dx, z: land.at[1] + dz, need: 1, isle: null }));
     return list;
+  }
+
+  /** Fit a piece of the engine that's come home. */
+  fitPiece(id) {
+    return fitPiece(this, id);
   }
 
   plotOpen(i) {

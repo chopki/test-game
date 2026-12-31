@@ -1,6 +1,7 @@
 import { SKY } from '../sim/config.js';
 import { BOARD, standing } from '../sim/sky/decor.js';
-import { bridgeTo, frontage, lookOf } from '../sim/sky/paths.js';
+import { newLand } from '../sim/sky/engine.js';
+import { bridgeTo, frontage, landBridge, lookOf } from '../sim/sky/paths.js';
 import { FIND } from './bits.js';
 import { bridgeEnd, choices } from '../sim/sky/expedition.js';
 import { aboard } from '../sim/sky/ship.js';
@@ -163,6 +164,7 @@ export class SkyView {
   draw(w, dt) {
     const { g } = this;
     this.t += dt;
+    if (this.rising < 1) this.rising = min(1, this.rising + dt / 2.6);
     const dusk = w.scene === 'home' && w.phase === 'evening' ? 1 : 0;
     this.night += clamp(dusk - this.night, -dt * 0.5, dt * 0.5);
     if (this.scene !== w.scene) {
@@ -269,11 +271,15 @@ export class SkyView {
   _homeIsles(w) {
     const isles = [{ id: `isle-home${season()}`, x: 0, z: 0 }];
     for (const i of w.isles) if (i.state === 'home') isles.push({ id: `tow-${i.id}`, x: i.x, z: i.z, towed: w.ship.tow === i.id, isle: i });
+    // The land that comes up with the engine's second piece: a small copy of home for now.
+    const land = newLand(w), up = land ? 1 - (1 - (this.rising ?? 1)) ** 3 : 0;
+    if (land) isles.push({ id: isles[0].id, x: land.at[0], z: land.at[1], size: land.r / SKY.home.r, low: (1 - up) * 16 });
     isles.sort((a, b) => a.z - b.z);
     for (const i of isles) {
-      const [px, py] = this.toScreen(i.x, i.z, this.bob(i.x));
-      this.sprite(i.id, px, py);
+      const [px, py] = this.toScreen(i.x, i.z, this.bob(i.x) - (i.low ?? 0));
+      this.sprite(i.id, px, py, { size: i.size ?? 1, alpha: i.low ? clamp(up * 2.5, 0, 1) : 1 });
     }
+    if (land && up > 0.97) { const [x0, z0, x1, z1] = landBridge(land); this._bridge([x0, z0], [x1, z1]); }
     // A bridge to each, once it's moored.
     for (const { isle: i, x, z, towed } of isles) {
       if (!i || towed || hypot(i.slot[0] - x, i.slot[1] - z) > 0.4) continue;

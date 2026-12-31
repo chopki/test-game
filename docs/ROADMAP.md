@@ -334,6 +334,8 @@ in `src/sim/realm/` so it can be spun out into a game of its own.
 - [x] A trial of turn-based battles, in the steampunk style (the cog > Testing)
 - [x] A whole isle as one turn-based encounter: areas up the sky, bridges between, things to find on the way, the lord at the end
 - [ ] If they stay: the rest of the heroes, foes and lords in that style, more battlefields, raids at home, an unlock step and a how-to card
+- [x] The story of the broken city, begun: the cellar, the engine room, two pieces, new land, and the Company's first letters
+- [ ] The other five pieces, home painted at its bigger sizes, and the Company turning up
 - [x] The Long Hunt, a rough version: one ring, packs that come back, one boss, pay for time away; and a level cap that lords raise
 - [x] The Long Hunt, hands off: a tray that counts up what's won, a card for each hero, and chests to tap
 - [ ] If it's fun: outer rings, more bosses, the Clockwork Tower, a use for scrap, the Training Yard and second crew joined up with it

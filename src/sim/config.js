@@ -998,6 +998,8 @@ export const SKY = {
     // The bridge to each: where it lands at home (in the gaps between plots), and where on the isle, from its middle.
     bridges: [[[-8.1, 0.5], [2.7, 3.1]], [[8.1, 0.6], [-2.7, 3.1]], [[-7.2, 4.6], [3.0, 2.8]], [[7.2, 4.5], [-3.0, 2.8]], [[-7.4, -3.9], [1.5, 3.8]], [[7.5, -3.9], [-1.5, 3.8]], [[0.2, -8.2], [0, 4.0]]],
     isle: { r: 4.7, mark: [0, -2.3], plots: [[-2.15, 1.05], [2.2, 1.1]] },
+    // What comes up out of the clouds with the engine's second piece: where, how big, its bridge (from home, and to where on it), and its plots, numbered from `first`.
+    land: { at: [-12.4, 18.6], r: 4.5, bridge: [[-5.7, 6.8], [2.3, -3.2]], plots: [[-2.1, 0.5], [2.1, 0.5]], first: 100 },
   },
   hall: [
     { name: 'Hall', hp: 900, cost: 0, party: 3 },

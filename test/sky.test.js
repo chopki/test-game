@@ -27,6 +27,7 @@ import { WAY_IDS, stranger, waysideToday } from '../src/sim/sky/wayside.js';
 import { doorstep, findPath, frontage, isOpen, openSpot, townMap } from '../src/sim/sky/paths.js';
 import { FEET } from '../src/sim/sky/feet.js';
 import { WAYS } from '../src/sim/sky/ways.js';
+import { PIECES, engineNews, newLand, pieceState, toFit } from '../src/sim/sky/engine.js';
 import { huntRate, troubled, waitingFor } from '../src/sim/sky/hunt.js';
 import { BESIDE, BOARD, DECOR, standing } from '../src/sim/sky/decor.js';
 
@@ -1335,5 +1336,51 @@ describe('the Long Hunt', () => {
     expect(levelCap(w)).toBe(C.base + C.seal * 7);
     w.learn(h, 1e6);
     expect(h.level).toBe(SKY.growth.xp.length + 1);
+  });
+});
+
+describe('the engine under the tavern', () => {
+  it('has a piece on each of the story’s isles, and the first ones say what they’re for', () => {
+    expect(PIECES.map((p) => p.id)).toEqual(SKY.isles.map((i) => i.id));
+    for (const p of PIECES.filter((q) => q.memory)) {
+      for (const [id] of p.memory.says) expect(HERO_IDS.includes(id), id).toBe(true);
+      expect(Boolean(p.bill && p.gives && p.pic)).toBe(true);
+    }
+  });
+
+  it('takes a piece once its isle’s been won, tells of it once, and remembers', () => {
+    const w = world({ step: stepOf('smithy') });
+    expect(w.fitPiece('goblin')).toBe(false);
+    expect(engineNews(w)).toBe(null);
+    Object.assign(w.isle('goblin'), { state: 'home', slot: SKY.home.towSlots[0] });
+    expect(toFit(w).map((p) => p.id)).toEqual(['goblin']);
+    expect(engineNews(w).kind).toBe('got');
+    w.heard.push(engineNews(w).key);
+    expect(engineNews(w)).toBe(null);
+    expect(w.fitPiece('goblin')).toBe(true);
+    expect(w.fitPiece('goblin')).toBe(false);
+    expect(engineNews(w).kind).toBe('bill');
+    const again = new SkyWorld({ first: 'osric' });
+    fromSave(again, JSON.parse(JSON.stringify(toSave(w))));
+    expect(pieceState(again, 'goblin')).toBe('fitted');
+    expect(again.heard).toEqual(w.heard);
+  });
+
+  it('brings up new land with its second piece, with room to build, that people can walk to', () => {
+    const w = startAt(4), n = w.plots().length;
+    expect(newLand(w)).toBe(null);
+    w.fitPiece('crystal');
+    const fresh = w.plots().filter((p) => p.i >= 100);
+    expect(w.plots()).toHaveLength(n + 2);
+    expect(new Set(w.plots().map((p) => p.i)).size).toBe(n + 2);
+    const [x, z] = newLand(w).at;
+    expect(isOpen(w, x, z + 2.5)).toBe(true);
+    expect(findPath(w, SKY.home.pier, [x, z + 2.5]).length).toBeGreaterThan(1);
+    const type = Object.keys(SKY.buildings).find((t) => w.canBuild(t));
+    w.gold = 1e5;
+    expect(w.build(type, fresh[0].i)).toBeTruthy();
+    const again = new SkyWorld({ first: 'gwen' });
+    fromSave(again, JSON.parse(JSON.stringify(toSave(w))));
+    expect(again.building(type)[0].plot).toBe(fresh[0].i);
   });
 });

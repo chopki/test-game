@@ -449,6 +449,8 @@ The Boiler Hall was made in Higgsfield with the other two as references.
 To add a battlefield: a painting there, its name in `fields()`, and its plates in `BOARDS` (`land`/`heroes` to start on, `foes`, `things`, `vents`, `core`, and `door`/`out` where bridges meet it).
 Raids at home are still fought as they were.
 
+**The engine.** `src/sim/sky/engine.js` has the seven pieces and their words. `w.fitted` and `w.heard` are kept; `engineNews` says which note is due and `SkyHud.update` shows it when nothing else is going on. The page is `enginePage`. `newLand` (`SKY.home.land`) adds plots 100 and up, a round to `townMap`, and a sprite in `_homeIsles`, which rises while `view.rising` is under 1. A piece without a `memory` can't be fitted yet.
+
 **The Long Hunt.** `src/sim/sky/hunt.js`, numbers in `SKY.hunt`. `w.hunt` is what's kept: the party (heroes with `at: 'hunt'`), trouble, bosses beaten, their rate an hour, and since when they've been left alone.
 Watched (`watchHunt` / `leaveHunt`), it's an expedition with `exp.hunt` and one islet as big as the lot, so the real-time fighting in `minds.js`, `foes.js` and `abilities.js` does the rest; foes have a `pack`, only
 that pack wakes, and `fairGame` says who may be gone for. Nobody sails there: the ship stays at her berth. `updateHunt` sees to packs, resting, where they're bound and the boss; while `exp.entrance` is set the world

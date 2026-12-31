@@ -138,6 +138,7 @@ export const HOW = [
   { id: 'evenings', opens: 'evenings', name: 'Evenings', text: 'When the day’s trips are done, everyone sits by the fire. Say good night and the rents come in with the morning. You can call it a day early, from Sail.' },
   { id: 'chart', opens: 'chart', name: 'The sky chart', text: 'Everywhere you can sail to. Tap an isle to see how tough it is, and set a course. Skulls show how hard a fight to expect.' },
   { id: 'drift', opens: 'drift', name: 'Drifting isles', text: 'There’s always one going by. They’re good for gold and practice when the next isle in your story is too tough.' },
+  { id: 'engine', opens: 'engine', name: 'Under the tavern', text: 'Something in the cellar has been humming for years. Tap your Hall and try the door. Each lord on the way turns out to have a piece of it.' },
   { id: 'build', opens: 'build', name: 'Building', text: 'Tap Build, choose something, then tap a green spot. You can move a building later for nothing. A small ! means that it could be better.' },
   { id: 'wages', opens: 'gear', name: 'Wages and gear', text: 'Heroes keep a share of every trip. Of an evening they spend it on better weapons and armour, if there’s a Smithy to sell them any. You can always chip in.' },
   { id: 'skills', opens: 'gear', name: 'Skills', text: 'A level brings a point to spend on one of three paths. The last skill on a path changes a hero’s trick. Starting again costs nothing.' },
